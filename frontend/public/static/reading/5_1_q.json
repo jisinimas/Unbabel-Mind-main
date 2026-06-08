@@ -1,0 +1,139 @@
+[
+  {
+    "type": "intro",
+    "text": "Questions 1-3\n\nChoose THREE letters A-H.\nWrite your answers in boxes 1-3 on your answer sheet.\nNB Your answers may be given in any order.\n\nWhich THREE of the following statements are true of Johnson's Dictionary?\n\nA It avoided all scholarly words.\nB It was the only English dictionary in general use for 200 years.\nC It was famous because of the large number of people involved.\nD It focused mainly on language from contemporary texts.\nE There was a time limit for its completion.\nF It ignored work done by previous dictionary writers.\nG It took into account subtleties of meaning.\nH Its definitions were famous for their originality."
+  },
+  {
+    "type": "multi",
+    "number": 1,
+    "question": "Statement choice for question 1 (choose one letter A-H)",
+    "options": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H"
+    ]
+  },
+  {
+    "type": "multi",
+    "number": 2,
+    "question": "Statement choice for question 2 (choose one letter A-H)",
+    "options": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H"
+    ]
+  },
+  {
+    "type": "multi",
+    "number": 3,
+    "question": "Statement choice for question 3 (choose one letter A-H)",
+    "options": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H"
+    ]
+  },
+  {
+    "type": "intro",
+    "text": "Questions 4-7\n\nComplete the summary.\nChoose NO MORE THAN TWO WORDS from the passage for each answer.\nWrite your answers in boxes 4-7 on your answer sheet."
+  },
+  {
+    "type": "fill-in-line",
+    "number": 4,
+    "text": "In 1764 Dr Johnson accepted the contract to produce a dictionary. Having rented a garret, he took on a number of ____ , who stood at a long central desk."
+  },
+  {
+    "type": "fill-in-line",
+    "number": 5,
+    "text": "Johnson did not have a ____ available to him, but eventually produced definitions of in excess of 40,000 words written down in 80 large notebooks."
+  },
+  {
+    "type": "fill-in-line",
+    "number": 6,
+    "text": "On publication, the Dictionary was immediately hailed in many European countries as a landmark. According to his biographer, James Boswell, Johnson's principal achievement was to bring ____ to the English language."
+  },
+  {
+    "type": "fill-in-line",
+    "number": 7,
+    "text": "As a reward for his hard work, he was granted a ____ by the king."
+  },
+  {
+    "type": "intro",
+    "text": "Questions 8-13\n\nDo the following statements agree with the information given in Reading Passage 1?\nIn boxes 8-13 on your answer sheet, write\nTRUE if the statement agrees with the information\nFALSE if the statement contradicts the information\nNOT GIVEN if there is no information on this"
+  },
+  {
+    "type": "tfng",
+    "number": 8,
+    "question": "The growing importance of the middle classes led to an increased demand for dictionaries.",
+    "options": [
+      "TRUE",
+      "FALSE",
+      "NOT GIVEN"
+    ]
+  },
+  {
+    "type": "tfng",
+    "number": 9,
+    "question": "Johnson has become more well known since his death.",
+    "options": [
+      "TRUE",
+      "FALSE",
+      "NOT GIVEN"
+    ]
+  },
+  {
+    "type": "tfng",
+    "number": 10,
+    "question": "Johnson had been planning to write a dictionary for several years.",
+    "options": [
+      "TRUE",
+      "FALSE",
+      "NOT GIVEN"
+    ]
+  },
+  {
+    "type": "tfng",
+    "number": 11,
+    "question": "Johnson set up an academy to help with the writing of his Dictionary.",
+    "options": [
+      "TRUE",
+      "FALSE",
+      "NOT GIVEN"
+    ]
+  },
+  {
+    "type": "tfng",
+    "number": 12,
+    "question": "Johnson only received payment for his Dictionary on its completion.",
+    "options": [
+      "TRUE",
+      "FALSE",
+      "NOT GIVEN"
+    ]
+  },
+  {
+    "type": "tfng",
+    "number": 13,
+    "question": "Not all of the assistants survived to see the publication of the Dictionary.",
+    "options": [
+      "TRUE",
+      "FALSE",
+      "NOT GIVEN"
+    ]
+  }
+]

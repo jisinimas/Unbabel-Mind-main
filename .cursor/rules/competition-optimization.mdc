@@ -1,0 +1,32 @@
+---
+description: A3 赛题作品优化优先级与约束（English Atlas）
+alwaysApply: true
+---
+
+# 赛题作品优化规则
+
+完成 English Atlas 参赛作品时，优先解决 `docs/competition-optimization-backlog.md` 中的 P0 项。
+
+## 约束
+
+- **不新增**学习轨道、题型、练习模块等学习功能。
+- **忽略** PPT、视频、系统/测试说明书等提交文档要求（作品期）。
+- AI 调用统一走 `frontend/src/utils/aiClient.ts` 与 `backend/src/routes/reviewAI.ts`。
+- 必须保留无 Token 时的本地 Fallback，保证可演示。
+- 代码注释使用 JSDoc。
+
+## 已完成（P0 + P1）
+
+- 真实多智能体流水线、AI 资源包、安全审核、对话式画像、做题画像回写
+- 分段进度 `onStageProgress`、`MarkdownContent`、统一练习入口、讯飞/README 文档
+
+## 若继续优化（不新增学习功能）
+
+- 后端 SSE 真流式输出（可选）
+- 辅导智能体与练习页 AI 反馈在工作台内嵌展示
+- 默认 `docker-compose` 使用 `xunfei-ws`（需用户密钥）
+
+## 完成标准
+
+- 评委演示路径：画像 → 生成资源包 → 看阶段进度与安全标记 → 做题后画像变化。
+- 每项 P0 完成后更新 backlog 勾选状态。

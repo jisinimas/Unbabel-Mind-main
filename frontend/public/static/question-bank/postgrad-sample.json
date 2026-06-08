@@ -1,0 +1,30 @@
+[
+  {
+    "id": "postgrad-reading-persistence-001",
+    "exam": "postgrad",
+    "section": "reading",
+    "title": "考研阅读样例：坚持与长期成长",
+    "source": "self-built",
+    "difficulty": "standard",
+    "estimatedMinutes": 12,
+    "skills": ["长难句", "阅读定位", "作者态度"],
+    "passage": "Progress in demanding fields is rarely the result of sudden inspiration alone. It more often grows from repeated attempts, careful correction, and the ability to keep working when early results appear unimpressive. For learners preparing for a high-stakes examination, persistence is useful only when it is paired with reflection.",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "multiple_choice",
+        "stem": "According to the passage, persistence is most useful when it is combined with ____.",
+        "options": {
+          "A": "quick inspiration",
+          "B": "public praise",
+          "C": "careful reflection",
+          "D": "longer breaks"
+        },
+        "answer": "C",
+        "explanation": "末句指出 persistence 需要 paired with reflection。",
+        "skills": ["阅读定位", "同义替换"]
+      }
+    ],
+    "safetyNote": "自建考研风格样例，不冒充官方真题。"
+  }
+]

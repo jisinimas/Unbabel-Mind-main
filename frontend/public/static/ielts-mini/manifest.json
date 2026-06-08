@@ -1,0 +1,678 @@
+{
+  "id": "ielts-mini",
+  "title": "雅思 Mini 题库",
+  "description": "Cambridge IELTS 4-6 practice PDFs, listening audio, and writing resources prepared for the IELTS track.",
+  "sourceFolder": "雅思mini",
+  "books": [
+    {
+      "id": "cambridge-4",
+      "title": "Cambridge IELTS 4",
+      "sourceTitle": "剑桥雅思真题4.pdf",
+      "pdfUrl": "/static/ielts-mini/pdf/practice/cambridge-4.pdf",
+      "textUrl": "/static/ielts-mini/text/cambridge-4.txt",
+      "pageCount": 128,
+      "extractedTextChars": 124476,
+      "listeningTracks": [
+        {
+          "id": "cambridge-4-test-1-section-1",
+          "bookId": "cambridge-4",
+          "test": 1,
+          "section": 1,
+          "title": "Test 1 Section 1",
+          "format": "mp3",
+          "durationSeconds": 452.3,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-1-section-1.mp3",
+          "sourceName": "01.Test1.Section1.mp3"
+        },
+        {
+          "id": "cambridge-4-test-1-section-2",
+          "bookId": "cambridge-4",
+          "test": 1,
+          "section": 2,
+          "title": "Test 1 Section 2",
+          "format": "mp3",
+          "durationSeconds": 361.7,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-1-section-2.mp3",
+          "sourceName": "02.Test1.Section2.mp3"
+        },
+        {
+          "id": "cambridge-4-test-1-section-3",
+          "bookId": "cambridge-4",
+          "test": 1,
+          "section": 3,
+          "title": "Test 1 Section 3",
+          "format": "mp3",
+          "durationSeconds": 405.3,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-1-section-3.mp3",
+          "sourceName": "03.Test1.Section3.mp3"
+        },
+        {
+          "id": "cambridge-4-test-1-section-4",
+          "bookId": "cambridge-4",
+          "test": 1,
+          "section": 4,
+          "title": "Test 1 Section 4",
+          "format": "mp3",
+          "durationSeconds": 354.9,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-1-section-4.mp3",
+          "sourceName": "04.Test1.Section4.mp3"
+        },
+        {
+          "id": "cambridge-4-test-2-section-1",
+          "bookId": "cambridge-4",
+          "test": 2,
+          "section": 1,
+          "title": "Test 2 Section 1",
+          "format": "mp3",
+          "durationSeconds": 436.1,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-2-section-1.mp3",
+          "sourceName": "05.Test2.Section1.mp3"
+        },
+        {
+          "id": "cambridge-4-test-2-section-2",
+          "bookId": "cambridge-4",
+          "test": 2,
+          "section": 2,
+          "title": "Test 2 Section 2",
+          "format": "mp3",
+          "durationSeconds": 349.0,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-2-section-2.mp3",
+          "sourceName": "06.Test2.Section2.mp3"
+        },
+        {
+          "id": "cambridge-4-test-2-section-3",
+          "bookId": "cambridge-4",
+          "test": 2,
+          "section": 3,
+          "title": "Test 2 Section 3",
+          "format": "mp3",
+          "durationSeconds": 302.3,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-2-section-3.mp3",
+          "sourceName": "07.Test2.Section3.mp3"
+        },
+        {
+          "id": "cambridge-4-test-2-section-4",
+          "bookId": "cambridge-4",
+          "test": 2,
+          "section": 4,
+          "title": "Test 2 Section 4",
+          "format": "mp3",
+          "durationSeconds": 490.1,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-2-section-4.mp3",
+          "sourceName": "08.Test2.Section4.mp3"
+        },
+        {
+          "id": "cambridge-4-test-3-section-1",
+          "bookId": "cambridge-4",
+          "test": 3,
+          "section": 1,
+          "title": "Test 3 Section 1",
+          "format": "mp3",
+          "durationSeconds": 438.0,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-3-section-1.mp3",
+          "sourceName": "09.Test3.Section1.mp3"
+        },
+        {
+          "id": "cambridge-4-test-3-section-2",
+          "bookId": "cambridge-4",
+          "test": 3,
+          "section": 2,
+          "title": "Test 3 Section 2",
+          "format": "mp3",
+          "durationSeconds": 360.7,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-3-section-2.mp3",
+          "sourceName": "10.Test3.Section2.mp3"
+        },
+        {
+          "id": "cambridge-4-test-3-section-3",
+          "bookId": "cambridge-4",
+          "test": 3,
+          "section": 3,
+          "title": "Test 3 Section 3",
+          "format": "mp3",
+          "durationSeconds": 406.6,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-3-section-3.mp3",
+          "sourceName": "11.Test3.Section3.mp3"
+        },
+        {
+          "id": "cambridge-4-test-3-section-4",
+          "bookId": "cambridge-4",
+          "test": 3,
+          "section": 4,
+          "title": "Test 3 Section 4",
+          "format": "mp3",
+          "durationSeconds": 355.6,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-3-section-4.mp3",
+          "sourceName": "12.Test3.Section4.mp3"
+        },
+        {
+          "id": "cambridge-4-test-4-section-1",
+          "bookId": "cambridge-4",
+          "test": 4,
+          "section": 1,
+          "title": "Test 4 Section 1",
+          "format": "mp3",
+          "durationSeconds": 502.6,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-4-section-1.mp3",
+          "sourceName": "13.Test4.Section1.mp3"
+        },
+        {
+          "id": "cambridge-4-test-4-section-2",
+          "bookId": "cambridge-4",
+          "test": 4,
+          "section": 2,
+          "title": "Test 4 Section 2",
+          "format": "mp3",
+          "durationSeconds": 334.8,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-4-section-2.mp3",
+          "sourceName": "14.Test4.Section2.mp3"
+        },
+        {
+          "id": "cambridge-4-test-4-section-3",
+          "bookId": "cambridge-4",
+          "test": 4,
+          "section": 3,
+          "title": "Test 4 Section 3",
+          "format": "mp3",
+          "durationSeconds": 458.8,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-4-section-3.mp3",
+          "sourceName": "15.Test4.Section3.mp3"
+        },
+        {
+          "id": "cambridge-4-test-4-section-4",
+          "bookId": "cambridge-4",
+          "test": 4,
+          "section": 4,
+          "title": "Test 4 Section 4",
+          "format": "mp3",
+          "durationSeconds": 360.5,
+          "url": "/static/ielts-mini/audio/cambridge-4/cambridge-4-test-4-section-4.mp3",
+          "sourceName": "16.Test4.Section4.mp3"
+        }
+      ]
+    },
+    {
+      "id": "cambridge-5",
+      "title": "Cambridge IELTS 5",
+      "sourceTitle": "剑桥雅思真题5.pdf",
+      "pdfUrl": "/static/ielts-mini/pdf/practice/cambridge-5.pdf",
+      "textUrl": "/static/ielts-mini/text/cambridge-5.txt",
+      "pageCount": 178,
+      "extractedTextChars": 0,
+      "listeningTracks": [
+        {
+          "id": "cambridge-5-test-1-section-1",
+          "bookId": "cambridge-5",
+          "test": 1,
+          "section": 1,
+          "title": "Test 1 Section 1",
+          "format": "m4a",
+          "durationSeconds": 496.1,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-1-section-1.m4a",
+          "sourceName": "01_section1-1.m4a"
+        },
+        {
+          "id": "cambridge-5-test-1-section-2",
+          "bookId": "cambridge-5",
+          "test": 1,
+          "section": 2,
+          "title": "Test 1 Section 2",
+          "format": "m4a",
+          "durationSeconds": 289.6,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-1-section-2.m4a",
+          "sourceName": "02_section1-2.m4a"
+        },
+        {
+          "id": "cambridge-5-test-1-section-3",
+          "bookId": "cambridge-5",
+          "test": 1,
+          "section": 3,
+          "title": "Test 1 Section 3",
+          "format": "m4a",
+          "durationSeconds": 382.8,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-1-section-3.m4a",
+          "sourceName": "03_section1-3.m4a"
+        },
+        {
+          "id": "cambridge-5-test-1-section-4",
+          "bookId": "cambridge-5",
+          "test": 1,
+          "section": 4,
+          "title": "Test 1 Section 4",
+          "format": "m4a",
+          "durationSeconds": 396.5,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-1-section-4.m4a",
+          "sourceName": "04_section1-4.m4a"
+        },
+        {
+          "id": "cambridge-5-test-2-section-1",
+          "bookId": "cambridge-5",
+          "test": 2,
+          "section": 1,
+          "title": "Test 2 Section 1",
+          "format": "m4a",
+          "durationSeconds": 476.5,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-2-section-1.m4a",
+          "sourceName": "05_section2-1.m4a"
+        },
+        {
+          "id": "cambridge-5-test-2-section-2",
+          "bookId": "cambridge-5",
+          "test": 2,
+          "section": 2,
+          "title": "Test 2 Section 2",
+          "format": "m4a",
+          "durationSeconds": 411.9,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-2-section-2.m4a",
+          "sourceName": "06_section2-2.m4a"
+        },
+        {
+          "id": "cambridge-5-test-2-section-3",
+          "bookId": "cambridge-5",
+          "test": 2,
+          "section": 3,
+          "title": "Test 2 Section 3",
+          "format": "m4a",
+          "durationSeconds": 376.4,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-2-section-3.m4a",
+          "sourceName": "07_section2-3.m4a"
+        },
+        {
+          "id": "cambridge-5-test-2-section-4",
+          "bookId": "cambridge-5",
+          "test": 2,
+          "section": 4,
+          "title": "Test 2 Section 4",
+          "format": "m4a",
+          "durationSeconds": 469.2,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-2-section-4.m4a",
+          "sourceName": "08_section2-4.m4a"
+        },
+        {
+          "id": "cambridge-5-test-3-section-1",
+          "bookId": "cambridge-5",
+          "test": 3,
+          "section": 1,
+          "title": "Test 3 Section 1",
+          "format": "m4a",
+          "durationSeconds": 472.9,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-3-section-1.m4a",
+          "sourceName": "09_section3-1.m4a"
+        },
+        {
+          "id": "cambridge-5-test-3-section-2",
+          "bookId": "cambridge-5",
+          "test": 3,
+          "section": 2,
+          "title": "Test 3 Section 2",
+          "format": "m4a",
+          "durationSeconds": 498.9,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-3-section-2.m4a",
+          "sourceName": "10_section3-2.m4a"
+        },
+        {
+          "id": "cambridge-5-test-3-section-3",
+          "bookId": "cambridge-5",
+          "test": 3,
+          "section": 3,
+          "title": "Test 3 Section 3",
+          "format": "m4a",
+          "durationSeconds": 392.0,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-3-section-3.m4a",
+          "sourceName": "11_section3-3.m4a"
+        },
+        {
+          "id": "cambridge-5-test-3-section-4",
+          "bookId": "cambridge-5",
+          "test": 3,
+          "section": 4,
+          "title": "Test 3 Section 4",
+          "format": "m4a",
+          "durationSeconds": 426.9,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-3-section-4.m4a",
+          "sourceName": "12_section3-4.m4a"
+        },
+        {
+          "id": "cambridge-5-test-4-section-1",
+          "bookId": "cambridge-5",
+          "test": 4,
+          "section": 1,
+          "title": "Test 4 Section 1",
+          "format": "m4a",
+          "durationSeconds": 448.1,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-4-section-1.m4a",
+          "sourceName": "13_section4-1.m4a"
+        },
+        {
+          "id": "cambridge-5-test-4-section-2",
+          "bookId": "cambridge-5",
+          "test": 4,
+          "section": 2,
+          "title": "Test 4 Section 2",
+          "format": "m4a",
+          "durationSeconds": 315.8,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-4-section-2.m4a",
+          "sourceName": "14_section4-2.m4a"
+        },
+        {
+          "id": "cambridge-5-test-4-section-3",
+          "bookId": "cambridge-5",
+          "test": 4,
+          "section": 3,
+          "title": "Test 4 Section 3",
+          "format": "m4a",
+          "durationSeconds": 416.5,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-4-section-3.m4a",
+          "sourceName": "15_section4-3.m4a"
+        },
+        {
+          "id": "cambridge-5-test-4-section-4",
+          "bookId": "cambridge-5",
+          "test": 4,
+          "section": 4,
+          "title": "Test 4 Section 4",
+          "format": "m4a",
+          "durationSeconds": 355.9,
+          "url": "/static/ielts-mini/audio/cambridge-5/cambridge-5-test-4-section-4.m4a",
+          "sourceName": "16_section4-4.m4a"
+        }
+      ]
+    },
+    {
+      "id": "cambridge-6",
+      "title": "Cambridge IELTS 6",
+      "sourceTitle": "剑桥雅思真题6.pdf",
+      "pdfUrl": "/static/ielts-mini/pdf/practice/cambridge-6.pdf",
+      "textUrl": "/static/ielts-mini/text/cambridge-6.txt",
+      "pageCount": 177,
+      "extractedTextChars": 5526,
+      "listeningTracks": [
+        {
+          "id": "cambridge-6-test-1-section-1",
+          "bookId": "cambridge-6",
+          "test": 1,
+          "section": 1,
+          "title": "Test 1 Section 1",
+          "format": "m4a",
+          "durationSeconds": 440.9,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-1-section-1.m4a",
+          "sourceName": "01_Test1-s1.m4a"
+        },
+        {
+          "id": "cambridge-6-test-1-section-2",
+          "bookId": "cambridge-6",
+          "test": 1,
+          "section": 2,
+          "title": "Test 1 Section 2",
+          "format": "m4a",
+          "durationSeconds": 286.6,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-1-section-2.m4a",
+          "sourceName": "02_Test1-s2.m4a"
+        },
+        {
+          "id": "cambridge-6-test-1-section-3",
+          "bookId": "cambridge-6",
+          "test": 1,
+          "section": 3,
+          "title": "Test 1 Section 3",
+          "format": "m4a",
+          "durationSeconds": 340.0,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-1-section-3.m4a",
+          "sourceName": "03_Test1-s3.m4a"
+        },
+        {
+          "id": "cambridge-6-test-1-section-4",
+          "bookId": "cambridge-6",
+          "test": 1,
+          "section": 4,
+          "title": "Test 1 Section 4",
+          "format": "m4a",
+          "durationSeconds": 335.3,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-1-section-4.m4a",
+          "sourceName": "04_Test1-s4.m4a"
+        },
+        {
+          "id": "cambridge-6-test-2-section-1",
+          "bookId": "cambridge-6",
+          "test": 2,
+          "section": 1,
+          "title": "Test 2 Section 1",
+          "format": "m4a",
+          "durationSeconds": 406.5,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-2-section-1.m4a",
+          "sourceName": "05_Test2-s1.m4a"
+        },
+        {
+          "id": "cambridge-6-test-2-section-2",
+          "bookId": "cambridge-6",
+          "test": 2,
+          "section": 2,
+          "title": "Test 2 Section 2",
+          "format": "m4a",
+          "durationSeconds": 331.4,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-2-section-2.m4a",
+          "sourceName": "06_Test2-s2.m4a"
+        },
+        {
+          "id": "cambridge-6-test-2-section-3",
+          "bookId": "cambridge-6",
+          "test": 2,
+          "section": 3,
+          "title": "Test 2 Section 3",
+          "format": "m4a",
+          "durationSeconds": 368.8,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-2-section-3.m4a",
+          "sourceName": "07_Test2-s3.m4a"
+        },
+        {
+          "id": "cambridge-6-test-2-section-4",
+          "bookId": "cambridge-6",
+          "test": 2,
+          "section": 4,
+          "title": "Test 2 Section 4",
+          "format": "m4a",
+          "durationSeconds": 410.5,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-2-section-4.m4a",
+          "sourceName": "08_Test2-s4.m4a"
+        },
+        {
+          "id": "cambridge-6-test-3-section-1",
+          "bookId": "cambridge-6",
+          "test": 3,
+          "section": 1,
+          "title": "Test 3 Section 1",
+          "format": "m4a",
+          "durationSeconds": 405.2,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-3-section-1.m4a",
+          "sourceName": "09_Test3-s1.m4a"
+        },
+        {
+          "id": "cambridge-6-test-3-section-2",
+          "bookId": "cambridge-6",
+          "test": 3,
+          "section": 2,
+          "title": "Test 3 Section 2",
+          "format": "m4a",
+          "durationSeconds": 403.9,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-3-section-2.m4a",
+          "sourceName": "10_Test3-s2.m4a"
+        },
+        {
+          "id": "cambridge-6-test-3-section-3",
+          "bookId": "cambridge-6",
+          "test": 3,
+          "section": 3,
+          "title": "Test 3 Section 3",
+          "format": "m4a",
+          "durationSeconds": 340.1,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-3-section-3.m4a",
+          "sourceName": "11_Test3-s3.m4a"
+        },
+        {
+          "id": "cambridge-6-test-3-section-4",
+          "bookId": "cambridge-6",
+          "test": 3,
+          "section": 4,
+          "title": "Test 3 Section 4",
+          "format": "m4a",
+          "durationSeconds": 457.3,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-3-section-4.m4a",
+          "sourceName": "12_Test3-s4.m4a"
+        },
+        {
+          "id": "cambridge-6-test-4-section-1",
+          "bookId": "cambridge-6",
+          "test": 4,
+          "section": 1,
+          "title": "Test 4 Section 1",
+          "format": "m4a",
+          "durationSeconds": 343.5,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-4-section-1.m4a",
+          "sourceName": "13_Test4-s1.m4a"
+        },
+        {
+          "id": "cambridge-6-test-4-section-2",
+          "bookId": "cambridge-6",
+          "test": 4,
+          "section": 2,
+          "title": "Test 4 Section 2",
+          "format": "m4a",
+          "durationSeconds": 386.0,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-4-section-2.m4a",
+          "sourceName": "14_Test4-s2.m4a"
+        },
+        {
+          "id": "cambridge-6-test-4-section-3",
+          "bookId": "cambridge-6",
+          "test": 4,
+          "section": 3,
+          "title": "Test 4 Section 3",
+          "format": "m4a",
+          "durationSeconds": 369.5,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-4-section-3.m4a",
+          "sourceName": "15_Test4-s3.m4a"
+        },
+        {
+          "id": "cambridge-6-test-4-section-4",
+          "bookId": "cambridge-6",
+          "test": 4,
+          "section": 4,
+          "title": "Test 4 Section 4",
+          "format": "m4a",
+          "durationSeconds": 364.0,
+          "url": "/static/ielts-mini/audio/cambridge-6/cambridge-6-test-4-section-4.m4a",
+          "sourceName": "16_Test4-s4.m4a"
+        }
+      ]
+    }
+  ],
+  "writingResources": [
+    {
+      "id": "writing-2022-jan-apr-task2-samples",
+      "title": "2022年1-4月大作文真题范文",
+      "sourceTitle": "2022年1-4月大作文真题范文.pdf",
+      "pdfUrl": "/static/ielts-mini/pdf/writing/writing-2022-jan-apr-task2-samples.pdf",
+      "textUrl": "/static/ielts-mini/text/writing-2022-jan-apr-task2-samples.txt",
+      "pageCount": 29,
+      "extractedTextChars": 45005
+    },
+    {
+      "id": "seven-week-writing-band-7",
+      "title": "7周突破雅思写作7分-杨凡",
+      "sourceTitle": "7周突破雅思写作7分-杨凡.pdf",
+      "pdfUrl": "/static/ielts-mini/pdf/writing/seven-week-writing-band-7.pdf",
+      "textUrl": "/static/ielts-mini/text/seven-week-writing-band-7.txt",
+      "pageCount": 296,
+      "extractedTextChars": 7728
+    },
+    {
+      "id": "ideas-for-ielts-topics",
+      "title": "Ideas-for-IELTS-Topics",
+      "sourceTitle": "Ideas-for-IELTS-Topics.pdf",
+      "pdfUrl": "/static/ielts-mini/pdf/writing/ideas-for-ielts-topics.pdf",
+      "textUrl": "/static/ielts-mini/text/ideas-for-ielts-topics.txt",
+      "pageCount": 52,
+      "extractedTextChars": 86610
+    },
+    {
+      "id": "cambridge-chart-task-collection",
+      "title": "剑桥图表题大全",
+      "sourceTitle": "剑桥图表题大全.pdf",
+      "pdfUrl": "/static/ielts-mini/pdf/writing/cambridge-chart-task-collection.pdf",
+      "textUrl": "/static/ielts-mini/text/cambridge-chart-task-collection.txt",
+      "pageCount": 75,
+      "extractedTextChars": 70920
+    },
+    {
+      "id": "cambridge-writing-high-score-samples",
+      "title": "剑桥雅思写作高分范文",
+      "sourceTitle": "剑桥雅思写作高分范文.pdf",
+      "pdfUrl": "/static/ielts-mini/pdf/writing/cambridge-writing-high-score-samples.pdf",
+      "textUrl": "/static/ielts-mini/text/cambridge-writing-high-score-samples.txt",
+      "pageCount": 242,
+      "extractedTextChars": 7431
+    },
+    {
+      "id": "writing-band-6-5-guide",
+      "title": "过雅思写作6.5",
+      "sourceTitle": "过雅思写作6.5.pdf",
+      "pdfUrl": "/static/ielts-mini/pdf/writing/writing-band-6-5-guide.pdf",
+      "textUrl": "/static/ielts-mini/text/writing-band-6-5-guide.txt",
+      "pageCount": 297,
+      "extractedTextChars": 0
+    },
+    {
+      "id": "writing-band-7-288-words",
+      "title": "雅思写作7分288词",
+      "sourceTitle": "雅思写作7分288词.pdf",
+      "pdfUrl": "/static/ielts-mini/pdf/writing/writing-band-7-288-words.pdf",
+      "textUrl": "/static/ielts-mini/text/writing-band-7-288-words.txt",
+      "pageCount": 11,
+      "extractedTextChars": 13911
+    },
+    {
+      "id": "writing-band-7-samples",
+      "title": "雅思写作7范文",
+      "sourceTitle": "雅思写作7范文.pdf",
+      "pdfUrl": "/static/ielts-mini/pdf/writing/writing-band-7-samples.pdf",
+      "textUrl": "/static/ielts-mini/text/writing-band-7-samples.txt",
+      "pageCount": 146,
+      "extractedTextChars": 3770
+    },
+    {
+      "id": "writing-classic-guide",
+      "title": "雅思写作真经",
+      "sourceTitle": "雅思写作真经.pdf",
+      "pdfUrl": "/static/ielts-mini/pdf/writing/writing-classic-guide.pdf",
+      "textUrl": "/static/ielts-mini/text/writing-classic-guide.txt",
+      "pageCount": 238,
+      "extractedTextChars": 6656
+    },
+    {
+      "id": "writing-vocabulary",
+      "title": "雅思写作词汇",
+      "sourceTitle": "雅思写作词汇.pdf",
+      "pdfUrl": "/static/ielts-mini/pdf/writing/writing-vocabulary.pdf",
+      "textUrl": "/static/ielts-mini/text/writing-vocabulary.txt",
+      "pageCount": 46,
+      "extractedTextChars": 55401
+    },
+    {
+      "id": "black-eye-writing-course",
+      "title": "黑眼睛雅思写作教程",
+      "sourceTitle": "黑眼睛雅思写作教程.pdf",
+      "pdfUrl": "/static/ielts-mini/pdf/writing/black-eye-writing-course.pdf",
+      "textUrl": "/static/ielts-mini/text/black-eye-writing-course.txt",
+      "pageCount": 272,
+      "extractedTextChars": 14132
+    }
+  ],
+  "summary": {
+    "bookCount": 3,
+    "practicePdfCount": 3,
+    "writingPdfCount": 11,
+    "listeningTrackCount": 48,
+    "pdfCount": 14
+  },
+  "safetyNote": "Local imported resources. Keep source and license notes in the project documentation before public distribution."
+}

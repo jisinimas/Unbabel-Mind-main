@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "English Atlas Question Bank",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "exam", "section", "title", "source", "difficulty", "estimatedMinutes", "skills", "questions", "safetyNote"],
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Unique stable id, for example postgrad-reading-2024-text1"
+      },
+      "exam": {
+        "type": "string",
+        "enum": ["cet4", "cet6", "postgrad", "ielts", "toefl"]
+      },
+      "section": {
+        "type": "string",
+        "enum": ["vocabulary", "reading", "listening", "writing", "speaking", "translation", "cloze", "new-format", "quiz"]
+      },
+      "title": {
+        "type": "string"
+      },
+      "source": {
+        "type": "string",
+        "enum": ["self-built", "licensed", "public-domain", "generated-sample"]
+      },
+      "year": {
+        "type": "number"
+      },
+      "difficulty": {
+        "type": "string",
+        "enum": ["foundation", "standard", "advanced"]
+      },
+      "estimatedMinutes": {
+        "type": "number",
+        "minimum": 1
+      },
+      "skills": {
+        "type": "array",
+        "items": { "type": "string" }
+      },
+      "passage": {
+        "type": "string"
+      },
+      "transcript": {
+        "type": "string"
+      },
+      "prompt": {
+        "type": "string"
+      },
+      "questions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["id", "type", "stem", "skills"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": {
+              "type": "string",
+              "enum": ["multiple_choice", "fill_blank", "translation", "essay", "short_answer", "tfng"]
+            },
+            "stem": { "type": "string" },
+            "options": {
+              "type": "object",
+              "additionalProperties": { "type": "string" }
+            },
+            "answer": {
+              "oneOf": [
+                { "type": "string" },
+                {
+                  "type": "array",
+                  "items": { "type": "string" }
+                }
+              ]
+            },
+            "explanation": { "type": "string" },
+            "skills": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      },
+      "safetyNote": {
+        "type": "string",
+        "description": "Source/copyright/safety note for competition documentation."
+      }
+    }
+  }
+}

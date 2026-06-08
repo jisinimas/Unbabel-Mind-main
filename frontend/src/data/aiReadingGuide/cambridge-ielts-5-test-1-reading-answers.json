@@ -1,0 +1,56 @@
+{
+  "Cambridge_IELTS_5_Test_1_Reading": {
+    "Passage_1_Johnsons_Dictionary": {
+      "answers": {
+        "1": "D",
+        "2": "E",
+        "3": "G",
+        "4": "copying clerks",
+        "5": "library",
+        "6": "stability",
+        "7": "pension",
+        "8": "TRUE",
+        "9": "FALSE",
+        "10": "NOT GIVEN",
+        "11": "FALSE",
+        "12": "FALSE",
+        "13": "TRUE"
+      }
+    },
+    "Passage_2_Nature_or_Nurture": {
+      "answers": {
+        "14": "F",
+        "15": "A",
+        "16": "B",
+        "17": "D",
+        "18": "I",
+        "19": "C",
+        "20": "B",
+        "21": "D",
+        "22": "C",
+        "23": "NOT GIVEN",
+        "24": "TRUE",
+        "25": "FALSE",
+        "26": "FALSE"
+      }
+    },
+    "Passage_3_The_Truth_About_the_Environment": {
+      "answers": {
+        "27": "YES",
+        "28": "NOT GIVEN",
+        "29": "NO",
+        "30": "NOT GIVEN",
+        "31": "YES",
+        "32": "NO",
+        "33": "C",
+        "34": "D",
+        "35": "C",
+        "36": "B",
+        "37": "B",
+        "38": "E",
+        "39": "D",
+        "40": "I"
+      }
+    }
+  }
+}

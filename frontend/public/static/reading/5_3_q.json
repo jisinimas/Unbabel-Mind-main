@@ -1,0 +1,177 @@
+[
+  {
+    "type": "intro",
+    "text": "Questions 27-32\n\nDo the following statements agree with the claims of the writer in Reading Passage 3?\nIn boxes 27-32 on your answer sheet, write\nYES if the statement agrees with the writer's claims\nNO if the statement contradicts the writer's claims\nNOT GIVEN if it is impossible to say what the writer thinks about this"
+  },
+  {
+    "type": "tfng",
+    "number": 27,
+    "question": "Environmentalists take a pessimistic view of the world for a number of reasons.",
+    "options": [
+      "YES",
+      "NO",
+      "NOT GIVEN"
+    ]
+  },
+  {
+    "type": "tfng",
+    "number": 28,
+    "question": "Data on the Earth's natural resources has only been collected since 1972.",
+    "options": [
+      "YES",
+      "NO",
+      "NOT GIVEN"
+    ]
+  },
+  {
+    "type": "tfng",
+    "number": 29,
+    "question": "The number of starving people in the world has increased in recent years.",
+    "options": [
+      "YES",
+      "NO",
+      "NOT GIVEN"
+    ]
+  },
+  {
+    "type": "tfng",
+    "number": 30,
+    "question": "Extinct species are being replaced by new species.",
+    "options": [
+      "YES",
+      "NO",
+      "NOT GIVEN"
+    ]
+  },
+  {
+    "type": "tfng",
+    "number": 31,
+    "question": "Some pollution problems have been correctly linked to industrialisation.",
+    "options": [
+      "YES",
+      "NO",
+      "NOT GIVEN"
+    ]
+  },
+  {
+    "type": "tfng",
+    "number": 32,
+    "question": "It would be best to attempt to slow down economic growth.",
+    "options": [
+      "YES",
+      "NO",
+      "NOT GIVEN"
+    ]
+  },
+  {
+    "type": "intro",
+    "text": "Questions 33-37\n\nChoose the correct letter, A, B, C or D.\nWrite your answers in boxes 33-37 on your answer sheet."
+  },
+  {
+    "type": "single",
+    "number": 33,
+    "question": "What aspect of scientific research does the writer express concern about in paragraph 4?",
+    "options": [
+      "A the need to produce results",
+      "B the lack of financial support",
+      "C the selection of areas to research",
+      "D the desire to solve every research problem"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 34,
+    "question": "The writer quotes from the Worldwide Fund for Nature to illustrate how",
+    "options": [
+      "A influential the mass media can be.",
+      "B effective environmental groups can be.",
+      "C the mass media can help groups raise funds.",
+      "D environmental groups can exaggerate their claims."
+    ]
+  },
+  {
+    "type": "single",
+    "number": 35,
+    "question": "What is the writer's main point about lobby groups in paragraph 6?",
+    "options": [
+      "A Some are more active than others.",
+      "B Some are better organised than others.",
+      "C Some receive more criticism than others.",
+      "D Some support more important issues than others."
+    ]
+  },
+  {
+    "type": "single",
+    "number": 36,
+    "question": "The writer suggests that newspapers print items that are intended to",
+    "options": [
+      "A educate readers.",
+      "B meet their readers' expectations.",
+      "C encourage feedback from readers.",
+      "D mislead readers."
+    ]
+  },
+  {
+    "type": "single",
+    "number": 37,
+    "question": "What does the writer say about America's waste problem?",
+    "options": [
+      "A It will increase in line with population growth.",
+      "B It is not as important as we have been led to believe.",
+      "C It has been reduced through public awareness of the issues.",
+      "D It is only significant in certain areas of the country."
+    ]
+  },
+  {
+    "type": "intro",
+    "text": "Questions 38-40\n\nComplete the summary below.\nChoose the correct letter A-I from the list below.\nWrite your answers in boxes 38-40 on your answer sheet.\n\nGLOBAL WARMING\n\nThe writer admits that global warming is a ____ challenge, but says that it will not have a catastrophic impact on our future, if we deal with it in the ____ way. If we try to reduce the levels of greenhouse gases, he believes that it would only have a minimal impact on rising temperatures. He feels it would be better to spend money on the more ____ health problem of providing the world's population with clean drinking water.\n\nA unrealistic\nB agreed\nC expensive\nD right\nE long-term\nF usual\nG surprising\nH personal\nI urgent"
+  },
+  {
+    "type": "single",
+    "number": 38,
+    "question": "Blank 1 (global warming is a ____ challenge)",
+    "options": [
+      "A unrealistic",
+      "B agreed",
+      "C expensive",
+      "D right",
+      "E long-term",
+      "F usual",
+      "G surprising",
+      "H personal",
+      "I urgent"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 39,
+    "question": "Blank 2 (deal with it in the ____ way)",
+    "options": [
+      "A unrealistic",
+      "B agreed",
+      "C expensive",
+      "D right",
+      "E long-term",
+      "F usual",
+      "G surprising",
+      "H personal",
+      "I urgent"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 40,
+    "question": "Blank 3 (more ____ health problem)",
+    "options": [
+      "A unrealistic",
+      "B agreed",
+      "C expensive",
+      "D right",
+      "E long-term",
+      "F usual",
+      "G surprising",
+      "H personal",
+      "I urgent"
+    ]
+  }
+]

@@ -1,0 +1,183 @@
+[
+  {
+    "type": "intro",
+    "text": "Questions 14-19\n\nReading Passage 2 has nine paragraphs, A-I.\nWhich paragraph contains the following information?\nWrite the correct letter A-I in boxes 14-19 on your answer sheet."
+  },
+  {
+    "type": "single",
+    "number": 14,
+    "question": "a biological explanation of the teacher-subjects' behaviour",
+    "options": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 15,
+    "question": "the explanation Milgram gave the teacher-subjects for the experiment",
+    "options": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 16,
+    "question": "the identity of the pupils",
+    "options": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 17,
+    "question": "the expected statistical outcome",
+    "options": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 18,
+    "question": "the general aim of sociobiological study",
+    "options": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 19,
+    "question": "the way Milgram persuaded the teacher-subjects to continue",
+    "options": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I"
+    ]
+  },
+  {
+    "type": "intro",
+    "text": "Questions 20-22\n\nChoose the correct letter A, B, C or D.\nWrite your answers in boxes 20-22 on your answer sheet."
+  },
+  {
+    "type": "single",
+    "number": 20,
+    "question": "The teacher-subjects were told that they were testing whether",
+    "options": [
+      "A a 450-volt shock was dangerous.",
+      "B punishment helps learning.",
+      "C the pupils were honest.",
+      "D they were suited to teaching."
+    ]
+  },
+  {
+    "type": "single",
+    "number": 21,
+    "question": "The teacher-subjects were instructed to",
+    "options": [
+      "A stop when a pupil asked them to.",
+      "B denounce pupils who made mistakes.",
+      "C reduce the shock level after a correct answer.",
+      "D give punishment according to a rule."
+    ]
+  },
+  {
+    "type": "single",
+    "number": 22,
+    "question": "Before the experiment took place the psychiatrists",
+    "options": [
+      "A believed that a shock of 150 volts was too dangerous.",
+      "B failed to agree on how the teacher-subjects would respond to instructions.",
+      "C underestimated the teacher-subjects' willingness to comply with experimental procedure.",
+      "D thought that many of the teacher-subjects would administer a shock of 450 volts."
+    ]
+  },
+  {
+    "type": "intro",
+    "text": "Questions 23-26\n\nDo the following statements agree with the information given in Reading Passage 2?\nIn boxes 23-26 on your answer sheet, write\nTRUE if the statement agrees with the information\nFALSE if the statement contradicts the information\nNOT GIVEN if there is no information on this"
+  },
+  {
+    "type": "tfng",
+    "number": 23,
+    "question": "Several of the subjects were psychology students at Yale University.",
+    "options": [
+      "TRUE",
+      "FALSE",
+      "NOT GIVEN"
+    ]
+  },
+  {
+    "type": "tfng",
+    "number": 24,
+    "question": "Some people may believe that the teacher-subjects' behaviour could be explained as a positive survival mechanism.",
+    "options": [
+      "TRUE",
+      "FALSE",
+      "NOT GIVEN"
+    ]
+  },
+  {
+    "type": "tfng",
+    "number": 25,
+    "question": "In a sociological explanation, personal values are more powerful than authority.",
+    "options": [
+      "TRUE",
+      "FALSE",
+      "NOT GIVEN"
+    ]
+  },
+  {
+    "type": "tfng",
+    "number": 26,
+    "question": "Milgram's experiment solves an important question in sociobiology.",
+    "options": [
+      "TRUE",
+      "FALSE",
+      "NOT GIVEN"
+    ]
+  }
+]

@@ -1,0 +1,96 @@
+[
+  {
+    "type": "intro",
+    "text": "TOEFL Reading Practice\n\nRead the passage and answer Questions 1-8. Choose the best answer for each question. For the prose summary question, choose THREE answers."
+  },
+  {
+    "type": "single",
+    "number": 1,
+    "question": "词汇题（Vocabulary Question）\nThe word “thrive” in paragraph 1 is closest in meaning to",
+    "options": [
+      "A. survive",
+      "B. reproduce",
+      "C. flourish",
+      "D. evolve"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 2,
+    "question": "事实信息题（Fact Information Question）\nAccording to paragraph 3, how do chemosynthetic bacteria obtain energy?",
+    "options": [
+      "A. By converting sunlight into chemical energy",
+      "B. By oxidizing inorganic compounds such as hydrogen sulfide",
+      "C. By consuming larger organisms in the vent food web",
+      "D. By absorbing heat from the hydrothermal vents"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 3,
+    "question": "否定事实信息题（Negative Fact Information Question）\nAccording to paragraph 4, which of the following is NOT true about giant tube worms?",
+    "options": [
+      "A. They can grow up to 2 meters long",
+      "B. They lack a mouth and digestive system",
+      "C. They graze directly on bacterial mats for food",
+      "D. They house chemosynthetic bacteria in a trophosome"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 4,
+    "question": "修辞目的题（Rhetorical Purpose Question）\nWhy does the author mention the discovery of hydrothermal vents in 1977 in paragraph 1?",
+    "options": [
+      "A. To explain how oceanographers first explored the Galápagos Rift",
+      "B. To contrast the conditions at vents with those in shallow water",
+      "C. To show that a long-held scientific assumption was incorrect",
+      "D. To describe the technology used to discover deep-sea organisms"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 5,
+    "question": "推理题（Inference Question）\nWhat can be inferred from paragraph 5 about the origin of life on Earth?",
+    "options": [
+      "A. Life most likely originated in shallow, sunlit oceans",
+      "B. Early life forms may have used chemosynthesis as an energy source",
+      "C. The first organisms were similar to modern giant tube worms",
+      "D. Life could not have existed before the formation of hydrothermal vents"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 6,
+    "question": "句子简化题（Sentence Simplification Question）\nWhich of the sentences below best expresses the essential information in the following sentence from paragraph 5?\n“It proved that life could exist in complete darkness, at extreme pressures and temperatures, and using energy sources entirely unrelated to the sun.”",
+    "options": [
+      "A. The discovery showed that life can survive in environments without sunlight, even under extreme physical conditions and with alternative energy sources.",
+      "B. It was proven that life in complete darkness requires extreme pressures and temperatures and energy sources that do not come from the sun.",
+      "C. The existence of life in dark, high-pressure environments with non-solar energy sources was confirmed by this important discovery.",
+      "D. Life can exist in many different environments, including those that are dark, have extreme temperatures, and use energy from sources other than the sun."
+    ]
+  },
+  {
+    "type": "single",
+    "number": 7,
+    "question": "文本插入题（Text Insertion Question）\nLook at the four squares [■] that indicate where the following sentence could be added to the passage.\n“These chemical reactions provide the energy that supports the entire vent ecosystem.”\nWhere would the sentence best fit?\nThe key to survival in these extreme conditions is a process called chemosynthesis, which replaces photosynthesis as the primary energy production mechanism. [■] Unlike photosynthetic organisms, which use sunlight to convert carbon dioxide into organic matter, chemosynthetic bacteria oxidize inorganic compounds such as hydrogen sulfide to generate energy. [■] They then use this energy to fix carbon dioxide into sugars, forming the base of the vent food web. [■] These bacteria are not just free-living; many have evolved intimate symbiotic relationships with larger vent organisms. [■]",
+    "options": [
+      "A. First square",
+      "B. Second square",
+      "C. Third square",
+      "D. Fourth square"
+    ]
+  },
+  {
+    "type": "multi",
+    "number": 8,
+    "question": "文章总结题（Prose Summary Question）\nAn introductory sentence for a brief summary of the passage is provided below. Complete the summary by selecting the THREE answer choices that express the most important ideas in the passage. Some sentences do not belong in the summary because they express ideas that are not presented in the passage or are minor ideas in the passage.\n**Hydrothermal vent ecosystems are unique biological communities that exist in the extreme conditions of the deep ocean floor.**",
+    "options": [
+      "A. Hydrothermal vents form at tectonic plate boundaries where superheated, mineral-rich water erupts from the Earth’s crust.",
+      "B. The discovery of vent ecosystems challenged the long-held belief that all life on Earth depends on sunlight for energy.",
+      "C. Vent ecosystems are based on chemosynthesis, a process in which bacteria use inorganic compounds to produce organic matter.",
+      "D. Giant tube worms are the largest organisms found at hydrothermal vents, growing up to 2 meters in length.",
+      "E. Many vent organisms have evolved symbiotic relationships with chemosynthetic bacteria to survive in their harsh environment.",
+      "F. Deep-sea mining operations are the only threat to the fragile hydrothermal vent ecosystems."
+    ]
+  }
+]

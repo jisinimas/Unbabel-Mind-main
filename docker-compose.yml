@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: unbabel-db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: unbabel
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - unbabel-network
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: unbabel-backend
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - PORT=3001
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=unbabel
+      - DB_USER=postgres
+      - DB_PASSWORD=password
+      - JWT_SECRET=your-secret-key
+      - LLM_PROVIDER=${LLM_PROVIDER:-openai-compatible}
+      - LLM_API_KEY=${LLM_API_KEY}
+      - LLM_API_BASE_URL=${LLM_API_BASE_URL:-https://api.openai.com}
+      - LLM_MODEL=${LLM_MODEL:-gpt-3.5-turbo}
+      - XUNFEI_APP_ID=${XUNFEI_APP_ID:-}
+      - XUNFEI_API_KEY=${XUNFEI_API_KEY:-}
+      - XUNFEI_API_SECRET=${XUNFEI_API_SECRET:-}
+      - XUNFEI_WS_URL=${XUNFEI_WS_URL:-wss://maas-api.cn-huabei-1.xf-yun.com/v1.1/chat}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    depends_on:
+      - postgres
+    networks:
+      - unbabel-network
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: unbabel-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_API_URL=http://backend:3001/api
+    depends_on:
+      - backend
+    networks:
+      - unbabel-network
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+networks:
+  unbabel-network:
+    driver: bridge
+volumes:
+  postgres_data: 

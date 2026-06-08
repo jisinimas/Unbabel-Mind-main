@@ -1,0 +1,50 @@
+[
+  {
+    "number": 1,
+    "answer": "C. flourish",
+    "correctAnswer": "C. flourish"
+  },
+  {
+    "number": 2,
+    "answer": "B. By oxidizing inorganic compounds such as hydrogen sulfide",
+    "correctAnswer": "B. By oxidizing inorganic compounds such as hydrogen sulfide"
+  },
+  {
+    "number": 3,
+    "answer": "C. They graze directly on bacterial mats for food",
+    "correctAnswer": "C. They graze directly on bacterial mats for food"
+  },
+  {
+    "number": 4,
+    "answer": "C. To show that a long-held scientific assumption was incorrect",
+    "correctAnswer": "C. To show that a long-held scientific assumption was incorrect"
+  },
+  {
+    "number": 5,
+    "answer": "B. Early life forms may have used chemosynthesis as an energy source",
+    "correctAnswer": "B. Early life forms may have used chemosynthesis as an energy source"
+  },
+  {
+    "number": 6,
+    "answer": "A. The discovery showed that life can survive in environments without sunlight, even under extreme physical conditions and with alternative energy sources.",
+    "correctAnswer": "A. The discovery showed that life can survive in environments without sunlight, even under extreme physical conditions and with alternative energy sources."
+  },
+  {
+    "number": 7,
+    "answer": "C. Third square",
+    "correctAnswer": "C. Third square"
+  },
+  {
+    "number": 8,
+    "answer": [
+      "B. The discovery of vent ecosystems challenged the long-held belief that all life on Earth depends on sunlight for energy.",
+      "C. Vent ecosystems are based on chemosynthesis, a process in which bacteria use inorganic compounds to produce organic matter.",
+      "E. Many vent organisms have evolved symbiotic relationships with chemosynthetic bacteria to survive in their harsh environment."
+    ],
+    "correctAnswer": [
+      "B. The discovery of vent ecosystems challenged the long-held belief that all life on Earth depends on sunlight for energy.",
+      "C. Vent ecosystems are based on chemosynthesis, a process in which bacteria use inorganic compounds to produce organic matter.",
+      "E. Many vent organisms have evolved symbiotic relationships with chemosynthetic bacteria to survive in their harsh environment."
+    ]
+  }
+]
