@@ -1,0 +1,592 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import type { SelectedPathItem } from '@/types/dailyStudyTask';
+import type { ExamModeId, LearningProfile, StudyPathPlan } from '@/types/learning';
+import type {
+  PersonalizedPracticeAnswers,
+  PersonalizedPracticeQuestion,
+  PersonalizedPracticeSection,
+  PersonalizedPracticeSet
+} from '@/types/personalizedPractice';
+import { markPathItemComplete } from '@/utils/dailyCheckins';
+import { saveStoredLearningProfile } from '@/utils/learningProfile';
+import { addPracticeRecord, getRecentPracticeRecords } from '@/utils/practiceRecords';
+import { getPracticeBenchmarkAccuracy } from '@/utils/practiceAnalytics';
+import { adjustProfileWithPractice } from '@/utils/profileAdjustment';
+import {
+  generatePersonalizedPracticeSet,
+  getPersonalizedPracticeQuestionCount,
+  getPrimaryPracticeSection,
+  getSelectablePersonalizedSections,
+  isPersonalizedAnswerCorrect,
+  PERSONALIZED_PRACTICE_MINUTE_OPTIONS,
+  scorePersonalizedPractice
+} from '@/utils/personalizedPractice';
+import { checkTokenAndWarn } from '@/utils/tokenCheck';
+
+type PersonalizedPracticePanelProps = {
+  language: 'zh' | 'en';
+  mode: ExamModeId;
+  profile: LearningProfile;
+  plan: StudyPathPlan | null;
+  pathItem: SelectedPathItem;
+  defaultMinutes: number;
+  isCompletedToday: boolean;
+  onProfileChange: (profile: LearningProfile) => void;
+  onCheckin: () => void;
+};
+
+const getCopy = (language: 'zh' | 'en') =>
+  language === 'zh'
+    ? {
+        eyebrow: 'AI 个性化加练',
+        title: '按画像生成今日加练题',
+        description: '系统会结合画像、路径步骤、最近错题和今日可用时间生成小题组。提交前不会显示答案。',
+        minutes: '今日学习时间',
+        questionType: '题目类型',
+        questionTypeHint: '可多选；AI 和本地题池都会按所选类型生成。',
+        generate: '生成加练题',
+        regenerate: '重新生成',
+        generating: '正在生成个性化题目…',
+        fallback: '当前未使用 AI，已切换到本地轮换题池。',
+        fallbackReason: (reason: string) => `原因：${reason}`,
+        nonOfficial: 'AI 生成练习题，非官方真题。',
+        questionCount: (count: number) => `预计 ${count} 题`,
+        submit: '提交并查看解析',
+        submitted: '今日加练已完成',
+        score: (correct: number, total: number) => `得分 ${correct} / ${total}`,
+        yourAnswer: '你的答案',
+        correctAnswer: '正确答案',
+        explanation: '解析',
+        unanswered: '未作答',
+        reference: '参考答案',
+        source: '模拟来源',
+        profileUpdated: '做题记录已保存，画像已轻量微调。',
+        pathCompleted: '该路径今日已打卡，仍可继续加练。',
+        choose: '选择',
+        fill: '输入答案',
+        multiHint: '可多选',
+        aiBadge: 'AI 生成',
+        localBadge: '本地题池',
+        correct: '正确',
+        review: '复盘'
+      }
+    : {
+        eyebrow: 'AI personalized practice',
+        title: 'Generate today’s targeted drill',
+        description:
+          'The system uses your profile, path step, recent mistakes, and available time to generate a short drill. Answers stay hidden before submission.',
+        minutes: 'Available minutes',
+        questionType: 'Question type',
+        questionTypeHint: 'Multiple types allowed; AI and local fallback follow this selection.',
+        generate: 'Generate drill',
+        regenerate: 'Regenerate',
+        generating: 'Generating personalized questions…',
+        fallback: 'AI drill is unavailable, so local template questions were used.',
+        fallbackReason: (reason: string) => `Reason: ${reason}`,
+        nonOfficial: 'AI-generated practice, not official exam material.',
+        questionCount: (count: number) => `${count} questions expected`,
+        submit: 'Submit and review',
+        submitted: 'Today’s drill completed',
+        score: (correct: number, total: number) => `Score ${correct} / ${total}`,
+        yourAnswer: 'Your answer',
+        correctAnswer: 'Correct answer',
+        explanation: 'Explanation',
+        unanswered: 'Unanswered',
+        reference: 'Reference answer',
+        source: 'Mock source',
+        profileUpdated: 'Practice record saved and profile lightly adjusted.',
+        pathCompleted: 'This path is already checked in today; you can still keep practicing.',
+        choose: 'Choose',
+        fill: 'Type your answer',
+        multiHint: 'Multiple answers allowed',
+        aiBadge: 'AI',
+        localBadge: 'Local',
+        correct: 'Correct',
+        review: 'Review'
+      };
+
+const normalizeDefaultMinutes = (minutes: number) => {
+  if (minutes <= 10) return 10;
+  if (minutes <= 20) return 20;
+  if (minutes <= 30) return 30;
+  if (minutes <= 45) return 45;
+  return 60;
+};
+
+const toRecordDifficulty = (difficulty: PersonalizedPracticeSet['difficulty']) => {
+  if (difficulty === 'easy') return 'foundation' as const;
+  if (difficulty === 'hard') return 'advanced' as const;
+  if (difficulty === 'mixed') return 'mixed' as const;
+  return 'standard' as const;
+};
+
+const formatAnswer = (answer: string | string[] | undefined, fallback: string) => {
+  if (Array.isArray(answer)) return answer.length ? answer.join(', ') : fallback;
+  return answer && answer.trim() ? answer : fallback;
+};
+
+const normalizeAnswerIds = (answer: string | string[] | undefined) =>
+  (Array.isArray(answer) ? answer : answer ? [answer] : [])
+    .map(item => String(item).trim())
+    .filter(Boolean);
+
+const sectionLabels: Record<string, { zh: string; en: string }> = {
+  vocabulary: { zh: '词汇', en: 'vocabulary' },
+  grammar: { zh: '语法', en: 'grammar' },
+  reading: { zh: '阅读', en: 'reading' },
+  listening: { zh: '听力', en: 'listening' },
+  writing: { zh: '写作', en: 'writing' },
+  translation: { zh: '翻译', en: 'translation' },
+  speaking: { zh: '口语', en: 'speaking' },
+  quiz: { zh: '综合', en: 'quiz' }
+};
+
+const difficultyLabels: Record<string, { zh: string; en: string }> = {
+  easy: { zh: '基础', en: 'easy' },
+  medium: { zh: '标准', en: 'medium' },
+  hard: { zh: '进阶', en: 'hard' },
+  mixed: { zh: '混合', en: 'mixed' }
+};
+
+const localizedTag = (value: string, language: 'zh' | 'en', labels: Record<string, { zh: string; en: string }>) =>
+  labels[value]?.[language] ?? value;
+
+const getOptionClassName = ({
+  isSubmitted,
+  isSelected,
+  isCorrectOption
+}: {
+  isSubmitted: boolean;
+  isSelected: boolean;
+  isCorrectOption: boolean;
+}) => {
+  if (isSubmitted && isCorrectOption) {
+    return 'border-emerald-300 bg-emerald-50 text-emerald-800';
+  }
+
+  if (isSubmitted && isSelected && !isCorrectOption) {
+    return 'border-rose-300 bg-rose-50 text-rose-800';
+  }
+
+  if (isSelected) {
+    return 'border-emerald-300 bg-emerald-50 text-emerald-800';
+  }
+
+  return 'border-slate-200 bg-white text-slate-700 hover:border-slate-300';
+};
+
+export function PersonalizedPracticePanel({
+  language,
+  mode,
+  profile,
+  plan,
+  pathItem,
+  defaultMinutes,
+  isCompletedToday,
+  onProfileChange,
+  onCheckin
+}: PersonalizedPracticePanelProps) {
+  const copy = getCopy(language);
+  const [minutesToday, setMinutesToday] = useState(normalizeDefaultMinutes(defaultMinutes));
+  const selectableSections = useMemo(() => getSelectablePersonalizedSections(mode), [mode]);
+  const [selectedSections, setSelectedSections] = useState<PersonalizedPracticeSection[]>(selectableSections);
+  const [practice, setPractice] = useState<PersonalizedPracticeSet | null>(null);
+  const [answers, setAnswers] = useState<PersonalizedPracticeAnswers>({});
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [fallbackUsed, setFallbackUsed] = useState(false);
+  const [submitted, setSubmitted] = useState<{
+    correctCount: number;
+    totalQuestions: number;
+    wrongQuestionIds: string[];
+  } | null>(null);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [profileMessage, setProfileMessage] = useState('');
+
+  useEffect(() => {
+    setSelectedSections(selectableSections);
+    setPractice(null);
+    setAnswers({});
+    setSubmitted(null);
+    setFallbackUsed(false);
+    setProfileMessage('');
+  }, [pathItem.id, mode, selectableSections]);
+
+  const expectedQuestions = useMemo(() => getPersonalizedPracticeQuestionCount(minutesToday), [minutesToday]);
+  const activeSections = selectedSections.length > 0 ? selectedSections : selectableSections;
+
+  const toggleSection = (section: PersonalizedPracticeSection) => {
+    if (isGenerating) return;
+
+    setSelectedSections(prev => {
+      const current = prev.length > 0 ? prev : selectableSections;
+      if (current.includes(section) && current.length === 1) return current;
+      return current.includes(section)
+        ? current.filter(item => item !== section)
+        : selectableSections.filter(item => item === section || current.includes(item));
+    });
+    setPractice(null);
+    setAnswers({});
+    setSubmitted(null);
+    setFallbackUsed(false);
+    setProfileMessage('');
+  };
+
+  const handleGenerate = async () => {
+    setIsGenerating(true);
+    setSubmitted(null);
+    setAnswers({});
+    setProfileMessage('');
+
+    try {
+      const hasToken = await checkTokenAndWarn();
+      const nextPractice = await generatePersonalizedPracticeSet({
+        mode,
+        profile,
+        minutesToday,
+        pathItem,
+        plan,
+        language,
+        useAi: hasToken,
+        requestedSections: activeSections
+      });
+      setPractice(nextPractice);
+      setFallbackUsed(!hasToken || nextPractice.generatedBy === 'local');
+      setStartedAt(Date.now());
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const setAnswer = (question: PersonalizedPracticeQuestion, value: string | string[]) => {
+    setAnswers(prev => ({ ...prev, [question.id]: value }));
+  };
+
+  const toggleMultiAnswer = (question: PersonalizedPracticeQuestion, optionId: string) => {
+    const current = Array.isArray(answers[question.id]) ? (answers[question.id] as string[]) : [];
+    const next = current.includes(optionId)
+      ? current.filter(item => item !== optionId)
+      : [...current, optionId];
+    setAnswer(question, next);
+  };
+
+  const handleSubmit = async () => {
+    if (!practice || submitted) return;
+
+    const score = scorePersonalizedPractice(practice, answers);
+    const durationSeconds = startedAt ? Math.max(1, Math.round((Date.now() - startedAt) / 1000)) : minutesToday * 60;
+    const record = addPracticeRecord({
+      examType: mode,
+      section: getPrimaryPracticeSection(practice.questions),
+      source: 'ai-personalized-practice',
+      difficulty: toRecordDifficulty(practice.difficulty),
+      baselineAccuracy: getPracticeBenchmarkAccuracy(
+        getPrimaryPracticeSection(practice.questions),
+        toRecordDifficulty(practice.difficulty)
+      ),
+      totalQuestions: score.totalQuestions,
+      correctCount: score.correctCount,
+      accuracy: score.totalQuestions > 0 ? score.correctCount / score.totalQuestions : 0,
+      wrongQuestionIds: score.wrongQuestionIds,
+      durationSeconds
+    });
+
+    if (record) {
+      const adjusted = await adjustProfileWithPractice(profile, getRecentPracticeRecords(mode, 6), { useAi: false });
+      saveStoredLearningProfile(adjusted.profile);
+      onProfileChange(adjusted.profile);
+      setProfileMessage(adjusted.profile.note || copy.profileUpdated);
+    }
+
+    markPathItemComplete({
+      examType: mode,
+      pathItemId: pathItem.id,
+      completedItemIds: practice.questions.map(question => question.id),
+      minutesUsed: Math.min(minutesToday, Math.max(1, Math.round(durationSeconds / 60)))
+    });
+    onCheckin();
+    setSubmitted(score);
+  };
+
+  const renderAnswerInput = (question: PersonalizedPracticeQuestion) => {
+    const isSubmitted = Boolean(submitted);
+    const correctOptionIds = normalizeAnswerIds(question.answer);
+
+    if (question.questionType === 'single_choice' && question.options?.length) {
+      return (
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {question.options.map(option => {
+            const active = answers[question.id] === option.id;
+            const isCorrectOption = correctOptionIds.includes(option.id);
+            return (
+              <button
+                key={option.id}
+                type="button"
+                disabled={isSubmitted}
+                onClick={() => setAnswer(question, option.id)}
+                className={`rounded-lg border px-3 py-3 text-left text-sm transition ${getOptionClassName({
+                  isSubmitted,
+                  isSelected: active,
+                  isCorrectOption
+                })}`}
+              >
+                <span className="font-semibold">{option.id}. </span>
+                {option.text}
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
+    if (question.questionType === 'multiple_choice' && question.options?.length) {
+      return (
+        <div className="mt-3">
+          <p className="text-xs text-slate-500">{copy.multiHint}</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {question.options.map(option => {
+              const current = Array.isArray(answers[question.id]) ? (answers[question.id] as string[]) : [];
+              const active = current.includes(option.id);
+              const isCorrectOption = correctOptionIds.includes(option.id);
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  disabled={isSubmitted}
+                  onClick={() => toggleMultiAnswer(question, option.id)}
+                  className={`rounded-lg border px-3 py-3 text-left text-sm transition ${getOptionClassName({
+                    isSubmitted,
+                    isSelected: active,
+                    isCorrectOption
+                  })}`}
+                >
+                  <span className="font-semibold">{option.id}. </span>
+                  {option.text}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    const isLong = question.questionType === 'short_answer' || question.questionType === 'rewrite' || question.questionType === 'translation';
+    const value = Array.isArray(answers[question.id]) ? (answers[question.id] as string[]).join(', ') : answers[question.id] ?? '';
+
+    return isLong ? (
+      <textarea
+        disabled={Boolean(submitted)}
+        value={value}
+        onChange={event => setAnswer(question, event.target.value)}
+        placeholder={copy.fill}
+        className="mt-3 min-h-24 w-full rounded-lg border border-slate-200 bg-white px-3 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
+      />
+    ) : (
+      <input
+        disabled={Boolean(submitted)}
+        value={value}
+        onChange={event => setAnswer(question, event.target.value)}
+        placeholder={copy.fill}
+        className="mt-3 w-full rounded-lg border border-slate-200 bg-white px-3 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
+      />
+    );
+  };
+
+  return (
+    <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50/50 p-5">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-[11px] uppercase tracking-normal text-emerald-700">{copy.eyebrow}</p>
+          <h3 className="mt-2 text-xl font-semibold text-slate-950">{copy.title}</h3>
+          <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-600">{copy.description}</p>
+        </div>
+        <span className="rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-emerald-700">
+          {copy.questionCount(expectedQuestions)}
+        </span>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-xs uppercase tracking-normal text-slate-500">{copy.minutes}</span>
+        {PERSONALIZED_PRACTICE_MINUTE_OPTIONS.map(minute => (
+          <button
+            key={minute}
+            type="button"
+            onClick={() => setMinutesToday(minute)}
+            disabled={isGenerating}
+            className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+              minutesToday === minute
+                ? 'border-emerald-400 bg-white text-emerald-800'
+                : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-200'
+            }`}
+          >
+            {language === 'zh' ? `${minute} 分钟` : `${minute} min`}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-xs uppercase tracking-normal text-slate-500">{copy.questionType}</span>
+          {selectableSections.map(section => {
+            const isActive = activeSections.includes(section);
+            return (
+              <button
+                key={section}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => toggleSection(section)}
+                disabled={isGenerating}
+                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                  isActive
+                    ? 'border-emerald-400 bg-white text-emerald-800'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-200'
+                }`}
+              >
+                {localizedTag(section, language, sectionLabels)}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-xs leading-6 text-slate-500">{copy.questionTypeHint}</p>
+      </div>
+
+      <div className="mt-5 flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={handleGenerate}
+          disabled={isGenerating}
+          className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {isGenerating ? copy.generating : practice ? copy.regenerate : copy.generate}
+        </button>
+        {submitted && (
+          <span className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-emerald-700">
+            <CheckCircle2 className="h-4 w-4" />
+            {copy.submitted}
+          </span>
+        )}
+      </div>
+
+      {fallbackUsed && (
+        <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <p>{copy.fallback}</p>
+          {practice?.fallbackReason && <p className="mt-1 text-xs leading-6">{copy.fallbackReason(practice.fallbackReason)}</p>}
+        </div>
+      )}
+
+      {isCompletedToday && !submitted && (
+        <div className="mt-4 rounded-lg border border-emerald-200 bg-white px-4 py-3 text-sm text-emerald-700">
+          {copy.pathCompleted}
+        </div>
+      )}
+
+      {practice && (
+        <div className="mt-5 rounded-lg border border-slate-200 bg-white p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h4 className="text-lg font-semibold text-slate-950">{practice.title}</h4>
+              <p className="mt-2 text-sm leading-7 text-slate-600">{practice.coachNote || copy.nonOfficial}</p>
+            </div>
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
+              {practice.generatedBy === 'ai' ? copy.aiBadge : copy.localBadge}
+            </span>
+          </div>
+
+          {submitted && (
+            <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+              <p className="font-semibold text-emerald-800">
+                {copy.score(submitted.correctCount, submitted.totalQuestions)}
+              </p>
+              {profileMessage && <p className="mt-2 text-sm text-emerald-700">{profileMessage}</p>}
+            </div>
+          )}
+
+          <div className="mt-4 space-y-4">
+            {practice.questions.map((question, index) => {
+              const correct = submitted ? isPersonalizedAnswerCorrect(question, answers[question.id]) : false;
+              return (
+                <div key={question.id} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-slate-950 px-2 py-0.5 text-[11px] font-semibold text-white">
+                      Q{index + 1}
+                    </span>
+                    <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-600">
+                      {localizedTag(question.section, language, sectionLabels)}
+                    </span>
+                    <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-600">
+                      {localizedTag(question.difficulty, language, difficultyLabels)}
+                    </span>
+                    {submitted && (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          correct ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+                        }`}
+                      >
+                        {correct ? copy.correct : copy.review}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-3 text-sm leading-7 text-slate-700">{question.context}</p>
+                  {question.sourceFile && (
+                    <p className="mt-1 text-[11px] uppercase tracking-normal text-slate-500">
+                      {copy.source}: {question.sourceFile}
+                    </p>
+                  )}
+                  <p className="mt-3 font-semibold leading-7 text-slate-950">{question.stem}</p>
+                  {renderAnswerInput(question)}
+
+                  {submitted && (
+                    <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4 text-sm leading-7 text-slate-700">
+                      <p>
+                        <span className="font-semibold text-slate-950">{copy.yourAnswer}: </span>
+                        {formatAnswer(answers[question.id], copy.unanswered)}
+                      </p>
+                      <p>
+                        <span className="font-semibold text-slate-950">{copy.correctAnswer}: </span>
+                        {formatAnswer(question.answer, copy.reference)}
+                      </p>
+                      <p>
+                        <span className="font-semibold text-slate-950">{copy.explanation}: </span>
+                        {question.explanation}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={Boolean(submitted)}
+              className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              {submitted ? copy.submitted : copy.submit}
+            </button>
+            {submitted && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPractice(null);
+                  setAnswers({});
+                  setSubmitted(null);
+                  setProfileMessage('');
+                }}
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300"
+              >
+                <RotateCcw className="h-4 w-4" />
+                {copy.regenerate}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

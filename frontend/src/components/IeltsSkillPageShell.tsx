@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { usePageTitle } from '@/utils/usePageTitle';
+import { ui } from '@/utils/uiTheme';
 
 type IeltsSkillPageShellProps = {
   pageTitle: string;
@@ -30,9 +31,9 @@ export function IeltsSkillPageShell({
 
   return (
     <ProtectedRoute>
-      <main className="min-h-screen bg-[#f8fafc] px-5 py-8 text-slate-900">
-        <div className="mx-auto max-w-7xl">
-          <header className="rounded-lg border border-slate-200 bg-white p-6">
+      <main className={`${ui.page} px-5 py-8`}>
+        <div className={ui.pageInnerWide}>
+          <header className={`${ui.card} p-6`}>
             <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
               <div className="max-w-3xl">
                 <p className="inline-flex items-center gap-2 text-[11px] uppercase tracking-normal text-slate-500">
@@ -45,7 +46,7 @@ export function IeltsSkillPageShell({
               <button
                 type="button"
                 onClick={() => router.push('/dashboard')}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-white"
+                className={ui.btnSecondary}
               >
                 <ArrowLeft className="h-4 w-4" />
                 {backLabel}

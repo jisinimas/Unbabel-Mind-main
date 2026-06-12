@@ -1,7 +1,8 @@
 import type { ExamModeId, LearningProfile } from '@/types/learning';
 import type { QuestionBankItem, QuestionBankSection } from '@/types/questionBank';
+import { cetImportedQuestionBankItems } from '@/data/cetImportedQuestionBank';
 
-export const questionBankItems: QuestionBankItem[] = [
+const baseQuestionBankItems: QuestionBankItem[] = [
   {
     id: 'cet4-reading-campus-habits-001',
     exam: 'cet4',
@@ -678,6 +679,11 @@ export const questionBankItems: QuestionBankItem[] = [
   }
 ];
 
+export const questionBankItems: QuestionBankItem[] = [
+  ...baseQuestionBankItems,
+  ...cetImportedQuestionBankItems
+];
+
 export const questionBankSectionLabels: Record<QuestionBankSection, string> = {
   vocabulary: '词汇',
   reading: '阅读',
@@ -707,6 +713,14 @@ export const getQuestionBankSectionLabel = (section: QuestionBankSection, langua
 
 export const getQuestionBankForMode = (mode: ExamModeId) =>
   questionBankItems.filter(item => item.exam === mode);
+
+export const getQuestionBankItemById = (id: string) =>
+  questionBankItems.find(item => item.id === id);
+
+export const getQuestionBankItemHref = (item: QuestionBankItem, mode: ExamModeId = item.exam) =>
+  item.resourcePath
+    ? `/question-bank/${encodeURIComponent(item.id)}?mode=${mode}`
+    : null;
 
 export const getQuestionBankSummary = (mode: ExamModeId) => {
   const items = getQuestionBankForMode(mode);

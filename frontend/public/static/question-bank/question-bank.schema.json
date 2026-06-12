@@ -23,7 +23,7 @@
       },
       "source": {
         "type": "string",
-        "enum": ["self-built", "licensed", "public-domain", "generated-sample"]
+        "enum": ["self-built", "licensed", "public-domain", "generated-sample", "local-import"]
       },
       "year": {
         "type": "number"

@@ -1,67 +1,156 @@
 import type { ExamModeId } from '@/types/learning';
 
-type PracticeRoute = {
+export type PracticeRoute = {
   href: string;
   labelZh: string;
   labelEn: string;
+  ready: boolean;
 };
+
+const ready = (href: string, labelZh: string, labelEn: string): PracticeRoute => ({
+  href,
+  labelZh,
+  labelEn,
+  ready: true
+});
+
+const placeholder = (href: string, labelZh: string, labelEn: string): PracticeRoute => ({
+  href,
+  labelZh,
+  labelEn,
+  ready: false
+});
+
+/**
+ * 构建功能占位页 URL（尚未实现的模块）。
+ */
+export const buildFeaturePlaceholderHref = (mode: ExamModeId, resourceId: string) =>
+  `/feature/${encodeURIComponent(resourceId)}?mode=${mode}`;
+
+const vocabularyReviewHref = (mode: ExamModeId) => `/vocabulary/review?mode=${mode}`;
 
 const practiceRouteTable: Record<ExamModeId, Partial<Record<string, PracticeRoute>>> = {
   cet4: {
-    reading: { href: '/reading/30/1', labelZh: '进入阅读练习', labelEn: 'Open reading practice' },
-    listening: { href: '/listening/30/1', labelZh: '进入听力练习', labelEn: 'Open listening practice' },
-    writing: { href: '/writing/30/1', labelZh: '进入写作练习', labelEn: 'Open writing practice' },
-    quiz: { href: '/reading/30/1', labelZh: '进入模拟练习', labelEn: 'Open mock practice' }
+    vocabulary: ready(vocabularyReviewHref('cet4'), '进入四级词汇卡组', 'Open CET-4 vocabulary deck'),
+    reading: ready('/reading/30/1', '进入阅读练习', 'Open reading practice'),
+    listening: ready('/listening/30/1', '进入听力练习', 'Open listening practice'),
+    writing: ready('/writing/30/1', '进入写作练习', 'Open writing practice'),
+    translation: ready('/writing/30/1', '进入翻译练习', 'Open translation practice'),
+    quiz: ready('/reading/30/1', '进入模拟练习', 'Open mock practice'),
+    cloze: ready('/reading/30/1', '进入完形练习', 'Open cloze practice')
   },
   cet6: {
-    reading: { href: '/reading/30/1', labelZh: '进入阅读练习', labelEn: 'Open reading practice' },
-    listening: { href: '/listening/30/1', labelZh: '进入听力练习', labelEn: 'Open listening practice' },
-    writing: { href: '/writing/30/1', labelZh: '进入写作练习', labelEn: 'Open writing practice' },
-    quiz: { href: '/reading/30/1', labelZh: '进入模拟练习', labelEn: 'Open mock practice' }
+    vocabulary: ready(vocabularyReviewHref('cet6'), '进入六级词汇卡组', 'Open CET-6 vocabulary deck'),
+    reading: ready('/reading/30/1', '进入阅读练习', 'Open reading practice'),
+    listening: ready('/listening/30/1', '进入听力练习', 'Open listening practice'),
+    writing: ready('/writing/30/1', '进入写作练习', 'Open writing practice'),
+    translation: ready('/writing/30/1', '进入翻译练习', 'Open translation practice'),
+    quiz: ready('/reading/30/1', '进入模拟练习', 'Open mock practice'),
+    cloze: ready('/reading/30/1', '进入完形练习', 'Open cloze practice')
   },
   postgrad: {
-    reading: { href: '/reading/30/1', labelZh: '进入阅读精读', labelEn: 'Open reading practice' },
-    writing: { href: '/writing/30/1', labelZh: '进入写作练习', labelEn: 'Open writing practice' },
-    quiz: { href: '/reading/30/1', labelZh: '进入新题型练习', labelEn: 'Open logic practice' },
-    mock: { href: '/reading/30/1', labelZh: '进入模拟题', labelEn: 'Open mock test' }
+    vocabulary: ready(vocabularyReviewHref('postgrad'), '进入考研词汇卡组', 'Open postgraduate vocabulary deck'),
+    reading: ready('/reading/30/1', '进入阅读精读', 'Open reading practice'),
+    writing: ready('/writing/30/1', '进入写作练习', 'Open writing practice'),
+    translation: ready('/writing/30/1', '进入翻译训练', 'Open translation practice'),
+    quiz: ready('/reading/30/1', '进入新题型练习', 'Open logic practice'),
+    mock: ready('/reading/30/1', '进入模拟题', 'Open mock test'),
+    'new-format': ready('/reading/30/1', '进入新题型练习', 'Open new-format practice'),
+    cloze: ready('/reading/30/1', '进入完形练习', 'Open cloze practice')
   },
   ielts: {
-    reading: { href: '/ielts/reading-guide', labelZh: '进入雅思阅读导引', labelEn: 'Open IELTS reading guide' },
-    listening: { href: '/ielts/listening-breakdown', labelZh: '进入听力拆解', labelEn: 'Open listening breakdown' },
-    writing: { href: '/writing/30/1', labelZh: '进入写作练习', labelEn: 'Open writing practice' },
-    speaking: { href: '/speaking/30/1', labelZh: '进入口语练习', labelEn: 'Open speaking practice' },
-    quiz: { href: '/ielts/reading-guide', labelZh: '进入阶段测试', labelEn: 'Open stage quiz' }
+    vocabulary: ready(vocabularyReviewHref('ielts'), '进入雅思词汇卡组', 'Open IELTS vocabulary deck'),
+    reading: ready('/ielts/reading-guide', '进入雅思阅读导引', 'Open IELTS reading guide'),
+    listening: ready('/ielts/listening-breakdown', '进入听力拆解', 'Open listening breakdown'),
+    writing: ready('/writing/30/1', '进入写作练习', 'Open writing practice'),
+    speaking: ready('/speaking/30/1', '进入口语练习', 'Open speaking practice'),
+    quiz: ready('/ielts/reading-guide', '进入阶段测试', 'Open stage quiz')
   },
   toefl: {
-    reading: { href: '/reading/30/1', labelZh: '进入阅读练习', labelEn: 'Open reading practice' },
-    listening: { href: '/listening/30/1', labelZh: '进入听力练习', labelEn: 'Open listening practice' },
-    writing: { href: '/writing/30/1', labelZh: '进入综合写作', labelEn: 'Open integrated writing' },
-    speaking: { href: '/speaking/30/1', labelZh: '进入口语练习', labelEn: 'Open speaking practice' },
-    quiz: { href: '/reading/30/1', labelZh: '进入模拟练习', labelEn: 'Open mock practice' }
+    vocabulary: ready(vocabularyReviewHref('toefl'), '进入托福词汇卡组', 'Open TOEFL vocabulary deck'),
+    reading: ready('/reading/30/1', '进入阅读练习', 'Open reading practice'),
+    listening: ready('/listening/30/1', '进入听力练习', 'Open listening practice'),
+    writing: ready('/writing/30/1', '进入综合写作', 'Open integrated writing'),
+    speaking: ready('/speaking/30/1', '进入口语练习', 'Open speaking practice'),
+    quiz: ready('/reading/30/1', '进入模拟练习', 'Open mock practice')
   }
 };
 
+const defaultResourceByMode: Record<ExamModeId, string> = {
+  cet4: 'reading',
+  cet6: 'reading',
+  postgrad: 'reading',
+  ielts: 'reading',
+  toefl: 'reading'
+};
+
 /**
- * 获取资源类型对应的已有练习页路由；无可用页面时返回 null。
+ * 解析练习路由，保证始终返回可跳转地址。
+ */
+export const resolvePracticeRoute = (mode: ExamModeId, resourceId: string): PracticeRoute => {
+  const direct = practiceRouteTable[mode]?.[resourceId];
+  if (direct) return direct;
+
+  const fallbackId = defaultResourceByMode[mode];
+  const fallback = practiceRouteTable[mode]?.[fallbackId];
+  if (fallback) return fallback;
+
+  return placeholder(
+    buildFeaturePlaceholderHref(mode, resourceId),
+    '查看功能占位页',
+    'Open placeholder page'
+  );
+};
+
+/**
+ * @deprecated 请优先使用 {@link resolvePracticeRoute}，该方法保证非空。
  */
 export const getResourcePracticeRoute = (mode: ExamModeId, resourceId: string): PracticeRoute | null =>
   practiceRouteTable[mode]?.[resourceId] ?? null;
 
-/**
- * 根据题库题型映射到已有练习页（用于工作台题库预览卡片）。
- */
-export const getQuestionBankPracticeRoute = (mode: ExamModeId, section: string): PracticeRoute | null => {
-  const sectionToResource: Record<string, string> = {
-    reading: 'reading',
-    listening: 'listening',
-    writing: 'writing',
-    speaking: 'speaking',
-    vocabulary: 'vocabulary',
-    grammar: 'vocabulary',
-    quiz: 'quiz',
-    mock: 'mock'
-  };
+const sectionToResource: Record<string, string> = {
+  reading: 'reading',
+  listening: 'listening',
+  writing: 'writing',
+  speaking: 'speaking',
+  vocabulary: 'vocabulary',
+  grammar: 'vocabulary',
+  translation: 'translation',
+  quiz: 'quiz',
+  mock: 'mock',
+  cloze: 'cloze',
+  'new-format': 'new-format'
+};
 
-  const resourceId = sectionToResource[section];
-  return resourceId ? getResourcePracticeRoute(mode, resourceId) : null;
+/**
+ * 根据题库题型映射练习页，始终返回可跳转路由。
+ */
+export const getQuestionBankPracticeRoute = (mode: ExamModeId, section: string): PracticeRoute =>
+  resolvePracticeRoute(mode, sectionToResource[section] ?? section);
+
+/**
+ * 收集当前模式下 Dashboard 应预取的链接，加快点击后跳转。
+ */
+export const collectDashboardPrefetchHrefs = (
+  mode: ExamModeId,
+  resourceIds: string[],
+  bankSections: string[]
+) => {
+  const hrefs = new Set<string>([
+    `/dashboard/diagnostic?mode=${mode}`,
+    `/dashboard/portrait?mode=${mode}`,
+    `/dashboard/agents?mode=${mode}`,
+    `/dashboard/learning-path?mode=${mode}`,
+    '/profile',
+    '/dashboard/settings?section=target'
+  ]);
+
+  resourceIds.forEach(id => hrefs.add(resolvePracticeRoute(mode, id).href));
+  if (mode === 'cet4' || mode === 'cet6' || mode === 'postgrad' || mode === 'ielts' || mode === 'toefl') {
+    hrefs.add(vocabularyReviewHref(mode));
+    hrefs.add(`/vocabulary/collection?mode=${mode}`);
+  }
+  bankSections.forEach(section => hrefs.add(getQuestionBankPracticeRoute(mode, section).href));
+
+  return [...hrefs];
 };

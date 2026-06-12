@@ -6,15 +6,13 @@ import {
   CheckCircle2,
   FileQuestion,
   Languages,
-  Loader2,
   RotateCcw,
   Send,
-  Sparkles,
   XCircle
 } from 'lucide-react';
-import { generateAiText } from '@/utils/aiClient';
-import { checkTokenAndWarn } from '@/utils/tokenCheck';
-import { buildReadingMistakeReviewPrompt } from '@/data/aiPrompts';
+import { ReadingFollowupTutor } from '@/components/ReadingFollowupTutor';
+import { getQuestionExplanation } from '@/data/aiReadingGuide/readingExplanationBank';
+import { getRelevantPassageExcerpt } from '@/utils/readingPassageExcerpt';
 import {
   aiReadingGuideDataset,
   getAiReadingGuideAlignment,
@@ -22,6 +20,7 @@ import {
 } from '@/data/aiReadingGuide';
 import type { AiReadingQuestion } from '@/types/aiReadingGuide';
 import { addPracticeRecord } from '@/utils/practiceRecords';
+import { getPracticeBenchmarkAccuracy } from '@/utils/practiceAnalytics';
 import { loadStoredLearningProfile, saveStoredLearningProfile } from '@/utils/learningProfile';
 import { adjustProfileWithPractice } from '@/utils/profileAdjustment';
 import { getRecentPracticeRecords } from '@/utils/practiceRecords';
@@ -127,21 +126,16 @@ const getCopy = (language: 'zh' | 'en') =>
         unavailableDetail: '题目和答案暂时无法完成一一对应，请先检查 JSON 后再开始练习。',
         instructions: '说明',
         anyOrderNote: '第 1-3 题按正确选项集合判分，顺序不影响得分。',
-        submittedNote: '本篇已提交。正确答案、词汇翻译和错题解析现在可见。',
+        submittedNote: '本篇已提交。正确答案、词汇翻译与错题标准解析现在可见。',
         beforeSubmitNote: '提交本篇前不会显示正确答案。',
-        aiReviewTitle: 'AI 错题精讲',
-        aiReviewLoading: '正在生成错题解析...',
-        aiReviewUnavailable: 'AI 解析暂不可用，请稍后重试。',
-        aiReviewAllCorrect: '本次没有错题。建议保留定位词、同义替换和段落逻辑的复盘节奏。',
-        aiReviewTokenMissing: '请先在画像页配置 AI Token，再生成错题解析。',
-        aiReviewGenerate: '生成本篇错题解析',
-        aiReviewContinue: '继续生成剩余解析',
-        aiReviewSlow: '正在继续生成，可先查看答案和词汇。',
         vocabularyTitle: '重点单词翻译',
         vocabularyDescription: '提交后显示当前篇章的核心词汇，帮助复盘定位句和同义替换。',
         vocabularyNote: '用法提示',
-        aiReviewDescription: 'AI 只会根据本篇错题和未作答题生成答案解析，避免浪费 token。',
         clickVocabularyHint: '点击文中绿色词汇查看翻译。',
+        standardExplanation: '标准解析',
+        evidenceQuote: '定位句',
+        locatorKeywords: '定位关键词',
+        nextStrategy: '下次策略',
         selectedWord: '当前单词',
         noWordSelected: '点击高亮单词后，这里会显示翻译。'
       }
@@ -178,21 +172,16 @@ const getCopy = (language: 'zh' | 'en') =>
         unavailableDetail: 'Questions and answers cannot be aligned yet. Please check the JSON files before practicing.',
         instructions: 'Instructions',
         anyOrderNote: 'Questions 1-3 are graded as a correct answer set, so order does not affect the score.',
-        submittedNote: 'This passage is submitted. Answers, vocabulary translations, and AI review are now visible.',
+        submittedNote: 'This passage is submitted. Answers, vocabulary, and wrong-answer explanations are now visible.',
         beforeSubmitNote: 'Correct answers stay hidden before submitting this passage.',
-        aiReviewTitle: 'AI wrong-answer breakdown',
-        aiReviewLoading: 'Generating wrong-answer analysis...',
-        aiReviewUnavailable: 'AI analysis is unavailable. Please try again later.',
-        aiReviewAllCorrect: 'No wrong answers this time. Keep reviewing locating words, paraphrase, and paragraph logic.',
-        aiReviewTokenMissing: 'Configure your AI token in Profile before generating the analysis.',
-        aiReviewGenerate: 'Generate this passage review',
-        aiReviewContinue: 'Generate remaining review',
-        aiReviewSlow: 'Still generating. You can check answers and vocabulary first.',
         vocabularyTitle: 'Vocabulary translations',
         vocabularyDescription:
           'After submission, key words from the active passage appear here for locating and paraphrase review.',
         vocabularyNote: 'Usage note',
-        aiReviewDescription: 'AI analyzes only wrong or unanswered questions in this passage to avoid wasting tokens.',
+        standardExplanation: 'Standard explanation',
+        evidenceQuote: 'Evidence quote',
+        locatorKeywords: 'Locator keywords',
+        nextStrategy: 'Next strategy',
         clickVocabularyHint: 'Click green highlighted words in the passage to see translations.',
         selectedWord: 'Selected word',
         noWordSelected: 'Click a highlighted word to show its translation here.'
@@ -208,116 +197,6 @@ const getNumberedQuestionIds = (questions: AiReadingQuestion[]) =>
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const REVIEW_BATCH_SIZE = 5;
-const REVIEW_CACHE_PREFIX = 'english-atlas-ielts-reading-review';
-const excerptStopWords = new Set([
-  'that',
-  'this',
-  'with',
-  'from',
-  'were',
-  'have',
-  'been',
-  'they',
-  'their',
-  'there',
-  'which',
-  'what',
-  'when',
-  'where',
-  'about',
-  'answer',
-  'questions',
-  'following',
-  'statement',
-  'statements'
-]);
-
-const hashString = (value: string) => {
-  let hash = 0;
-  for (let index = 0; index < value.length; index += 1) {
-    hash = (hash * 31 + value.charCodeAt(index)) | 0;
-  }
-  return Math.abs(hash).toString(36);
-};
-
-const getExcerptAroundIndex = (text: string, index: number, maxLength = 760) => {
-  const half = Math.floor(maxLength / 2);
-  const start = Math.max(0, index - half);
-  const end = Math.min(text.length, start + maxLength);
-  return text.slice(start, end).replace(/\s+/g, ' ').trim();
-};
-
-const getRelevantPassageExcerpt = (passageText: string, questionText: string, correctAnswer: string) => {
-  const searchableAnswer = correctAnswer.trim();
-  if (/^[A-H]$|^TRUE$|^FALSE$|^YES$|^NO$|^NOT GIVEN$/i.test(searchableAnswer) === false) {
-    const answerIndex = passageText.toLowerCase().indexOf(searchableAnswer.toLowerCase());
-    if (answerIndex >= 0) return getExcerptAroundIndex(passageText, answerIndex);
-  }
-
-  const terms = `${questionText} ${correctAnswer}`
-    .match(/[A-Za-z][A-Za-z'-]{3,}/g)
-    ?.map(term => term.toLowerCase())
-    .filter(term => !excerptStopWords.has(term))
-    .sort((a, b) => b.length - a.length) ?? [];
-
-  for (const term of terms.slice(0, 8)) {
-    const termIndex = passageText.toLowerCase().indexOf(term);
-    if (termIndex >= 0) return getExcerptAroundIndex(passageText, termIndex);
-  }
-
-  return passageText.replace(/\s+/g, ' ').trim().slice(0, 760);
-};
-
-const getReviewCacheKey = (
-  passageNumber: number,
-  items: Array<{ number: number; userAnswer: string; correctAnswer: string }>
-) => {
-  const wrongQuestionIds = items.map(item => item.number).join(',');
-  const answerHash = hashString(items.map(item => `${item.number}:${item.userAnswer}:${item.correctAnswer}`).join('|'));
-  return `${REVIEW_CACHE_PREFIX}:ielts:test-${aiReadingGuideDataset.metadata.test}:passage-${passageNumber}:${wrongQuestionIds}:${answerHash}`;
-};
-
-const readCachedReview = (key: string) => {
-  if (typeof window === 'undefined') return '';
-  return window.localStorage.getItem(key) || '';
-};
-
-const writeCachedReview = (key: string, value: string) => {
-  if (typeof window === 'undefined') return;
-  window.localStorage.setItem(key, value);
-};
-
-const clearReadingReviewCache = () => {
-  if (typeof window === 'undefined') return;
-  Object.keys(window.localStorage)
-    .filter(key => key.startsWith(REVIEW_CACHE_PREFIX))
-    .forEach(key => window.localStorage.removeItem(key));
-};
-
-const buildLocalReviewFallback = (
-  items: Array<{ number: number; userAnswer: string; correctAnswer: string }>,
-  language: 'zh' | 'en'
-) => {
-  if (language === 'zh') {
-    return items
-      .map(
-        item =>
-          `Q${item.number}｜正确答案：${item.correctAnswer}｜你的答案：${item.userAnswer || '未作答'}｜简版解析：AI 暂不可用，建议回到原文定位题干关键词、同义替换和限定词，再排除无依据选项。`
-      )
-      .join('\n');
-  }
-
-  return items
-    .map(
-      item =>
-        `Q${item.number} | Correct answer: ${item.correctAnswer} | Your answer: ${
-          item.userAnswer || 'unanswered'
-        } | Local note: AI is unavailable. Return to the passage, locate stem keywords, paraphrase, and limiting words, then remove unsupported options.`
-    )
-    .join('\n');
-};
-
 export function IeltsReadingGuidePanel({ language }: IeltsReadingGuidePanelProps) {
   const copy = getCopy(language);
   const alignment = useMemo(() => getAiReadingGuideAlignment(), []);
@@ -325,13 +204,7 @@ export function IeltsReadingGuidePanel({ language }: IeltsReadingGuidePanelProps
   const [activePassageNumber, setActivePassageNumber] = useState(1);
   const [answers, setAnswers] = useState<UserAnswers>({});
   const [submittedPassages, setSubmittedPassages] = useState<SubmittedPassages>({});
-  const [aiReviewByPassage, setAiReviewByPassage] = useState<Record<number, string>>({});
-  const [aiReviewLoadingByPassage, setAiReviewLoadingByPassage] = useState<Record<number, boolean>>({});
-  const [aiReviewErrorByPassage, setAiReviewErrorByPassage] = useState<Record<number, string>>({});
-  const [aiReviewLimitByPassage, setAiReviewLimitByPassage] = useState<Record<number, number>>({});
-  const [aiReviewSlowByPassage, setAiReviewSlowByPassage] = useState<Record<number, boolean>>({});
   const [selectedVocabulary, setSelectedVocabulary] = useState<VocabularyItem | null>(null);
-  const aiReviewRequestKeyRef = useRef<Record<number, string>>({});
   const practiceStartedAtRef = useRef<number | null>(null);
 
   const activePassage =
@@ -350,10 +223,6 @@ export function IeltsReadingGuidePanel({ language }: IeltsReadingGuidePanelProps
       results
     };
   }, [activeQuestionIds, fullScore]);
-  const aiReview = aiReviewByPassage[activePassageNumber] ?? '';
-  const aiReviewLoading = Boolean(aiReviewLoadingByPassage[activePassageNumber]);
-  const aiReviewError = aiReviewErrorByPassage[activePassageNumber] ?? '';
-  const aiReviewSlow = Boolean(aiReviewSlowByPassage[activePassageNumber]);
 
   const updateAnswer = (questionNumber: number, value: string) => {
     if (submittedPassages[activePassageNumber]) return;
@@ -372,14 +241,7 @@ export function IeltsReadingGuidePanel({ language }: IeltsReadingGuidePanelProps
   const resetPractice = () => {
     setAnswers({});
     setSubmittedPassages({});
-    setAiReviewByPassage({});
-    setAiReviewErrorByPassage({});
-    setAiReviewLoadingByPassage({});
-    setAiReviewLimitByPassage({});
-    setAiReviewSlowByPassage({});
     setSelectedVocabulary(null);
-    aiReviewRequestKeyRef.current = {};
-    clearReadingReviewCache();
     practiceStartedAtRef.current = Date.now();
     setActivePassageNumber(1);
   };
@@ -401,6 +263,8 @@ export function IeltsReadingGuidePanel({ language }: IeltsReadingGuidePanelProps
       examType: 'ielts',
       section: 'reading',
       source: `${aiReadingGuideDataset.metadata.source} Test ${aiReadingGuideDataset.metadata.test} Reading Passage ${activePassageNumber}`,
+      difficulty: 'standard',
+      baselineAccuracy: getPracticeBenchmarkAccuracy('reading', 'standard'),
       totalQuestions: passageResults.length,
       correctCount,
       accuracy: passageResults.length > 0 ? correctCount / passageResults.length : 0,
@@ -425,174 +289,33 @@ export function IeltsReadingGuidePanel({ language }: IeltsReadingGuidePanelProps
     }));
   };
 
-  const wrongQuestionItems = useMemo(() => {
-    if (!activeSubmitted) return [];
-
-    return activeScore.results
-      .filter(result => !result.isCorrect || result.unanswered)
-      .map(result => {
-        const questionNumber = Number(result.number);
-        const questionIndex = activePassage.questions.findIndex(item => item.number === questionNumber);
-        const question = questionIndex >= 0 ? activePassage.questions[questionIndex] : undefined;
-        const introText = activePassage.questions
-          .slice(0, questionIndex >= 0 ? questionIndex + 1 : activePassage.questions.length)
-          .reverse()
-          .find(item => item.type === 'intro')?.text;
-
-        return {
-          number: questionNumber,
-          questionType: question?.type ?? 'unknown',
-          questionText: [introText, getQuestionPrompt(question ?? { type: 'unknown' })].filter(Boolean).join('\n'),
-          userAnswer: result.unanswered ? 'unanswered' : result.userAnswer,
-          correctAnswer: result.correctAnswer,
-          passageTitle: activePassage.title,
-          passageText: getRelevantPassageExcerpt(
-            activePassage.passageText,
-            [introText, getQuestionPrompt(question ?? { type: 'unknown' })].filter(Boolean).join('\n'),
-            String(result.correctAnswer)
-          )
-        };
-      });
-  }, [activePassage, activeScore.results, activeSubmitted]);
-
-  const activeReviewLimit =
-    aiReviewLimitByPassage[activePassageNumber] ?? Math.min(REVIEW_BATCH_SIZE, wrongQuestionItems.length);
-
-  const generateAiReview = async (requestedLimit = activeReviewLimit || REVIEW_BATCH_SIZE) => {
-    if (!activeSubmitted) return;
-
-    if (wrongQuestionItems.length === 0) {
-      setAiReviewByPassage(current => ({
-        ...current,
-        [activePassageNumber]: copy.aiReviewAllCorrect
-      }));
-      setAiReviewErrorByPassage(current => ({
-        ...current,
-        [activePassageNumber]: ''
-      }));
-      return;
-    }
-
-    const passageNumber = activePassageNumber;
-    const previousLimit = aiReview ? activeReviewLimit : 0;
-    const reviewLimit = Math.min(Math.max(requestedLimit, 1), wrongQuestionItems.length);
-    const allReviewItems = wrongQuestionItems.slice(0, reviewLimit);
-    const batchStart = aiReview && reviewLimit > previousLimit ? previousLimit : 0;
-    const reviewItems = wrongQuestionItems.slice(batchStart, reviewLimit);
-    const cacheKey = getReviewCacheKey(passageNumber, allReviewItems);
-    const cachedReview = readCachedReview(cacheKey);
-
-    setAiReviewLimitByPassage(current => ({
-      ...current,
-      [passageNumber]: reviewLimit
-    }));
-
-    if (cachedReview) {
-      aiReviewRequestKeyRef.current[passageNumber] = cacheKey;
-      setAiReviewByPassage(current => ({
-        ...current,
-        [passageNumber]: cachedReview
-      }));
-      setAiReviewErrorByPassage(current => ({
-        ...current,
-        [passageNumber]: ''
-      }));
-      return;
-    }
-
-    if (aiReviewRequestKeyRef.current[passageNumber] === cacheKey && aiReviewLoadingByPassage[passageNumber]) return;
-    aiReviewRequestKeyRef.current[passageNumber] = cacheKey;
-
-    setAiReviewByPassage(current => ({
-      ...current,
-      [passageNumber]: ''
-    }));
-    setAiReviewErrorByPassage(current => ({
-      ...current,
-      [passageNumber]: ''
-    }));
-    setAiReviewLoadingByPassage(current => ({
-      ...current,
-      [passageNumber]: true
-    }));
-    setAiReviewSlowByPassage(current => ({
-      ...current,
-      [passageNumber]: false
-    }));
-
-    const slowTimer = window.setTimeout(() => {
-      setAiReviewSlowByPassage(current => ({
-        ...current,
-        [passageNumber]: true
-      }));
-    }, 15000);
-
-    try {
-      const localFallback = buildLocalReviewFallback(reviewItems, language);
-      const mergeReview = (nextBatch: string) =>
-        [batchStart > 0 ? aiReview : '', nextBatch].filter(Boolean).join('\n');
-      const hasToken = await checkTokenAndWarn();
-      if (!hasToken) {
-        setAiReviewByPassage(current => ({
-          ...current,
-          [passageNumber]: mergeReview(localFallback)
-        }));
-        setAiReviewErrorByPassage(current => ({
-          ...current,
-          [passageNumber]: copy.aiReviewTokenMissing
-        }));
-        return;
-      }
-
-      const prompt = buildReadingMistakeReviewPrompt({
-        source: aiReadingGuideDataset.metadata.source,
-        test: aiReadingGuideDataset.metadata.test,
-        items: reviewItems
-      });
-
-      const response = await generateAiText(prompt.userPrompt, {
-        task: 'ielts-reading-mistake-review',
-        systemPrompt: prompt.systemPrompt,
-        maxTokens: 900,
-        temperature: 0.25,
-        timeoutMs: 30000
-      });
-      const nextReview = mergeReview(response.trim() || localFallback);
-
-      writeCachedReview(cacheKey, nextReview);
-      setAiReviewByPassage(current => ({
-        ...current,
-        [passageNumber]: nextReview
-      }));
-    } catch {
-      setAiReviewByPassage(current => ({
-        ...current,
-        [passageNumber]: [batchStart > 0 ? aiReview : '', buildLocalReviewFallback(reviewItems, language)]
-          .filter(Boolean)
-          .join('\n')
-      }));
-      setAiReviewErrorByPassage(current => ({
-        ...current,
-        [passageNumber]: copy.aiReviewUnavailable
-      }));
-    } finally {
-      window.clearTimeout(slowTimer);
-      setAiReviewLoadingByPassage(current => ({
-        ...current,
-        [passageNumber]: false
-      }));
-      setAiReviewSlowByPassage(current => ({
-        ...current,
-        [passageNumber]: false
-      }));
-    }
+  const getQuestionIntroText = (questionNumber: number) => {
+    const questionIndex = activePassage.questions.findIndex(item => item.number === questionNumber);
+    return activePassage.questions
+      .slice(0, questionIndex >= 0 ? questionIndex + 1 : activePassage.questions.length)
+      .reverse()
+      .find(item => item.type === 'intro')?.text;
   };
 
-  const renderQuestionResult = (questionNumber: number) => {
-    if (!activeSubmitted) return null;
+  const renderQuestionResult = (question: AiReadingQuestion) => {
+    if (!question.number || !activeSubmitted) return null;
 
+    const questionNumber = question.number;
     const result = fullScore.results[String(questionNumber)];
     if (!result) return null;
+
+    const standardExplanation = getQuestionExplanation(questionNumber);
+    const showMistakeDetail = !result.isCorrect || result.unanswered;
+    const questionText = [getQuestionIntroText(questionNumber), getQuestionPrompt(question)]
+      .filter(Boolean)
+      .join('\n');
+    const passageExcerpt = standardExplanation
+      ? getRelevantPassageExcerpt(
+          activePassage.passageText,
+          questionText,
+          standardExplanation.correctAnswer || result.correctAnswer
+        )
+      : '';
 
     return (
       <div
@@ -611,6 +334,43 @@ export function IeltsReadingGuidePanel({ language }: IeltsReadingGuidePanelProps
         <p>
           {copy.correctAnswer}: {result.correctAnswer}
         </p>
+
+        {showMistakeDetail && standardExplanation && (
+          <div className="mt-3 space-y-2 border-t border-rose-100 pt-3 text-slate-700">
+            <p className="font-semibold text-slate-900">{copy.standardExplanation}</p>
+            <p>{standardExplanation.explanation}</p>
+            {standardExplanation.evidenceQuote && (
+              <p>
+                <span className="font-medium text-slate-800">{copy.evidenceQuote}: </span>
+                <span className="italic">&ldquo;{standardExplanation.evidenceQuote}&rdquo;</span>
+              </p>
+            )}
+            {standardExplanation.locatorKeywords.length > 0 && (
+              <p>
+                <span className="font-medium text-slate-800">{copy.locatorKeywords}: </span>
+                {standardExplanation.locatorKeywords.join(' · ')}
+              </p>
+            )}
+            <p>
+              <span className="font-medium text-slate-800">{copy.nextStrategy}: </span>
+              {standardExplanation.strategy}
+            </p>
+            <ReadingFollowupTutor
+              language={language}
+              source={aiReadingGuideDataset.metadata.source}
+              test={aiReadingGuideDataset.metadata.test}
+              passageTitle={activePassage.title}
+              passageNumber={activePassage.passageNumber}
+              questionNumber={questionNumber}
+              questionType={question.type}
+              questionText={questionText}
+              userAnswer={result.unanswered ? '' : result.userAnswer}
+              correctAnswer={result.correctAnswer}
+              standardExplanation={standardExplanation}
+              passageExcerpt={passageExcerpt}
+            />
+          </div>
+        )}
       </div>
     );
   };
@@ -727,7 +487,7 @@ export function IeltsReadingGuidePanel({ language }: IeltsReadingGuidePanelProps
         </div>
         <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">{getQuestionPrompt(question)}</p>
         {renderQuestionControl(question)}
-        {renderQuestionResult(question.number)}
+        {renderQuestionResult(question)}
       </article>
     );
   };
@@ -938,70 +698,6 @@ export function IeltsReadingGuidePanel({ language }: IeltsReadingGuidePanelProps
                       {activePassage.questions.map((question, index) => renderQuestion(question, index))}
                     </div>
                   </div>
-                </div>
-              )}
-
-              {activeSubmitted && (
-                <div className="mt-4 rounded-lg border border-slate-200 bg-white p-5">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-emerald-600" />
-                    <h3 className="text-lg font-semibold text-slate-950">{copy.aiReviewTitle}</h3>
-                  </div>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">{copy.aiReviewDescription}</p>
-                  {wrongQuestionItems.length === 0 && (
-                    <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                      {copy.aiReviewAllCorrect}
-                    </div>
-                  )}
-                  {wrongQuestionItems.length > 0 && !aiReviewLoading && (
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {!aiReview && (
-                        <button
-                          type="button"
-                          onClick={() => void generateAiReview(Math.min(REVIEW_BATCH_SIZE, wrongQuestionItems.length))}
-                          className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
-                        >
-                          <Sparkles className="h-4 w-4" />
-                          {copy.aiReviewGenerate}
-                        </button>
-                      )}
-                      {aiReview && activeReviewLimit < wrongQuestionItems.length && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void generateAiReview(Math.min(activeReviewLimit + REVIEW_BATCH_SIZE, wrongQuestionItems.length))
-                          }
-                          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300"
-                        >
-                          <Sparkles className="h-4 w-4 text-emerald-600" />
-                          {copy.aiReviewContinue}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {aiReviewLoading && (
-                    <>
-                      <div className="mt-4 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        {copy.aiReviewLoading}
-                      </div>
-                      {aiReviewSlow && (
-                        <div className="mt-2 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
-                          {copy.aiReviewSlow}
-                        </div>
-                      )}
-                    </>
-                  )}
-                  {aiReviewError && (
-                    <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                      {aiReviewError}
-                    </div>
-                  )}
-                  {aiReview && !aiReviewLoading && (
-                    <pre className="mt-4 whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-7 text-slate-700">
-                      {aiReview}
-                    </pre>
-                  )}
                 </div>
               )}
             </div>

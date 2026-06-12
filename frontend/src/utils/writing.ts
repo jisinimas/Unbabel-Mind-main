@@ -1,6 +1,7 @@
 import { WritingSubmission, WritingRating, WritingRatingResponse, calculateWritingScore } from '@/types/writing';
 import { generateAiText } from '@/utils/aiClient';
 import { getSafeExerciseResourceUrl } from '@/utils/staticResources';
+import { buildWritingRatingPrompt } from '@/data/aiPrompts';
 
 export const loadWritingPrompt = async (id: string, type: string): Promise<{ title: string; content: string }> => {
   try {
@@ -46,29 +47,24 @@ export const wordCount = (text: string): number => {
   return text.split(' ').filter(word => word.length > 0).length;
 };
 
-export const getWritingRating = async (essay: string, prompt: string): Promise<WritingRatingResponse> => {
+export const getWritingRating = async (
+  essay: string,
+  prompt: string,
+  language: 'zh' | 'en' = 'zh'
+): Promise<WritingRatingResponse> => {
   try {
-    const promptText = `You are an expert IELTS writing examiner. Rate the following essay based on IELTS Writing Task 2 criteria. The essay is responding to this prompt: "${prompt}"
+    const ratingPrompt = buildWritingRatingPrompt({
+      writingPrompt: prompt,
+      essay,
+      language
+    });
 
-Essay: "${essay}"
-
-Rate each criterion on a scale of 0-9 (minimum gap 0.5):
-1. Task Achievement (0-9): How well the essay addresses the task requirements
-2. Coherence & Cohesion (0-9): How well organized and connected the ideas are
-3. Lexical Resource (0-9): Vocabulary range and accuracy
-4. Grammatical Range & Accuracy (0-9): Grammar usage and sentence structure
-
-Respond ONLY with a JSON object in this exact format:
-{"taskAchievement": X.X, "coherenceCohesion": X.X, "lexicalResource": X.X, "grammaticalRangeAccuracy": X.X, "feedback": "Your detailed feedback here"}
-
-Where X.X is a number from 0 to 9 with 0.5 increments (e.g., 6.0, 6.5, 7.0, etc.).`;
-
-    const text = await generateAiText(promptText, {
+    const text = await generateAiText(ratingPrompt.userPrompt, {
       task: 'writing-rating',
+      systemPrompt: ratingPrompt.systemPrompt,
       responseFormat: 'json',
-      maxTokens: 850,
-      temperature: 0.25,
-      timeoutMs: 30000
+      maxTokens: 640,
+      temperature: 0.2
     });
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     

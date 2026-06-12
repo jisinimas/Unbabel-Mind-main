@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ArrowLeft, ChevronDown, Home, Languages } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { translateInterfaceText } from '@/utils/interfaceTranslations';
+import { ui } from '@/utils/uiTheme';
 
 const translatedTextNodes = new WeakMap<Text, string>();
 const translatedAttributes = new WeakMap<Element, Record<string, string>>();
@@ -88,12 +89,16 @@ const useInterfaceTranslator = () => {
 
   useEffect(() => {
     let animationFrame = 0;
+    let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
     const runTranslation = () => {
       window.cancelAnimationFrame(animationFrame);
-      animationFrame = window.requestAnimationFrame(() => {
-        translateNode(document.body, language);
-      });
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        animationFrame = window.requestAnimationFrame(() => {
+          translateNode(document.body, language);
+        });
+      }, 120);
     };
 
     runTranslation();
@@ -101,13 +106,13 @@ const useInterfaceTranslator = () => {
     observer.observe(document.body, {
       childList: true,
       subtree: true,
-      characterData: true,
       attributes: true,
       attributeFilter: translatableAttributes
     });
 
     return () => {
       window.cancelAnimationFrame(animationFrame);
+      if (debounceTimer) clearTimeout(debounceTimer);
       observer.disconnect();
     };
   }, [language, pathname]);
@@ -117,6 +122,7 @@ const getFallbackPath = (pathname: string) => {
   if (pathname === '/') return '';
   if (pathname === '/login' || pathname === '/signup') return '/';
   if (pathname === '/dashboard') return '/';
+  if (pathname.startsWith('/dashboard/')) return '/dashboard';
   if (pathname === '/profile') return '/dashboard';
   if (pathname === '/ielts/reading-guide') return '/dashboard';
   if (pathname === '/ielts/listening-breakdown') return '/dashboard';
@@ -169,13 +175,13 @@ export const AppShellControls = () => {
       data-no-translate
       className="fixed bottom-5 right-5 z-[80] flex flex-col items-end text-slate-900 print:hidden"
     >
-      <div className="flex flex-col items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-1.5 backdrop-blur-xl">
+      <div className="flex flex-col items-center gap-1 rounded-xl border border-slate-200/80 glass-effect p-1.5 shadow-sm">
         <button
           type="button"
           onClick={() => setControlsOpen(current => !current)}
           aria-label={toolbarToggleLabel}
           title={toolbarToggleLabel}
-          className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-950 text-white transition hover:bg-slate-800"
+          className={`${ui.btnPrimary} h-10 w-10 rounded-lg p-0`}
         >
           {controlsOpen ? <ChevronDown className="h-4 w-4" /> : <Languages className="h-4 w-4" />}
         </button>
@@ -188,7 +194,7 @@ export const AppShellControls = () => {
               disabled={backDisabled}
               aria-label={backLabel}
               title={backLabel}
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition hover:border-slate-300 hover:bg-white disabled:cursor-not-allowed disabled:opacity-45"
+              className={`${ui.iconBtn} h-10 w-10 disabled:cursor-not-allowed disabled:opacity-45`}
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
@@ -198,7 +204,7 @@ export const AppShellControls = () => {
               onClick={() => router.push('/')}
               aria-label={homeLabel}
               title={homeLabel}
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition hover:border-slate-300 hover:bg-white"
+              className={`${ui.iconBtn} h-10 w-10`}
             >
               <Home className="h-4 w-4" />
             </button>
@@ -210,7 +216,7 @@ export const AppShellControls = () => {
               onClick={() => setLanguage('zh')}
               aria-label={chineseLabel}
               title={chineseLabel}
-              className={`h-9 w-10 rounded-lg text-xs font-semibold transition ${
+              className={`interactive h-9 w-10 rounded-lg text-xs font-semibold ${
                 language === 'zh'
                   ? 'bg-emerald-50 text-emerald-700'
                   : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
@@ -223,7 +229,7 @@ export const AppShellControls = () => {
               onClick={() => setLanguage('en')}
               aria-label={englishLabel}
               title={englishLabel}
-              className={`h-9 w-10 rounded-lg text-xs font-semibold transition ${
+              className={`interactive h-9 w-10 rounded-lg text-xs font-semibold ${
                 language === 'en'
                   ? 'bg-emerald-50 text-emerald-700'
                   : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'

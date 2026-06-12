@@ -2,6 +2,7 @@ import { Router } from 'express';
 import crypto from 'crypto';
 import WebSocket from 'ws';
 import { authenticateToken } from '../middleware/auth';
+import { getAiTaskLimits, postProcessAiOutput, prepareAiPrompts } from '../utils/aiSpeed';
 
 const router = Router();
 
@@ -29,32 +30,13 @@ const getTaskSettings = (
   requestedTemperature: unknown,
   requestedTimeoutMs: unknown
 ): AiTaskSettings => {
-  const taskName = typeof task === 'string' ? task : 'general';
-  const presets: Record<string, AiTaskSettings> = {
-    'pre-study-diagnostic': { maxTokens: 700, temperature: 0.2, timeoutMs: 25000 },
-    'learning-profile': { maxTokens: 800, temperature: 0.2, timeoutMs: 25000 },
-    'profile-adjustment': { maxTokens: 700, temperature: 0.2, timeoutMs: 25000 },
-    'ielts-reading-mistake-review': { maxTokens: 900, temperature: 0.25, timeoutMs: 30000 },
-    'study-path-planning': { maxTokens: 1200, temperature: 0.3, timeoutMs: 35000 },
-    'resource-pack': { maxTokens: 2000, temperature: 0.3, timeoutMs: 45000 },
-    'safety-review': { maxTokens: 600, temperature: 0.1, timeoutMs: 20000 },
-    'conversational-profile': { maxTokens: 800, temperature: 0.2, timeoutMs: 25000 },
-    'daily-task-recommendation': { maxTokens: 700, temperature: 0.2, timeoutMs: 25000 },
-    'writing-rating': { maxTokens: 850, temperature: 0.25, timeoutMs: 30000 },
-    'reading-review': { maxTokens: 900, temperature: 0.3, timeoutMs: 30000 },
-    'listening-review': { maxTokens: 900, temperature: 0.3, timeoutMs: 30000 },
-    general: {
-      maxTokens: responseFormat === 'json' ? 800 : 1000,
-      temperature: responseFormat === 'json' ? 0.2 : 0.4,
-      timeoutMs: 30000
-    }
-  };
-  const preset = presets[taskName] || presets.general;
+  const limits = getAiTaskLimits(task);
+  const jsonCap = responseFormat === 'json' ? Math.min(limits.maxTokens, 900) : limits.maxTokens;
 
   return {
-    maxTokens: clampNumber(requestedMaxTokens, 256, 1600, preset.maxTokens),
-    temperature: clampNumber(requestedTemperature, 0, 1, preset.temperature),
-    timeoutMs: clampNumber(requestedTimeoutMs, 5000, 60000, preset.timeoutMs)
+    maxTokens: clampNumber(requestedMaxTokens, 64, jsonCap, limits.maxTokens),
+    temperature: clampNumber(requestedTemperature, 0, 1, limits.temperature),
+    timeoutMs: clampNumber(requestedTimeoutMs, 5000, 90000, limits.timeoutMs)
   };
 };
 
@@ -261,6 +243,7 @@ const callOpenAiCompatible = async (
 
   if (config.isXunfeiHttp) {
     requestBody.search_disable = true;
+    requestBody.stream = false;
   }
 
   if (responseFormat === 'json' && config.jsonModeEnabled) {
@@ -307,7 +290,16 @@ const callOpenAiCompatible = async (
 
 router.post('/', authenticateToken, async (req, res) => {
   try {
-    const { prompt, systemPrompt, task, responseFormat, maxTokens, temperature, timeoutMs } = req.body;
+    const {
+      prompt,
+      systemPrompt,
+      task,
+      responseFormat,
+      maxTokens,
+      temperature,
+      timeoutMs,
+      outputProfile
+    } = req.body;
     
     if (!prompt) {
       res.status(400).json({ error: 'Prompt is required' });
@@ -320,22 +312,30 @@ router.post('/', authenticateToken, async (req, res) => {
       return;
     }
     
-    const safeSystemPrompt =
+    const prepared = prepareAiPrompts(
+      task,
       typeof systemPrompt === 'string' && systemPrompt.trim()
-        ? systemPrompt.trim().slice(0, 2200)
-        : 'You are an English learning assistant. Keep feedback accurate, exam-aligned, safe, and actionable.';
+        ? systemPrompt.trim()
+        : 'You are an English learning assistant. Keep feedback accurate, exam-aligned, safe, and actionable.',
+      prompt
+    );
 
     const messages: ChatMessage[] = [
       {
         role: 'system',
-        content: safeSystemPrompt
+        content: prepared.systemPrompt
       },
-      { role: 'user', content: prompt }
+      { role: 'user', content: prepared.userPrompt }
     ];
     const settings = getTaskSettings(task, responseFormat, maxTokens, temperature, timeoutMs);
-    const generatedText = llmConfig.provider === 'xunfei-ws'
+    const rawText = llmConfig.provider === 'xunfei-ws'
       ? await callXunfeiWebSocket(llmConfig, messages, settings)
       : await callOpenAiCompatible(llmConfig, messages, settings, responseFormat);
+    const generatedText = postProcessAiOutput(
+      task,
+      rawText,
+      typeof outputProfile === 'string' ? outputProfile : undefined
+    );
 
     res.json({
       generated_text: generatedText || 'No response from AI',

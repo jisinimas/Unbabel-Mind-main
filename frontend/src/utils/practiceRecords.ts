@@ -4,6 +4,10 @@ const PRACTICE_RECORDS_KEY = 'english-atlas-practice-records';
 const MAX_STORED_RECORDS = 80;
 
 const clampAccuracy = (value: number) => Math.max(0, Math.min(1, value));
+const normalizeDifficulty = (value: unknown): PracticeRecord['difficulty'] | undefined =>
+  value === 'foundation' || value === 'standard' || value === 'advanced' || value === 'mixed'
+    ? value
+    : undefined;
 
 const normalizeRecord = (record: Partial<PracticeRecord>): PracticeRecord | null => {
   if (!record.examType || !record.section || !record.source) return null;
@@ -22,6 +26,11 @@ const normalizeRecord = (record: Partial<PracticeRecord>): PracticeRecord | null
     examType: record.examType,
     section: record.section,
     source: record.source,
+    difficulty: normalizeDifficulty(record.difficulty),
+    baselineAccuracy:
+      typeof record.baselineAccuracy === 'number' && Number.isFinite(record.baselineAccuracy)
+        ? clampAccuracy(record.baselineAccuracy)
+        : undefined,
     totalQuestions,
     correctCount,
     accuracy,

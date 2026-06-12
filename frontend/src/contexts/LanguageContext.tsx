@@ -18,11 +18,9 @@ const getStoredLanguage = (): AppLanguage => {
 };
 
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
-  const [language, setLanguageState] = useState<AppLanguage>('zh');
-
-  useEffect(() => {
-    setLanguageState(getStoredLanguage());
-  }, []);
+  const [language, setLanguageState] = useState<AppLanguage>(() =>
+    typeof window === 'undefined' ? 'zh' : getStoredLanguage()
+  );
 
   const setLanguage = useCallback((nextLanguage: AppLanguage) => {
     setLanguageState(nextLanguage);

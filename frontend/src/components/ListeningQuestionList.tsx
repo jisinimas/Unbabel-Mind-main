@@ -1,5 +1,6 @@
 import { Question, Answers } from '@/types/reading';
 import { handleSelection, handleFillIn } from '@/utils/reading';
+import { ui } from '@/utils/uiTheme';
 
 type Props = {
   questions: Question[];
@@ -16,19 +17,17 @@ export default function ListeningQuestionList({ questions, answers, setAnswers, 
     setAnswers(handleFillIn(questionNumber, value, answers));
 
   return (
-    <div
-      className={`rounded-[28px] border border-white/10 bg-white/[0.03] p-6 text-slate-200 shadow-[0_25px_80px_rgba(2,6,23,0.45)] backdrop-blur-2xl h-[80vh] overflow-y-auto ${className}`}
-    >
-      <div className="flex flex-col gap-1 mb-5">
-        <p className="text-[11px] uppercase tracking-[0.4em] text-white/50">Question deck</p>
-        <h2 className="text-2xl font-semibold text-white">Active prompts</h2>
+    <div className={`${ui.panel} h-[75vh] overflow-y-auto p-5 sm:p-6 ${className}`}>
+      <div className="mb-5 flex flex-col gap-1">
+        <p className={ui.headingEyebrow}>Question deck</p>
+        <h2 className="text-xl font-semibold text-slate-950">Active prompts</h2>
       </div>
 
-      <ol className="space-y-6 text-sm text-slate-200">
+      <ol className="space-y-5 text-sm text-slate-700">
         {questions.map((q, i) => {
           if (q.type === 'intro') {
             return (
-              <div key={`intro-${i}`} className="text-base font-semibold mb-3 whitespace-pre-line text-white">
+              <div key={`intro-${i}`} className="mb-3 whitespace-pre-line text-base font-semibold text-slate-900">
                 {q.text}
               </div>
             );
@@ -36,7 +35,7 @@ export default function ListeningQuestionList({ questions, answers, setAnswers, 
 
           if (q.type === 'subheading') {
             return (
-              <div key={`subheading-${i}`} className="font-semibold mb-2 text-white/80">
+              <div key={`subheading-${i}`} className="mb-2 font-semibold text-slate-900">
                 {q.text}
               </div>
             );
@@ -44,15 +43,15 @@ export default function ListeningQuestionList({ questions, answers, setAnswers, 
 
           if (q.type === 'fill-in-line') {
             return (
-            <li key={`fill-${q.number}`} className="rounded-2xl border border-white/5 p-4 bg-white/5">
-                <div className="text-white font-semibold mb-2">
+              <li key={`fill-${q.number}`} className={`${ui.muted} p-4`}>
+                <div className="mb-2 font-semibold text-slate-900">
                   {q.text.split('____').map((part, j, arr) => (
                     <span key={j}>
                       {part}
                       {j < arr.length - 1 && (
                         <input
                           type="text"
-                          className="inline-block w-40 border border-white/20 bg-white/5 text-white placeholder-white/40 rounded-xl px-3 py-2 mx-1"
+                          className="mx-1 inline-block w-36 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-slate-900"
                           value={answers[q.number]?.[0] || ''}
                           placeholder="-"
                           onChange={e => handleFillInAnswer(q.number, e.target.value)}
@@ -66,18 +65,18 @@ export default function ListeningQuestionList({ questions, answers, setAnswers, 
           }
 
           return (
-            <li key={`q-${q.number}`} className="rounded-2xl border border-white/5 p-4 bg-white/[0.02]">
-              <div className="mb-3 text-white font-semibold">
+            <li key={`q-${q.number}`} className={`${ui.muted} p-4`}>
+              <div className="mb-3 font-semibold text-slate-900">
                 {q.number}. {q.question}
               </div>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2">
                 {q.options?.map(option => (
                   <label
                     key={option}
-                    className={`flex items-center gap-2 rounded-2xl border px-4 py-2 text-sm transition ${
+                    className={`interactive flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 ${
                       answers[q.number]?.includes(option)
-                        ? 'border-sky-400/60 bg-sky-400/10 text-white'
-                        : 'border-white/10 bg-white/5 text-white/70 hover:text-white hover:border-white/40'
+                        ? 'border-sky-300 bg-sky-50 text-sky-950'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
                     }`}
                   >
                     <input
@@ -86,7 +85,7 @@ export default function ListeningQuestionList({ questions, answers, setAnswers, 
                       value={option}
                       checked={answers[q.number]?.includes(option) || false}
                       onChange={() => handleSelectionAnswer(q.number, option, q.type === 'multi')}
-                      className="accent-sky-500"
+                      className="accent-sky-600"
                     />
                     <span>{option}</span>
                   </label>

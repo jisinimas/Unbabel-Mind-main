@@ -1,5 +1,6 @@
 import { Save } from 'lucide-react';
 import { wordCount } from '@/utils/writing';
+import { ui } from '@/utils/uiTheme';
 
 type Props = {
   essay: string;
@@ -8,14 +9,14 @@ type Props = {
 
 export default function EssayEditor({ essay, setEssay }: Props) {
   return (
-    <div className="rounded-[28px] border border-white/10 bg-white/[0.03] p-6 text-slate-200 shadow-[0_25px_80px_rgba(2,6,23,0.45)] backdrop-blur-2xl h-[80vh] overflow-y-auto">
-      <div className="flex items-center justify-between mb-4">
+    <div className={`${ui.panel} h-[75vh] overflow-y-auto p-5 sm:p-6`}>
+      <div className="mb-4 flex items-center justify-between">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.4em] text-white/50">Essay editor</p>
-          <h3 className="text-2xl font-semibold text-white">Draft board</h3>
+          <p className={ui.headingEyebrow}>Essay editor</p>
+          <h3 className="text-xl font-semibold text-slate-950">Draft board</h3>
         </div>
-        <div className="inline-flex items-center gap-2 rounded-2xl border border-white/15 px-4 py-2 text-xs text-white/70">
-          <Save className="h-4 w-4 text-emerald-300" />
+        <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
+          <Save className="h-3.5 w-3.5 text-emerald-600" />
           Auto-save on
         </div>
       </div>
@@ -23,11 +24,11 @@ export default function EssayEditor({ essay, setEssay }: Props) {
       <textarea
         value={essay}
         onChange={e => setEssay(e.target.value)}
-        placeholder="Start writing your essay here..."
-        className="w-full h-[60vh] rounded-3xl border border-white/10 bg-black/30 p-5 text-base text-white placeholder-white/40 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
+        placeholder="Start writing your essay here…"
+        className={`${ui.textarea} h-[58vh] resize-none`}
       />
 
-      <div className="mt-4 flex items-center justify-between text-sm text-white/60">
+      <div className="mt-3 flex items-center justify-between text-sm text-slate-500">
         <p>Words: {wordCount(essay)}</p>
         <p>Characters: {essay.length}</p>
       </div>

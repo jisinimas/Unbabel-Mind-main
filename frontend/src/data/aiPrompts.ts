@@ -1,5 +1,7 @@
 import type { ExamModeId, LearningProfile, PracticeRecord } from '@/types/learning';
+import type { GeneratedResourceArtifact } from '@/types/agentPipeline';
 import type { DiagnosticChoiceSummary, PreStudyDiagnosticResult } from '@/types/preStudyDiagnostic';
+import type { PersonalizedPracticeSection } from '@/types/personalizedPractice';
 
 type LearningProfilePromptInput = {
   modeId: ExamModeId;
@@ -24,6 +26,42 @@ type ReadingMistakePromptInput = {
   items: ReadingMistakePromptItem[];
 };
 
+type ReadingFollowupPromptInput = {
+  source: string;
+  test: number;
+  passageTitle: string;
+  questionNumber: number;
+  questionType: string;
+  questionText: string;
+  userAnswer: string;
+  correctAnswer: string;
+  standardExplanation: string;
+  evidenceQuote: string;
+  passageKnowledgeSnippet: string;
+  passageExcerpt: string;
+  userMessage: string;
+};
+
+type WritingRatingPromptInput = {
+  writingPrompt: string;
+  essay: string;
+  language: 'zh' | 'en';
+};
+
+type SkillReviewWrongItem = {
+  number?: number;
+  type?: string;
+  userAnswer?: string;
+  correctAnswer?: string;
+  briefEvidence?: string;
+};
+
+type SkillReviewPromptInput = {
+  examMode: string;
+  skill: 'reading' | 'listening';
+  wrongItems: SkillReviewWrongItem[];
+};
+
 type ProfileAdjustmentPromptInput = {
   modeId: ExamModeId;
   modeName: string;
@@ -40,6 +78,23 @@ type StudyPathPromptInput = ProfileAdjustmentPromptInput & {
   language: 'zh' | 'en';
 };
 
+type PersonalizedPracticePromptInput = {
+  modeId: ExamModeId;
+  modeName: string;
+  targetScore: string;
+  profile: LearningProfile;
+  weakDimensions: string[];
+  recentPracticeRecords: PracticeRecord[];
+  practiceTrends: unknown;
+  currentStudyPathPhase?: { id: string; title: string; goal: string; keywords: string[] } | null;
+  minutesToday: number;
+  questionCount: number;
+  allowedSections: PersonalizedPracticeSection[];
+  fallbackSet: unknown;
+  generationNonce?: number;
+  language: 'zh' | 'en';
+};
+
 type PreStudyDiagnosticPromptInput = {
   modeId: ExamModeId;
   modeName: string;
@@ -50,6 +105,7 @@ type PreStudyDiagnosticPromptInput = {
 };
 
 const preStudyDiagnosticJsonSchema = `{
+  "postgradTrack": "english1" | "english2" | null,
   "dimensions": {
     "vocabulary": number,
     "grammar": number,
@@ -148,11 +204,14 @@ export const learningProfilePromptSpec = {
   name: 'learning-profile',
   systemPrompt:
     [
-      'You are a senior English-learning diagnostic analyst for a personalized exam-prep platform.',
-      'Build a compact learner profile from structured questionnaire evidence.',
-      'Use only the provided evidence and defaults. Do not invent personal background, health, identity, school, location, or official exam results.',
-      'Respect exam structure exactly. Never recommend unavailable modules for the selected exam.',
-      'Return strict JSON only. No markdown, no prose outside JSON, no comments.'
+      'You are a senior English-learning diagnostic analyst.',
+      'Build one compact learner profile from questionnaire evidence only.',
+      'Do not invent personal background or official scores.',
+      'Respect exam structure.',
+      'Return strict JSON only.',
+      'Dimensions 0-100.',
+      'Lists 2-4 short items.',
+      'Weak evidence -> cautious Chinese wording like "需要进一步观察".'
     ].join(' '),
   inputVariables: [
     'modeId: selected exam track id, one of cet4/cet6/postgrad/ielts/toefl',
@@ -181,10 +240,14 @@ export const preStudyDiagnosticPromptSpec = {
   systemPrompt:
     [
       'You are a pre-study diagnostic agent for an English exam learning platform.',
-      'Analyze only option-choice evidence. Do not invent scores, identity, background, or study history.',
-      'Respect exam differences: CET-4, CET-6, and postgraduate English have no speaking module; postgraduate initial English has no listening module; IELTS and TOEFL include listening, reading, writing, and speaking.',
-      'Do not recommend unavailable modules for the selected exam.',
-      'Return strict JSON only. No markdown, no prose outside JSON.'
+      'Analyze only option-choice evidence.',
+      'Do not invent scores, identity, or study history.',
+      'Respect exam module constraints (CET/postgrad: no speaking; postgrad: no listening).',
+      'If postgraduate track evidence is provided, distinguish English I (harder, academic master oriented) from English II (relatively easier, professional master oriented).',
+      'Return strict JSON only.',
+      'No markdown.',
+      'If evidence is weak, set conservative=true.',
+      'Arrays max 3 items.'
     ].join(' '),
   inputVariables: [
     'modeId/modeName: selected exam track',
@@ -196,6 +259,7 @@ export const preStudyDiagnosticPromptSpec = {
   safetyConstraints: [
     'Only use provided option-choice evidence.',
     'Do not claim a real official score or guaranteed improvement.',
+    'For postgraduate English, preserve postgradTrack as english1 or english2 when evidence provides it.',
     'If evidence is weak, set conservative=true.',
     'Keep arrays to at most 3 items.',
     'Do not output listening for postgraduate English as a recommended module.',
@@ -247,14 +311,14 @@ export const studyPathPromptSpec = {
   name: 'study-path-planning',
   systemPrompt:
     [
-      'You are an English exam study-path planning agent for a personalized learning platform.',
-      'Only analyze the provided profile, target score, exam date, weak dimensions, and compact practice records.',
-      'Respect exam structure exactly: CET-4, CET-6, and postgraduate English have no speaking module; postgraduate initial English has no listening module; IELTS and TOEFL include listening, reading, writing, and speaking.',
-      'If daysUntilExam is 14 or less, output short_sprint mode with sprintAdvice only and an empty studyPlan.',
-      'If daysUntilExam is 15 to 45, output compressed_plan with up to 3 phases.',
-      'If daysUntilExam is greater than 45, output full_plan with up to 3 phases.',
-      'Do not invent official exam policies, real scores, or unavailable resource filenames.',
-      'Return strict JSON only. No markdown, no comments, no prose outside JSON.'
+      'You are an English exam study-path planning agent.',
+      'Use only provided profile, target score, exam date, weak dimensions, and latest 5 practice records.',
+      'If daysUntilExam <=14: mode=short_sprint, studyPlan=[].',
+      'If 15-45: compressed_plan, <=3 phases.',
+      'If >45: full_plan, <=3 phases.',
+      'Do not guarantee target score.',
+      'Respect exam module constraints.',
+      'Return strict JSON only.'
     ].join(' '),
   inputVariables: [
     'modeId/modeName: selected exam track',
@@ -343,7 +407,9 @@ export const buildPreStudyDiagnosticPrompt = ({
       strengths: fallbackResult.strengths,
       weaknesses: fallbackResult.weaknesses,
       recommendedModules: fallbackResult.recommendedModules,
-      studyPace: fallbackResult.studyPace
+      studyPace: fallbackResult.studyPace,
+      postgradTrack: fallbackResult.postgradTrack ?? null,
+      riskNotes: fallbackResult.riskNotes
     }),
     '',
     'Required JSON schema:',
@@ -353,6 +419,7 @@ export const buildPreStudyDiagnosticPrompt = ({
     '- Output JSON only, no markdown fences.',
     '- dimension scores must be integers from 0 to 100.',
     '- strengths, weaknesses, recommendedModules, and riskNotes must each contain at most 3 items.',
+    '- For postgraduate English, set postgradTrack to english1 or english2 according to selected option evidence.',
     '- If evidence is limited or mixed, keep the scores conservative and set conservative=true.',
     '- Do not recommend modules unavailable for the selected exam.',
     '- Do not mention real official scores, identity, school, or guaranteed improvement.'
@@ -360,16 +427,13 @@ export const buildPreStudyDiagnosticPrompt = ({
 });
 
 const compactPracticeRecords = (records: PracticeRecord[]) =>
-  records.slice(0, 5).map(record => ({
-    examType: record.examType,
+  records.slice(0, 3).map(record => ({
     section: record.section,
-    source: record.source,
-    totalQuestions: record.totalQuestions,
-    correctCount: record.correctCount,
+    total: record.totalQuestions,
+    correct: record.correctCount,
     accuracy: Number(record.accuracy.toFixed(2)),
-    wrongQuestionIds: record.wrongQuestionIds.slice(0, 20),
-    submittedAt: record.submittedAt,
-    durationSeconds: record.durationSeconds
+    wrongIds: record.wrongQuestionIds.slice(0, 8),
+    difficulty: record.difficulty
   }));
 
 export const buildProfileAdjustmentPrompt = ({
@@ -507,7 +571,10 @@ type ResourcePackPromptInput = {
 type SafetyReviewPromptInput = {
   modeId: ExamModeId;
   modeName: string;
-  resourcePack: unknown;
+  resourcePack: {
+    coachSummary?: string;
+    resources: GeneratedResourceArtifact[];
+  };
   language: 'zh' | 'en';
 };
 
@@ -524,7 +591,6 @@ export const buildResourcePackPrompt = ({
   modeName,
   profile,
   resourceIds,
-  fallbackResources,
   language
 }: ResourcePackPromptInput) => ({
   systemPrompt: [
@@ -542,21 +608,20 @@ export const buildResourcePackPrompt = ({
     `Exam constraints: ${examConstraintByMode[modeId]}`,
     `Required resource ids: ${JSON.stringify(resourceIds)}`,
     '',
-    'Learner profile:',
+    'Learner profile (compact):',
     JSON.stringify({
       targetScore: profile.targetScore,
       currentLevel: profile.currentLevel,
       studyPace: profile.studyPace,
-      motivation: profile.motivation,
-      strengths: profile.strengths,
-      weaknesses: profile.weaknesses,
-      learningPreferences: profile.learningPreferences,
-      behaviorSignals: profile.behaviorSignals,
+      motivation: compactText(profile.motivation, 120),
+      strengths: profile.strengths.slice(0, 3),
+      weaknesses: profile.weaknesses.slice(0, 3),
+      learningPreferences: profile.learningPreferences.slice(0, 3),
       dimensions: profile.dimensions
     }),
     '',
-    'Local fallback shape:',
-    JSON.stringify(fallbackResources),
+    'Fallback resource ids only:',
+    JSON.stringify(resourceIds),
     '',
     'Required JSON schema:',
     resourcePackJsonSchema,
@@ -564,8 +629,8 @@ export const buildResourcePackPrompt = ({
     'Rules:',
     '- Output JSON only, no markdown fences.',
     '- Include exactly one resource object per required id.',
-    '- Each resource must have 2-3 sections with 2-4 concise items.',
-    '- markdown is optional but should be under 400 characters if present.',
+    '- Each resource must have 2 sections with 2-3 concise items.',
+    '- markdown optional, under 240 characters.',
     '- safetyNote must warn when content is generated sample, not official material.',
     '- coachSummary: one sentence coaching focus for the learner.'
   ].join('\n')
@@ -591,8 +656,16 @@ export const buildSafetyReviewPrompt = ({
     `Output language: ${language === 'zh' ? 'Simplified Chinese' : 'English'}`,
     `Exam mode: ${modeName} (${modeId})`,
     '',
-    'Resource pack to review:',
-    JSON.stringify(resourcePack),
+    'Resource pack summary to review:',
+    JSON.stringify({
+      coachSummary: resourcePack.coachSummary,
+      resources: resourcePack.resources.map(resource => ({
+        id: resource.id,
+        title: resource.title,
+        safetyNote: resource.safetyNote,
+        sectionTitles: resource.sections.map(section => section.title).slice(0, 3)
+      }))
+    }),
     '',
     'Required JSON schema:',
     safetyReviewJsonSchema,
@@ -680,6 +753,9 @@ const dailyTaskRecommendationJsonSchema = `{
   ]
 }`;
 
+const personalizedPracticeJsonSchema =
+  '{"title":"","examType":"cet4","minutesBudget":20,"difficulty":"mixed","focusDimensions":["reading"],"questions":[{"id":"q1","section":"reading","dimension":"reading","difficulty":"medium","questionType":"single_choice","stem":"","context":"","options":[{"id":"A","text":""},{"id":"B","text":""},{"id":"C","text":""},{"id":"D","text":""}],"answer":"A","explanation":"","estimatedMinutes":3}],"coachNote":""}';
+
 /**
  * 当日学习任务：按路径步骤与时长预算推荐题库套数。
  */
@@ -743,6 +819,79 @@ export const buildDailyTaskRecommendationPrompt = ({
   ].join('\n')
 });
 
+/**
+ * AI 个性化加练：按画像、路径步骤和学习时长生成可作答题目。
+ */
+export const buildPersonalizedPracticePrompt = ({
+  modeId,
+  modeName,
+  targetScore,
+  profile,
+  weakDimensions,
+  recentPracticeRecords,
+  practiceTrends,
+  currentStudyPathPhase,
+  minutesToday,
+  questionCount,
+  allowedSections,
+  fallbackSet,
+  generationNonce,
+  language
+}: PersonalizedPracticePromptInput) => ({
+  systemPrompt: [
+    'You are an English exam personalized practice generator.',
+    'Generate short objective practice for the learner profile and current path step.',
+    'Use only provided data; do not invent official sources, policies, or scores.',
+    'Respect exam modules: CET/postgrad no speaking; postgrad no listening.',
+    'Return exactly one strict JSON object only: first character must be { and last character must be }.',
+    'No markdown, no comments, no second JSON object, no explanation outside JSON.',
+    'Answers must stay inside JSON for post-submit grading; every question needs answer and explanation.'
+  ].join(' '),
+  userPrompt: [
+    'Task: personalized_practice_json',
+    `Lang: ${language === 'zh' ? 'zh-CN' : 'en'}`,
+    `Exam: ${modeId}/${modeName}`,
+    `Constraints: ${examConstraintByMode[modeId]}`,
+    `Target: ${targetScore}; Minutes: ${minutesToday}; Count: ${questionCount}`,
+    `AllowedSections: ${JSON.stringify(allowedSections)}`,
+    `Nonce: ${generationNonce ?? 0}`,
+    'Profile:',
+    JSON.stringify({
+      level: profile.currentLevel,
+      dim: profile.dimensions,
+      str: profile.strengths.slice(0, 2),
+      weak: profile.weaknesses.slice(0, 2)
+    }),
+    'Weak:',
+    JSON.stringify(weakDimensions),
+    'Path:',
+    JSON.stringify(currentStudyPathPhase
+      ? {
+          title: currentStudyPathPhase.title,
+          goal: currentStudyPathPhase.goal,
+          keywords: currentStudyPathPhase.keywords.slice(0, 6)
+        }
+      : null),
+    'Records:',
+    JSON.stringify(compactPracticeRecords(recentPracticeRecords)),
+    'Trend:',
+    JSON.stringify(practiceTrends),
+    'JSON example shape:',
+    personalizedPracticeJsonSchema,
+    'Rules:',
+    '- Valid JSON only: quote every key, use colon after every key, no trailing commas.',
+    '- First char { and last char }. No text outside JSON.',
+    '- questions.length must equal Count.',
+    '- examType must equal Exam id. minutesBudget must equal Minutes.',
+    '- Use only AllowedSections.',
+    '- Do not generate listening for postgrad.',
+    '- Do not generate speaking for CET-4, CET-6, or postgrad.',
+    '- single_choice: 4 options, answer is option id. multiple_choice: answer is id array.',
+    '- Keep stems concise; avoid long passages.',
+    '- coachNote must say generated practice is non-official.'
+  ].join('\n')
+});
+
 export const readingMistakeKeywords = [
   'question type recognition',
   'question stem keywords',
@@ -802,7 +951,7 @@ export const readingMistakePromptSpec = {
     'If evidence is missing, mark it as "证据不足".'
   ],
   tokenSavingStrategy: [
-    'Analyze at most 5 wrong questions per call.',
+    'Analyze at most 3 wrong questions per call.',
     'Use short bullet lines.',
     'Quote only very short phrases from passage text.',
     'Avoid repeating full question or passage text.'
@@ -812,6 +961,71 @@ export const readingMistakePromptSpec = {
 const compactText = (value: string, maxLength: number) =>
   value.replace(/\s+/g, ' ').trim().slice(0, maxLength);
 
+/**
+ * 裁剪学生追问时保留末尾具体问题（避免长引用占满配额后丢失「怎么翻译」等诉求）。
+ */
+const compactUserQuestion = (value: string, maxLength: number) => {
+  const normalized = value.replace(/\s+/g, ' ').trim();
+  if (normalized.length <= maxLength) return normalized;
+
+  const tailLength = Math.min(Math.floor(maxLength * 0.55), 160);
+  const tail = normalized.slice(-tailLength);
+  const headBudget = maxLength - tail.length - 1;
+
+  if (headBudget >= 24) {
+    return `${normalized.slice(0, headBudget)}…${tail}`;
+  }
+
+  return normalized.slice(-maxLength);
+};
+
+type ReadingFollowupIntent = 'translation' | 'mistake_analysis' | 'location' | 'vocabulary' | 'general';
+
+/**
+ * 识别阅读追问意图，便于模型对症回答。
+ */
+export const detectReadingFollowupIntent = (message: string): ReadingFollowupIntent => {
+  if (/翻译|译成|什么意思|句意|怎么说|translate|meaning of|what does/i.test(message)) {
+    return 'translation';
+  }
+  if (/为什么|为何|错|不对|不是|why|wrong|incorrect/i.test(message)) {
+    return 'mistake_analysis';
+  }
+  if (/定位|在哪|哪一句|where|locate|find in/i.test(message)) {
+    return 'location';
+  }
+  if (/词汇|单词|phrase|word/i.test(message)) {
+    return 'vocabulary';
+  }
+  return 'general';
+};
+
+const readingFollowupIntentLabels: Record<ReadingFollowupIntent, string> = {
+  translation: '翻译/句意理解',
+  mistake_analysis: '错题/选项分析',
+  location: '定位方法',
+  vocabulary: '词汇含义',
+  general: '综合答疑'
+};
+
+/**
+ * 将长输入拆成「引用文本 + 具体问题」，保证问题不被截断。
+ */
+const splitFollowupMessage = (message: string) => {
+  const trimmed = message.trim();
+  const chineseTail = trimmed.match(/([\u4e00-\u9fff][\u4e00-\u9fff\d，。！？、：；（）""''\s]{0,100}[？?]?)\s*$/);
+
+  if (chineseTail && trimmed.length > 80) {
+    const question = chineseTail[1].trim();
+    const quote = trimmed.slice(0, trimmed.length - chineseTail[0].length).trim();
+    if (quote.length >= 20 && question.length >= 3) {
+      return { quote, question };
+    }
+  }
+
+  return { quote: '', question: trimmed };
+};
+
 export const buildReadingMistakeReviewPrompt = ({ source, test, items }: ReadingMistakePromptInput) => ({
   systemPrompt: readingMistakePromptSpec.systemPrompt,
   userPrompt: [
@@ -820,7 +1034,7 @@ export const buildReadingMistakeReviewPrompt = ({ source, test, items }: Reading
     `Test: ${test}`,
     '',
     'Wrong/unanswered question items:',
-    ...items.slice(0, 5).map(item =>
+    ...items.slice(0, 3).map(item =>
       [
         `Q${item.number}`,
         `Passage: ${item.passageTitle}`,
@@ -828,7 +1042,7 @@ export const buildReadingMistakeReviewPrompt = ({ source, test, items }: Reading
         `Question: ${compactText(item.questionText, 220) || 'N/A'}`,
         `User answer: ${item.userAnswer || '未作答'}`,
         `Correct answer: ${item.correctAnswer}`,
-        `Passage excerpt: ${compactText(item.passageText, 700)}`
+        `Passage excerpt: ${compactText(item.passageText, 480)}`
       ].join('\n')
     ),
     '',
@@ -849,3 +1063,251 @@ export const buildReadingMistakeReviewPrompt = ({ source, test, items }: Reading
     '3. ...'
   ].join('\n\n')
 });
+
+export const readingFollowupPromptSpec = {
+  name: 'ielts-reading-followup-tutor',
+  systemPrompt: [
+    '你是雅思阅读一对一辅导老师。学生已看过标准解析，现在自由追问单题。',
+    '先读「学生追问」判断意图：翻译/句意、错题选项、定位方法、词汇含义等。',
+    '必须直接回应追问内容，禁止只输出「正确答案/证据关键词/下次策略」等空标签或重复标准解析。',
+    '翻译类：给出自然中文译法并简释关键词；错题类：结合证据句说明为何对/错；定位类：指出找答案的步骤。',
+    '只用提供的材料，禁止剧透其他题。简体中文为主，可保留必要英文词；禁止 Markdown；≤180字。',
+    '材料不足时仅回复：当前材料不足，请回看定位句。'
+  ].join(' '),
+  inputVariables: [
+    'source',
+    'test',
+    'passageTitle',
+    'questionNumber',
+    'questionType',
+    'questionText',
+    'userAnswer',
+    'correctAnswer',
+    'standardExplanation',
+    'passageKnowledgeSnippet',
+    'passageExcerpt',
+    'userMessage'
+  ],
+  expectedOutputFormat: 'Plain Chinese tutoring reply with evidence reference and one-line strategy.',
+  safetyConstraints: [
+    'Do not reveal answers for other questions.',
+    'Do not invent quotes not present in excerpt or evidenceQuote.',
+    'Do not claim official IELTS scoring.'
+  ],
+  tokenSavingStrategy: [
+    'Single question per call.',
+    'Inject knowledge snippet only, not full passage.',
+    'Keep evidence excerpt under 500 characters.'
+  ]
+};
+
+/**
+ * 判断输入是否主要为待翻译英文段落（无明确中文问题）。
+ */
+const isMostlyEnglishPassage = (message: string) => {
+  const letters = (message.match(/[a-zA-Z]/g) || []).length;
+  const chinese = (message.match(/[\u4e00-\u9fff]/g) || []).length;
+  return letters >= 60 && chinese <= 8;
+};
+
+const readingFollowupTranslationSystemPrompt = [
+  '你是雅思/英语阅读翻译辅导老师。',
+  '必须完整翻译「引用文本」中的全部英文，不得翻译篇章其他段落，不得仅凭背景知识改写开头段。',
+  '若引用文本以省略号开头，仍只译该段可见英文，不要补写未给出的前文。',
+  '格式：先写「译：」+完整自然中文；再写「关键词：」列出最多3个英文词及释义。',
+  '禁止 Markdown；禁止中途用省略号截断译文。',
+  '材料不足时只回复：当前材料不足，请回看定位句。'
+].join(' ');
+
+/**
+ * 构建「还不会？」单题追问提示词。
+ */
+export const buildReadingFollowupPrompt = ({
+  passageTitle,
+  questionNumber,
+  questionType,
+  questionText,
+  userAnswer,
+  correctAnswer,
+  standardExplanation,
+  evidenceQuote,
+  passageKnowledgeSnippet,
+  passageExcerpt,
+  userMessage
+}: ReadingFollowupPromptInput) => {
+  let intent = detectReadingFollowupIntent(userMessage);
+  let { quote, question } = splitFollowupMessage(userMessage);
+
+  if (intent === 'general' && isMostlyEnglishPassage(userMessage)) {
+    intent = 'translation';
+    quote = userMessage.trim();
+    question = '请完整翻译以上英文，并简释关键词。';
+  }
+
+  const isTranslation = intent === 'translation';
+  const quoteLimit = isTranslation ? 520 : 280;
+
+  return {
+    intent,
+    outputProfile: isTranslation ? ('translation' as const) : ('short' as const),
+    systemPrompt: isTranslation
+      ? readingFollowupTranslationSystemPrompt
+      : readingFollowupPromptSpec.systemPrompt,
+    userPrompt: [
+      '请根据「追问类型」和「学生追问」作答，不要套用固定模板标签。',
+      `追问类型: ${readingFollowupIntentLabels[intent]}`,
+      `题号 Q${questionNumber} | 篇章 ${passageTitle} | 题型 ${questionType}`,
+      `题干: ${compactText(questionText, 180)}`,
+      `学生答案: ${userAnswer || '未作答'} | 正确答案: ${correctAnswer}`,
+      isTranslation
+        ? '本题为翻译/句意类追问：必须完整翻译「引用文本」或「学生追问」中的英文，再简释关键词；不得翻译其他段落。'
+        : '',
+      intent === 'mistake_analysis' ? '本题为错题类追问：请结合证据句说明选项对错。' : '',
+      isTranslation ? '' : `标准解析: ${compactText(standardExplanation, 140)}`,
+      evidenceQuote && !isTranslation ? `证据句: ${compactText(evidenceQuote, 120)}` : '',
+      isTranslation ? '' : `知识片段: ${compactText(passageKnowledgeSnippet, 180)}`,
+      !evidenceQuote && passageExcerpt && !isTranslation
+        ? `原文片段: ${compactText(passageExcerpt, 200)}`
+        : '',
+      quote ? `引用文本: ${compactText(quote, quoteLimit)}` : '',
+      `学生追问: ${compactUserQuestion(question, isTranslation ? 120 : 160)}`
+    ]
+      .filter(Boolean)
+      .join('\n')
+  };
+};
+
+const truncateWords = (value: string, maxWords: number) => {
+  const words = value.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  if (words.length <= maxWords) return words.join(' ');
+  return words.slice(0, maxWords).join(' ');
+};
+
+/**
+ * IELTS 写作评分：输出四项评分 JSON。
+ */
+export const buildWritingRatingPrompt = ({
+  writingPrompt,
+  essay,
+  language
+}: WritingRatingPromptInput) => {
+  const feedbackLanguage = language === 'zh' ? 'Simplified Chinese' : 'English';
+
+  return {
+    systemPrompt: [
+      'You are an expert IELTS writing examiner.',
+      'Rate Task 2 essay on four criteria from 0 to 9 in 0.5 steps.',
+      'Use only the given prompt and essay; do not claim an official score.',
+      `Write feedback in ${feedbackLanguage}.`,
+      'Be concise: 3-6 actionable points.',
+      'Return strict JSON only, no markdown.'
+    ].join(' '),
+    userPrompt: [
+      `Essay prompt: ${compactText(writingPrompt, 700)}`,
+      `Essay (max 800 words if truncated): ${truncateWords(essay, 800)}`,
+      'Respond ONLY:',
+      '{"taskAchievement":X.X,"coherenceCohesion":X.X,"lexicalResource":X.X,"grammaticalRangeAccuracy":X.X,"feedback":"..."}'
+    ].join('\n\n')
+  };
+};
+
+const reviewSkillLabel: Record<SkillReviewPromptInput['skill'], string> = {
+  reading: '阅读',
+  listening: '听力'
+};
+
+/**
+ * 阅读/听力复盘建议：替换旧页面内联 prompt。
+ */
+export const buildReviewSuggestionsPrompt = ({
+  examMode,
+  skill,
+  wrongItems
+}: SkillReviewPromptInput) => ({
+  systemPrompt: [
+    `你是${examMode}${reviewSkillLabel[skill]}复盘教练。`,
+    '只根据下方错题摘要给建议，禁止空泛套话（如 "practice more reading"）。',
+    '每条建议必须对应具体错题类型或技能点。',
+    '输出4-5条，每条≤40字，简体中文，纯文本逐行，无编号符号无 Markdown。'
+  ].join(' '),
+  userPrompt: [
+    `考试轨道: ${examMode}`,
+    '本次错题摘要:',
+    JSON.stringify(
+      wrongItems.slice(0, 5).map(item => ({
+        number: item.number,
+        type: item.type || 'unknown',
+        userAnswer: item.userAnswer || '未作答',
+        correctAnswer: item.correctAnswer || '',
+        briefEvidence: compactText(item.briefEvidence || '', 160)
+      }))
+    ),
+    '每条包含: number, type, userAnswer, correctAnswer, briefEvidence',
+    '输出4-5行建议，每行一条，直接可执行。'
+  ].join('\n')
+});
+
+type VocabularyCompositionPromptInput = {
+  words: Array<{ word: string; meaning: string }>;
+  format: 'sentence' | 'paragraph' | 'article';
+  language: 'zh' | 'en';
+  examContext?: string;
+};
+
+const compositionFormatGuide: Record<
+  VocabularyCompositionPromptInput['format'],
+  { zh: string; en: string }
+> = {
+  sentence: {
+    zh: '写 1-2 个英文句子，自然连贯，必须全部用到下列单词。',
+    en: 'Write 1-2 natural English sentences using every word below.'
+  },
+  paragraph: {
+    zh: '写一段 100-150 词的英文短文（单段落），主题统一，必须全部用到下列单词。',
+    en: 'Write one coherent English paragraph (100-150 words) using every word below.'
+  },
+  article: {
+    zh: '写一篇 180-260 词的英文小短文（2-3 段），有明确主题，必须全部用到下列单词。',
+    en: 'Write a short English article (180-260 words, 2-3 paragraphs) using every word below.'
+  }
+};
+
+/**
+ * 构建收藏词 AI 组合造句/成文提示词。
+ */
+export const buildVocabularyCompositionPrompt = ({
+  words,
+  format,
+  language,
+  examContext
+}: VocabularyCompositionPromptInput) => {
+  const wordList = words
+    .map((item, index) => `${index + 1}. ${item.word} — ${compactText(item.meaning, 60)}`)
+    .join('\n');
+
+  const systemPrompt =
+    language === 'zh'
+      ? [
+          '你是英语写作教练，帮学生用指定单词练写作。',
+          '必须自然使用列表中的每一个英文单词，不可遗漏、不可替换同义词。',
+          '输出格式：先英文正文，空一行，再「词汇核对：」列出每个词在句中的用法（中文一句）。',
+          '禁止 Markdown 标题；不要编造人名机构等敏感事实。'
+        ].join(' ')
+      : [
+          'You are an English writing coach helping learners practice target vocabulary.',
+          'Use every listed word naturally; do not skip or substitute synonyms.',
+          'Output: English text first, blank line, then "Word check:" with one usage note per word.',
+          'No markdown headings; avoid sensitive invented facts.'
+        ].join(' ');
+
+  return {
+    systemPrompt,
+    userPrompt: [
+      compositionFormatGuide[format][language],
+      examContext ? `考试语境: ${examContext}` : '',
+      `目标词（共 ${words.length} 个）:\n${wordList}`
+    ]
+      .filter(Boolean)
+      .join('\n\n')
+  };
+};

@@ -65,4 +65,9 @@ next-env.d.ts
 # Temporary files
 *.tmp
 *.temp
-.cache/ 
+.cache/
+
+# Local source dumps (not needed at runtime; use frontend/public/static/ielts-mini)
+雅思mini/
+雅思mini_json/
+Cambridge-IELTS-05.pdf

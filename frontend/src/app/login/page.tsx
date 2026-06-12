@@ -85,10 +85,10 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#f8fafc] text-slate-900">
+    <main className="app-page min-h-screen text-slate-900">
       <div className="mx-auto flex min-h-screen max-w-7xl items-center justify-center px-6 py-12">
         <div className="grid w-full max-w-5xl gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-          <section className="rounded-lg border border-slate-200 bg-white p-8">
+          <section className="surface-card p-8">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-slate-950 text-white">
                 <Sparkles className="h-5 w-5" />
@@ -109,7 +109,7 @@ export default function LoginPage() {
             </div>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-8">
+          <section className="surface-card p-8">
             <h2 className="text-3xl font-semibold text-slate-950">{copy.formTitle}</h2>
             <p className="mt-2 text-sm text-slate-600">{copy.formSubtitle}</p>
         
@@ -128,7 +128,7 @@ export default function LoginPage() {
                   placeholder={copy.emailPlaceholder}
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-300 focus:bg-white"
+                  className="w-full surface-muted px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-300 focus:bg-white"
                   disabled={loading}
                   autoComplete="email"
                 />
@@ -142,7 +142,7 @@ export default function LoginPage() {
                   placeholder={copy.passwordPlaceholder}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-300 focus:bg-white"
+                  className="w-full surface-muted px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-300 focus:bg-white"
                   disabled={loading}
                   autoComplete="current-password"
                 />

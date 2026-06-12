@@ -19,11 +19,21 @@ router.get('/configs', authenticateToken, (req, res) => {
       return;
     }
     
+    const llmProvider = process.env.LLM_PROVIDER || 'openai-compatible';
     const configuredToken = process.env.LLM_API_KEY || process.env.OPENAI_API_KEY || '';
+    const xunfeiConfigured = Boolean(
+      process.env.XUNFEI_APP_ID &&
+      process.env.XUNFEI_API_KEY &&
+      process.env.XUNFEI_API_SECRET
+    );
+    const tokenConfigured = llmProvider === 'xunfei-ws'
+      ? xunfeiConfigured
+      : configuredToken.length > 0;
 
     res.json({
-      tokenConfigured: configuredToken.length > 0,
-      tokenPreview: maskToken(configuredToken),
+      tokenConfigured,
+      tokenPreview: llmProvider === 'xunfei-ws' ? 'Xunfei WebSocket configured' : maskToken(configuredToken),
+      llmProvider,
       llmModel: process.env.LLM_MODEL || process.env.OPENAI_MODEL || 'gpt-3.5-turbo',
       llmBaseUrl: process.env.LLM_API_BASE_URL || process.env.OPENAI_API_BASE_URL || 'https://api.openai.com'
     });

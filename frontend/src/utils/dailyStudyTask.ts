@@ -244,10 +244,7 @@ export const getDailyTaskRecommendations = async ({
     const generatedText = await generateAiText(prompt.userPrompt, {
       task: 'daily-task-recommendation',
       systemPrompt: prompt.systemPrompt,
-      responseFormat: 'json',
-      maxTokens: 700,
-      temperature: 0.2,
-      timeoutMs: 25000
+      responseFormat: 'json'
     });
 
     const parsed = parseAiJson<AiRecommendationPayload>(generatedText);

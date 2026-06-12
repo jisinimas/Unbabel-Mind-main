@@ -1,0 +1,128 @@
+{
+  "version": "cet46_high_freq_v1",
+  "total_count": 300,
+  "cet4_words": [
+    {
+      "word": "abandon",
+      "phonetic": "/əˈbændən/",
+      "meaning": "v. 抛弃，放弃；n. 放任",
+      "tag": "四级高频|阅读|写作"
+    },
+    {
+      "word": "abundant",
+      "phonetic": "/əˈbʌndənt/",
+      "meaning": "adj. 大量的，丰盛的",
+      "tag": "四级高频|翻译"
+    },
+    {
+      "word": "accelerate",
+      "phonetic": "/əkˈseləreɪt/",
+      "meaning": "v. 加速，促进",
+      "tag": "四级高频|六级交集"
+    },
+    {
+      "word": "accomplish",
+      "phonetic": "/əˈkʌmplɪʃ/",
+      "meaning": "v. 完成，实现（目标）",
+      "tag": "四级写作高频"
+    },
+    {
+      "word": "adequate",
+      "phonetic": "/ˈædɪkwət/",
+      "meaning": "adj. 足够的，恰当的",
+      "tag": "四级阅读常考"
+    },
+    {
+      "word": "adjust",
+      "phonetic": "/əˈdʒʌst/",
+      "meaning": "v. 调整，适应",
+      "tag": "四级高频短语adjust to"
+    },
+    {
+      "word": "adopt",
+      "phonetic": "/əˈdɒpt/",
+      "meaning": "v. 采纳；收养",
+      "tag": "四级易混adapt/adopt"
+    },
+    {
+      "word": "affect",
+      "phonetic": "/əˈfekt/",
+      "meaning": "v. 影响；使改变",
+      "tag": "四级最高频之一"
+    },
+    {
+      "word": "aggressive",
+      "phonetic": "/əˈɡresɪv/",
+      "meaning": "adj. 侵略性的；积极进取的",
+      "tag": "四级阅读"
+    },
+    {
+      "word": "allocate",
+      "phonetic": "/ˈæləkeɪt/",
+      "meaning": "v. 分配，划拨（资金资源）",
+      "tag": "四级翻译经济类"
+    }
+  ],
+  "cet6_words": [
+    {
+      "word": "ambiguous",
+      "phonetic": "/æmˈbɪɡjuəs/",
+      "meaning": "adj. 模棱两可的，含糊不清的",
+      "tag": "六级阅读必背"
+    },
+    {
+      "word": "anonymous",
+      "phonetic": "/əˈnɒnɪməs/",
+      "meaning": "adj. 匿名的",
+      "tag": "六级高频"
+    },
+    {
+      "word": "ascertain",
+      "phonetic": "/ˌæsəˈteɪn/",
+      "meaning": "v. 查明，确定",
+      "tag": "六级核心动词"
+    },
+    {
+      "word": "authentic",
+      "phonetic": "/ɔːˈθentɪk/",
+      "meaning": "adj. 真实的；正宗的",
+      "tag": "六级翻译文化类"
+    },
+    {
+      "word": "barrier",
+      "phonetic": "/ˈbæriə(r)/",
+      "meaning": "n. 障碍，壁垒",
+      "tag": "六级写作翻译通用"
+    },
+    {
+      "word": "blame",
+      "phonetic": "/bleɪm/",
+      "meaning": "v. 指责；归咎于 n. 责任",
+      "tag": "六级完形旧题高频"
+    },
+    {
+      "word": "compulsory",
+      "phonetic": "/kəmˈpʌlsəri/",
+      "meaning": "adj. 义务的，强制的",
+      "tag": "六级教育类翻译"
+    },
+    {
+      "word": "conspicuous",
+      "phonetic": "/kənˈspɪkjuəs/",
+      "meaning": "adj. 显眼的，显著的",
+      "tag": "六级难词高频"
+    },
+    {
+      "word": "consolidate",
+      "phonetic": "/kənˈsɒlɪdeɪt/",
+      "meaning": "v. 巩固；合并",
+      "tag": "六级经济阅读"
+    },
+    {
+      "word": "contaminate",
+      "phonetic": "/kənˈtæmɪneɪt/",
+      "meaning": "v. 污染，玷污",
+      "tag": "六级环境类翻译"
+    }
+  ]
+}

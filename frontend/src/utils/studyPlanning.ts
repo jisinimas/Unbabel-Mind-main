@@ -4,6 +4,7 @@ import {
   getSortedLearningDimensions,
   syncProfileLearningSettings
 } from '@/data/englishLearning';
+import { analyzeLatestPracticeTrend } from '@/utils/practiceAnalytics';
 import type {
   ExamModeId,
   LearningDimensions,
@@ -122,13 +123,35 @@ const accuracyDelta = (accuracy: number, totalQuestions: number) => {
   return baseDelta;
 };
 
-export const updateProfileByPracticeRecord = (profile: LearningProfile, record: PracticeRecord) => {
+const trendDelta = (record: PracticeRecord, records: PracticeRecord[], profile: LearningProfile) => {
+  const analysis = analyzeLatestPracticeTrend(record, records, profile);
+  if (!analysis) return accuracyDelta(record.accuracy, record.totalQuestions);
+
+  if (analysis.trend === 'improved') {
+    return record.totalQuestions >= 5 && analysis.deltaFromBaseline >= 0.12 ? 2 : 1;
+  }
+  if (analysis.trend === 'declined') {
+    return record.totalQuestions >= 5 && analysis.deltaFromBaseline <= -0.12 ? -2 : -1;
+  }
+  if (analysis.trend === 'insufficient') {
+    if (analysis.deltaFromBaseline >= 0.12) return 1;
+    if (analysis.deltaFromBaseline <= -0.12) return -1;
+  }
+  return 0;
+};
+
+export const updateProfileByPracticeRecord = (
+  profile: LearningProfile,
+  record: PracticeRecord,
+  records: PracticeRecord[] = [record]
+) => {
   if (record.examType !== profile.mode || record.totalQuestions <= 0) return profile;
 
   const primaryKey = sectionPrimaryDimension(profile.mode, record.section);
   if (!primaryKey) return profile;
 
-  const delta = accuracyDelta(record.accuracy, record.totalQuestions);
+  const analysis = analyzeLatestPracticeTrend(record, records, profile);
+  const delta = trendDelta(record, records, profile);
   if (delta === 0) return profile;
 
   const nextDimensions: LearningDimensions = {
@@ -148,9 +171,10 @@ export const updateProfileByPracticeRecord = (profile: LearningProfile, record: 
     weaknesses: ordered.slice(0, 2).map(item => item.label),
     strengths: ordered.slice(-2).reverse().map(item => item.label),
     note:
-      delta > 0
+      analysis?.feedbackZh ??
+      (delta > 0
         ? `最近 ${record.section} 练习正确率 ${Math.round(record.accuracy * 100)}%，画像已小幅上调。`
-        : `最近 ${record.section} 练习正确率 ${Math.round(record.accuracy * 100)}%，画像已保守下调并建议复盘错题。`,
+        : `最近 ${record.section} 练习正确率 ${Math.round(record.accuracy * 100)}%，画像已保守下调并建议复盘错题。`),
     lastUpdated: new Date().toISOString()
   });
 };

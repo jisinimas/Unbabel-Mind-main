@@ -1,0 +1,404 @@
+{
+  "exam_basic_info": {
+    "title": "剑桥雅思4 Test 1 Section 1 学校旅行咨询",
+    "scene": "学生向学校社交组织者咨询学校组织的旅行（Section 1 高频咨询类场景）",
+    "question_type": "笔记填空题",
+    "total_questions": 10,
+    "difficulty": "基础入门",
+    "core_examination_points": "数字、日期、地点、专有名词拼写、固定短语、同义替换",
+    "word_limit": "NO MORE THAN THREE WORDS AND/OR A NUMBER"
+  },
+  "full_listening_text_with_translation": [
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "Cambridge IELTS 4 by University of Cambridge ESOL Examinations.",
+      "translation": "剑桥雅思4，由剑桥大学ESOL考试委员会出品。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "Published by Cambridge University Press.",
+      "translation": "剑桥大学出版社出版。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "This recording is copyright. CD one. Test one.",
+      "translation": "本录音受版权保护。光盘一，测试一。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "You'll hear a number of different recordings, and you'll have to answer questions on what you hear. There will be time for you to read the instructions and questions, and you will have a chance to check your work.",
+      "translation": "你将听到多段不同的录音，并需要根据所听内容回答问题。你会有时间阅读题目要求和问题，也会有时间检查答案。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "All the recordings will be played once only. The test is in four sections. At the end of the test, you'll be given 10 minutes to transfer your answers to an answer sheet.",
+      "translation": "所有录音仅播放一遍。考试分为四个部分。考试结束后，你将有10分钟时间将答案誊写到答题卡上。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "Now turn to section one. Section one. You'll hear a young student asking the social organizer of his school for information about organized trips.",
+      "translation": "现在翻到第一部分。第一部分，你将听到一名年轻学生向学校的社交组织者咨询学校组织的旅行相关信息。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "First, you have some time to look at questions 1 to 4. You'll see that there is an example which has been done for you. On this occasion only, the conversation relating to this will be played first.",
+      "translation": "首先，你有一些时间看第1到第4题。你会看到已经给出了一个例题。仅此一次，与例题相关的对话将先播放。"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "Good morning.",
+      "translation": "早上好。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "Good morning. How can I help you?",
+      "translation": "早上好。我能为您做什么？"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "I understand that the school organizes trips to different...",
+      "translation": "我了解到学校会组织去不同地方的旅行……"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "Yes, we run 5 every month. 3 during weekends, and 2 Wednesday afternoon trips.",
+      "translation": "是的，我们每月组织5次旅行。3次在周末，2次在周三下午。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "There are five trips every month, so 5 has been written in the notes.",
+      "translation": "每月有5次旅行，所以笔记里已经写上了5。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "Now we shall begin. You should answer the questions as you listen, because you will not hear the recording a second time. Listen carefully, and answer questions 1 to 4.",
+      "translation": "现在我们开始。你需要边听边答题，因为录音不会播放第二遍。请仔细听，回答第1到第4题。"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "Good morning.",
+      "translation": "早上好。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "Good morning. How can I help you?",
+      "translation": "早上好。我能为您做什么？"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "I understand that the school organizes trips to different...",
+      "translation": "我了解到学校会组织去不同地方的旅行……"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "Yes, we run 5 every month. 3 during weekends, and 2 Wednesday afternoon trips.",
+      "translation": "是的，我们每月组织5次旅行。3次在周末，2次在周三下午。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "What sort of places?",
+      "translation": "都是些什么地方？"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "Well, obviously it varies, but always places of historical interest. And also which offer a variety of shopping, because our students always ask about that.",
+      "translation": "嗯，当然每次都不一样，但都是历史名胜。而且也会去有各种购物场所的地方，因为我们的学生总是问这个。"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "And then we go for ones where we know there are guided tours, because this gives a good focus for the visit.",
+      "translation": "另外我们会选有导游讲解的地方，因为这样能让旅行有个明确的重点。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "Do travel far?",
+      "translation": "会去很远的地方吗？"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "Well, we're lucky here obviously, because we're able to say that all our visits are less than 3 hours drive.",
+      "translation": "嗯，我们这里很幸运，因为我们所有的行程车程都不超过3小时。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "How much do they cost?",
+      "translation": "费用是多少？"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "Oh, again it varies. Between 5 and 15 pounds ahead, depending on distance. Uh huh. Oh, and we do offer to arrange special trips if you know, there are more than 12 people.",
+      "translation": "哦，这个也不一定。每人5到15英镑不等，取决于距离。嗯，对了，如果人数超过12人，我们可以安排特别旅行。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "Oh, right. I'll keep that in mind. And what are the times normally?",
+      "translation": "哦，好的。我会记住的。那通常的时间安排是怎样的？"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "We try to keep it pretty fixed so that students get to know the pattern. We leave at 8:30 a.m. and return at 6 p.m. We figure it's best to keep the day fairly short.",
+      "translation": "我们尽量保持固定时间，这样学生能熟悉规律。我们早上8:30出发，下午6点返回。我们觉得最好把一天的行程安排得短一些。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "Oh, yes. And how do we reserve a place?",
+      "translation": "哦，好的。那我们怎么预订名额呢？"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "You sign your name on the noticeboard. Do you know where it is?",
+      "translation": "你在布告栏上签上你的名字就行。你知道布告栏在哪里吗？"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "I saw it this morning.",
+      "translation": "我今天早上看到了。"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "And we do ask that you sign up three days in advance. So we know we've got enough people interested to run it, and we can cancel if necessary, with full refund of course.",
+      "translation": "我们要求你提前三天报名。这样我们就能知道是否有足够的人参加，必要时我们可以取消行程，当然会全额退款。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "That's fine, thanks.",
+      "translation": "好的，谢谢。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "Before you hear the rest of the conversation, you have some time to look at questions 5 to 10. Now listen and answer questions 5 to 10.",
+      "translation": "在听剩下的对话之前，你有一些时间看第5到第10题。现在听录音，回答第5到第10题。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "And what visits are planned for this term?",
+      "translation": "这学期有哪些计划好的旅行？"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "Right, well, I'm afraid the schedule hasn't been printed out yet. But we have confirmed the dates and planned the optional extra visits. Which you can also book in advance if you want to.",
+      "translation": "嗯，恐怕行程表还没打印出来。但我们已经确定了日期，也计划好了可选的额外参观项目。如果你想的话，也可以提前预订。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "Oh, that's all right. And if you can just give some idea of the weekend ones so I can you know work out when to see friends et cetera.",
+      "translation": "哦，没关系。如果你能告诉我周末的行程，这样我就能安排什么时候见朋友之类的事情了。"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "Oh sure. Well, the first one is Saint Ives, that's on the 13th of February, and we'll have only 16 places available, cause we're going by minibus. And that's a day in town with the optional extra of visiting the Hepworth Museum.",
+      "translation": "当然可以。第一个是圣艾夫斯，在2月13日，只有16个名额，因为我们坐小巴去。这是一天的城镇游，可选额外参观赫普沃斯博物馆。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "Alright, yeah, that sounds good.",
+      "translation": "好的，听起来不错。"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "Then there's a London trip on the 16th of February. And we'll be taking a medium sized coach, so there'll be 45 places on that. And let's see, the optional extra is the Tower of London.",
+      "translation": "然后是2月16日的伦敦之行。我们会坐中型大巴，所以有45个名额。嗯，可选的额外项目是伦敦塔。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "Oh, I've already been there.",
+      "translation": "哦，我已经去过那里了。"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "After that, there's Bristol on the 3rd of March.",
+      "translation": "之后是3月3日的布里斯托尔之行。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "Where?",
+      "translation": "哪里？"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "Bristol, B-R-I-S-T-O-L. OK. That's in a different minibus with 18 places available. Oh, and the optional extra is a visit to the S.S. Great Britain.",
+      "translation": "布里斯托尔，B-R-I-S-T-O-L。好的。这次坐另一辆小巴，有18个名额。哦，可选的额外项目是参观大不列颠号蒸汽船。"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "OK, we're going to Salisbury on the 18th of March. And that's always a popular one because the optional extra is Stonehenge. So, we're taking the large coach with 50 seats.",
+      "translation": "好的，3月18日我们去索尔兹伯里。这个一直很受欢迎，因为可选的额外项目是巨石阵。所以我们会坐有50个座位的大型大巴。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "Oh good.",
+      "translation": "哦，太好了。"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "And then the last one is to Bath on the 23rd of March.",
+      "translation": "然后最后一个是3月23日的巴斯之行。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "Oh yes, is Bath the Roman city?",
+      "translation": "哦，对了，巴斯是那个罗马城市吗？"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "Yes, that's right. And that's in the 16 seater minibus.",
+      "translation": "是的，没错。这次坐16座的小巴。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "And where's the optional visit?",
+      "translation": "那可选的参观项目是什么？"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "It's to the American Museum, well worth a visit.",
+      "translation": "是美国博物馆，非常值得一去。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "OK, well that's great. Thanks all that.",
+      "translation": "好的，太棒了。谢谢你告诉我这些。"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "My pleasure. Oh, by the way, if you want more information about any of the trips, have a look in the student newspaper. OK? Or have a word with my assistant. Her name is Jane Yentob. That's Y-E-N-T-O-B.",
+      "translation": "不客气。哦，对了，如果你想了解任何旅行的更多信息，可以看看学生报。好吗？或者跟我的助理谈谈。她叫简·延托布，Y-E-N-T-O-B。"
+    },
+    {
+      "speaker": "学生(Student)",
+      "original": "All right, I've got that. Thank you very much for all your help.",
+      "translation": "好的，我记下了。非常感谢你的帮助。"
+    },
+    {
+      "speaker": "组织者(Organizer)",
+      "original": "You're very welcome. I hope you enjoy the trips.",
+      "translation": "不客气。希望你旅行愉快。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "That is the end of section one. You now have half a minute to check your answers. Now turn to section two.",
+      "translation": "第一部分结束。你现在有半分钟时间检查答案。现在翻到第二部分。"
+    }
+  ],
+  "official_exam_questions": [
+    {
+      "id": 1,
+      "question_text": "Places visited: places of ______________ and also shopping"
+    },
+    {
+      "id": 2,
+      "question_text": "Places have ______________ (good focus for visit)"
+    },
+    {
+      "id": 3,
+      "question_text": "Maximum drive time: ______________"
+    },
+    {
+      "id": 4,
+      "question_text": "To reserve a place: sign name on the ______________"
+    },
+    {
+      "id": 5,
+      "question_text": "Destination: St Ives | Date: ______________"
+    },
+    {
+      "id": 6,
+      "question_text": "Destination: London | Optional extra: ______________"
+    },
+    {
+      "id": 7,
+      "question_text": "Destination: ______________ | Date: 3rd March"
+    },
+    {
+      "id": 8,
+      "question_text": "Destination: Bath | Optional extra: ______________"
+    },
+    {
+      "id": 9,
+      "question_text": "For further information: read the ______________"
+    },
+    {
+      "id": 10,
+      "question_text": "Assistant's name: Jane ______________"
+    }
+  ],
+  "answers_and_detailed_analysis": [
+    {
+      "id": 1,
+      "standard_answer": "historical interest",
+      "original_location": "always places of historical interest",
+      "analysis": "考察固定短语\"places of historical interest\"（历史名胜），这是雅思听力中描述旅游景点的高频表达",
+      "common_mistakes": "误写为history interest（词性错误）、historical interests（interest此处为不可数名词）"
+    },
+    {
+      "id": 2,
+      "standard_answer": "guided tours",
+      "original_location": "we go for ones where we know there are guided tours",
+      "analysis": "考察固定短语\"guided tours\"（有导游的游览），注意复数形式",
+      "common_mistakes": "漏写s写成guided tour、误写为guide tours"
+    },
+    {
+      "id": 3,
+      "standard_answer": "3 hours",
+      "original_location": "all our visits are less than 3 hours drive",
+      "analysis": "考察数字+单位的基础考点，注意单位hours必须用复数",
+      "common_mistakes": "误写为3 hour、写成30 hours（听混13/30）"
+    },
+    {
+      "id": 4,
+      "standard_answer": "noticeboard",
+      "original_location": "You sign your name on the noticeboard",
+      "analysis": "考察名词拼写，noticeboard是合成词，正确写法是连写无空格",
+      "common_mistakes": "写成notice board（分开写）、拼错为noticboard"
+    },
+    {
+      "id": 5,
+      "standard_answer": "13th February",
+      "original_location": "the first one is Saint Ives, that's on the 13th of February",
+      "analysis": "考察日期写法，序数词后缀th不能省略，月份首字母必须大写",
+      "common_mistakes": "写成13 February（漏写th）、写成February 13th（英式英语优先写日再写月）"
+    },
+    {
+      "id": 6,
+      "standard_answer": "Tower of London",
+      "original_location": "the optional extra is the Tower of London",
+      "analysis": "考察专有名词拼写，所有实词首字母必须大写，定冠词the可省略（雅思考试不扣分）",
+      "common_mistakes": "首字母未大写、写成London Tower"
+    },
+    {
+      "id": 7,
+      "standard_answer": "Bristol",
+      "original_location": "After that, there's Bristol on the 3rd of March. Bristol, B-R-I-S-T-O-L.",
+      "analysis": "考察地名拼写，听到字母拼读时必须逐字母记录，首字母大写",
+      "common_mistakes": "拼错为Bristal、Bristole"
+    },
+    {
+      "id": 8,
+      "standard_answer": "American Museum",
+      "original_location": "It's to the American Museum, well worth a visit",
+      "analysis": "考察专有名词拼写，两个单词首字母都要大写",
+      "common_mistakes": "写成America Museum、首字母未大写"
+    },
+    {
+      "id": 9,
+      "standard_answer": "student newspaper",
+      "original_location": "have a look in the student newspaper",
+      "analysis": "考察固定短语，两个单词分开写，注意student用单数形式作定语",
+      "common_mistakes": "写成students newspaper、student's newspaper"
+    },
+    {
+      "id": 10,
+      "standard_answer": "Yentob",
+      "original_location": "Her name is Jane Yentob. That's Y-E-N-T-O-B.",
+      "analysis": "考察人名拼写，听到字母拼读时必须逐字母记录，首字母大写",
+      "common_mistakes": "拼错为Yentob的任何变体（如Yentob、Yentab等）"
+    }
+  ],
+  "core_listening_tips": [
+    "数字考点：注意区分13/30、16/60等易混数字，日期必须写序数词后缀（th/rd/st）",
+    "专有名词：听到字母拼读时逐字母记录，所有专有名词首字母必须大写",
+    "同义替换：原文\"reserve a place\"对应题目\"book\"，\"sign up\"对应\"register\"",
+    "干扰排除：听到多个地点/日期时，按顺序记录，不要混淆前后答案",
+    "拼写检查：最后10分钟誊写答案时，重点检查名词单复数、合成词写法和大小写"
+  ]
+}

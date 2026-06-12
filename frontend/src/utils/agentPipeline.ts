@@ -169,10 +169,7 @@ export const runAgentPipeline = async ({
           const generatedText = await generateAiText(prompt.userPrompt, {
             task: 'resource-pack',
             systemPrompt: prompt.systemPrompt,
-            responseFormat: 'json',
-            maxTokens: 2000,
-            temperature: 0.3,
-            timeoutMs: 45000
+            responseFormat: 'json'
           });
 
           const parsed = parseAiJson<ResourcePackAiResult>(generatedText);
@@ -204,14 +201,43 @@ export const runAgentPipeline = async ({
     }
 
     if (stage.id === 'reviewer') {
+      callbacks?.onStageStart?.('safety');
+      callbacks?.onStageProgress?.(
+        'reviewer',
+        language === 'zh' ? '批改智能体正在分析做题记录…' : 'Reviewer agent is analyzing practice records…'
+      );
+      callbacks?.onStageProgress?.(
+        'safety',
+        language === 'zh' ? '安全智能体正在审核内容…' : 'Safety agent is reviewing generated content…'
+      );
+
+      const localReview = defaultSafetyReview(language);
+      const safetyPrompt = buildSafetyReviewPrompt({
+        modeId: mode,
+        modeName: track.name,
+        resourcePack: { resources, coachSummary },
+        language
+      });
+
+      const [adjustment, safetyOutcome] = await Promise.all([
+        practiceRecords.length > 0
+          ? adjustProfileWithPractice(workingProfile, practiceRecords, { useAi: hasToken })
+          : Promise.resolve({ profile: workingProfile, generatedBy: 'local' as const }),
+        hasToken
+          ? generateAiText(safetyPrompt.userPrompt, {
+              task: 'safety-review',
+              systemPrompt: safetyPrompt.systemPrompt,
+              responseFormat: 'json'
+            })
+              .then(text => normalizeSafetyReview(parseAiJson(text), localReview))
+              .catch(error => {
+                console.warn('Safety review AI fallback:', error);
+                return localReview;
+              })
+          : Promise.resolve(localReview)
+      ]);
+
       if (practiceRecords.length > 0) {
-        callbacks?.onStageProgress?.(
-          stage.id,
-          language === 'zh' ? '批改智能体正在分析做题记录…' : 'Reviewer agent is analyzing practice records…'
-        );
-        const adjustment = await adjustProfileWithPractice(workingProfile, practiceRecords, {
-          useAi: hasToken
-        });
         workingProfile = adjustment.profile;
         stageNotes[stage.id] =
           language === 'zh'
@@ -222,47 +248,16 @@ export const runAgentPipeline = async ({
         stageNotes[stage.id] = buildLocalStageNote(stage.id, workingProfile, mode);
       }
       callbacks?.onStageComplete?.(stage.id, stageNotes[stage.id]);
+
+      safetyReview = safetyOutcome;
+      stageNotes.safety = safetyReview.sanitizedNote;
+      if (hasToken && generatedBy === 'local') generatedBy = 'mixed';
+      callbacks?.onStageComplete?.('safety', stageNotes.safety);
+      continue;
     }
 
     if (stage.id === 'safety') {
-      const localReview = defaultSafetyReview(language);
-      safetyReview = localReview;
-      stageNotes[stage.id] = localReview.sanitizedNote;
-      callbacks?.onStageProgress?.(
-        stage.id,
-        language === 'zh' ? '安全智能体正在审核内容…' : 'Safety agent is reviewing generated content…'
-      );
-
-      if (hasToken) {
-        try {
-          const prompt = buildSafetyReviewPrompt({
-            modeId: mode,
-            modeName: track.name,
-            resourcePack: { resources, coachSummary },
-            language
-          });
-
-          const generatedText = await generateAiText(prompt.userPrompt, {
-            task: 'safety-review',
-            systemPrompt: prompt.systemPrompt,
-            responseFormat: 'json',
-            maxTokens: 600,
-            temperature: 0.1,
-            timeoutMs: 20000
-          });
-
-          safetyReview = normalizeSafetyReview(parseAiJson(generatedText), localReview);
-          stageNotes[stage.id] = safetyReview.sanitizedNote;
-          if (generatedBy === 'local') generatedBy = 'mixed';
-        } catch (error) {
-          console.warn('Safety review AI fallback:', error);
-          stageNotes[stage.id] =
-            language === 'zh'
-              ? '安全审核调用失败，已使用本地规则校验。'
-              : 'Safety review failed; local rule-based check was applied.';
-        }
-      }
-      callbacks?.onStageComplete?.(stage.id, stageNotes[stage.id]);
+      continue;
     }
   }
 

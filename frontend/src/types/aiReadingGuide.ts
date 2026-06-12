@@ -71,3 +71,38 @@ export interface AiReadingGuideScore {
   total: number;
   results: Record<string, AiReadingGuideQuestionResult>;
 }
+
+export interface ReadingPassageKnowledgeEntry {
+  passageNumber: number;
+  title: string;
+  paragraphMap: Array<{
+    label: string;
+    summary: string;
+    keywords: string[];
+  }>;
+  questionTypeTips: Record<string, string>;
+  locatorIndex: Array<{
+    questionNumbers: number[];
+    anchorPhrases: string[];
+    logic: string;
+  }>;
+  commonTraps: string[];
+}
+
+export interface ReadingPassageKnowledgeFile {
+  source: string;
+  test: number;
+  passages: ReadingPassageKnowledgeEntry[];
+}
+
+export interface ReadingQuestionExplanation {
+  passageNumber: number;
+  questionType: string;
+  correctAnswer: string;
+  evidenceQuote: string;
+  explanation: string;
+  locatorKeywords: string[];
+  strategy: string;
+}
+
+export type ReadingQuestionExplanationBank = Record<string, ReadingQuestionExplanation>;

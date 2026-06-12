@@ -53,7 +53,7 @@ export default function Home() {
   const blueprint = trackBlueprints[selectedMode];
 
   return (
-    <main className="min-h-screen bg-[#f8fafc] text-slate-900">
+    <main className="app-page min-h-screen text-slate-900">
       <div className="mx-auto max-w-7xl px-6 py-6 lg:px-8">
         <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
@@ -117,7 +117,7 @@ export default function Home() {
 
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {heroFacts.map(stat => (
-                  <div key={stat.label} className="rounded-lg border border-slate-200 bg-white p-4">
+                  <div key={stat.label} className="surface-card p-4">
                     <p className="text-[11px] uppercase tracking-normal text-slate-500">{stat.label}</p>
                     <p className="mt-3 text-3xl font-semibold text-slate-950">{stat.value}</p>
                   </div>
@@ -125,13 +125,13 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-white p-5">
+            <div className="surface-card p-5">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-[11px] uppercase tracking-normal text-slate-500">Live preview</p>
                   <h2 className="mt-2 text-2xl font-semibold text-slate-950">{blueprint.headline}</h2>
                 </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold uppercase tracking-normal text-slate-600">
+                <div className="surface-muted px-3 py-2 text-xs font-semibold uppercase tracking-normal text-slate-600">
                   {activeTrack.chip}
                 </div>
               </div>
@@ -147,7 +147,7 @@ export default function Home() {
                   {agentStages.slice(0, 4).map((agent, index) => (
                     <div
                       key={agent.id}
-                      className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3"
+                      className="flex items-start gap-3 surface-muted px-4 py-3"
                     >
                       <div className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-lg bg-white text-sm font-semibold text-slate-700">
                         {index + 1}
@@ -161,13 +161,13 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="mt-6 surface-muted p-4">
                 <p className="text-[11px] uppercase tracking-normal text-slate-500">{blueprint.previewTitle}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {blueprint.previewBullets.map(item => (
                     <div
                       key={item}
-                      className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                      className="flex items-center gap-2 surface-card px-3 py-2 text-sm text-slate-700"
                     >
                       <ShieldCheck className="h-4 w-4 text-emerald-600" />
                       <span>{item}</span>
@@ -248,18 +248,18 @@ export default function Home() {
         <section className="py-12">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {agentStages.map((agent, index) => (
-              <div key={agent.id} className="rounded-lg border border-slate-200 bg-white p-5">
+              <div key={agent.id} className="surface-card p-5">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-[11px] uppercase tracking-normal text-slate-500">Agent {index + 1}</p>
                     <h3 className="mt-2 text-xl font-semibold text-slate-950">{agent.title}</h3>
                   </div>
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold uppercase tracking-normal text-slate-600">
+                  <div className="surface-muted px-3 py-1 text-xs font-semibold uppercase tracking-normal text-slate-600">
                     {agent.role}
                   </div>
                 </div>
                 <p className="mt-4 text-sm leading-7 text-slate-600">{agent.description}</p>
-                <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="mt-4 surface-muted p-3">
                   <p className="text-[11px] uppercase tracking-normal text-slate-500">Output</p>
                   <p className="mt-2 text-sm leading-7 text-slate-700">{agent.output}</p>
                 </div>
@@ -269,7 +269,7 @@ export default function Home() {
         </section>
 
         <section className="pb-16">
-          <div className="rounded-lg border border-slate-200 bg-white p-6">
+          <div className="surface-card p-6">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 <p className="text-[11px] uppercase tracking-normal text-slate-500">Generated resources</p>
@@ -284,7 +284,7 @@ export default function Home() {
               {visibleResourceTypes.map(resource => (
                 <div
                   key={resource.id}
-                  className="rounded-lg border border-slate-200 bg-slate-50 p-5 transition hover:border-slate-300 hover:bg-white"
+                  className="surface-muted p-5 transition hover:border-slate-300 hover:bg-white"
                 >
                   <div className="flex items-center justify-between">
                     <div>
@@ -306,7 +306,7 @@ export default function Home() {
                 Enter the studio
                 <Headphones className="h-4 w-4" />
               </Link>
-              <span className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+              <span className="inline-flex items-center gap-2 surface-muted px-4 py-3 text-sm text-slate-600">
                 <Sparkles className="h-4 w-4 text-emerald-600" />
                 Profile updates ripple through the full resource pipeline.
               </span>

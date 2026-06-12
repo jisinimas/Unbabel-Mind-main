@@ -442,10 +442,7 @@ export default function ProfilePage() {
       const generatedText = await generateAiText(prompt.userPrompt, {
         task: 'conversational-profile',
         systemPrompt: prompt.systemPrompt,
-        responseFormat: 'json',
-        maxTokens: 800,
-        temperature: 0.2,
-        timeoutMs: 25000
+        responseFormat: 'json'
       });
 
       const nextProfile = normalizeLearningProfileFromAi(
@@ -525,10 +522,7 @@ export default function ProfilePage() {
         const generatedText = await generateAiText(studyPathPrompt.userPrompt, {
           task: 'study-path-planning',
           responseFormat: 'text',
-          systemPrompt: studyPathPrompt.systemPrompt,
-          maxTokens: 1200,
-          temperature: 0.3,
-          timeoutMs: 35000
+          systemPrompt: studyPathPrompt.systemPrompt
         });
 
         if (generatedText.trim()) {
@@ -594,7 +588,7 @@ export default function ProfilePage() {
   }));
 
   return (
-    <main className="min-h-screen bg-[#f8fafc] text-slate-900">
+    <main className="app-page min-h-screen text-slate-900">
       <div className="mx-auto max-w-6xl px-6 py-6 lg:px-8">
         <header className="border-b border-slate-200 pb-5">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
@@ -605,7 +599,7 @@ export default function ProfilePage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+              <div className="flex items-center gap-3 surface-muted px-4 py-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-950 text-white">
                   <UserCircle2 className="h-5 w-5" />
                 </div>
@@ -640,7 +634,7 @@ export default function ProfilePage() {
             />
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-6">
+          <div className="surface-card p-6">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] uppercase tracking-normal text-slate-500">{copy.profileSummary}</p>
@@ -669,15 +663,15 @@ export default function ProfilePage() {
             </div>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="surface-muted p-4">
                 <p className="text-[11px] uppercase tracking-normal text-slate-500">{copy.target}</p>
                 <p className="mt-2 text-lg font-semibold text-slate-950">{profile.targetScore}</p>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="surface-muted p-4">
                 <p className="text-[11px] uppercase tracking-normal text-slate-500">{copy.pace}</p>
                 <p className="mt-2 text-lg font-semibold text-slate-950">{profile.studyPace}</p>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="surface-muted p-4">
                 <p className="text-[11px] uppercase tracking-normal text-slate-500">{copy.updated}</p>
                 <p className="mt-2 text-lg font-semibold text-slate-950">
                   {profile.lastUpdated ? new Date(profile.lastUpdated).toLocaleDateString(language === 'zh' ? 'zh-CN' : 'en-US') : copy.now}
@@ -685,11 +679,11 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <div className="mt-5 surface-muted p-4">
               <p className="text-xs uppercase tracking-normal text-slate-500">{copy.sectionTargets}</p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {currentTargetConfig.sections.map(section => (
-                  <div key={section.id} className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+                  <div key={section.id} className="flex items-center justify-between surface-card px-3 py-2 text-sm">
                     <span className="text-slate-600">{section.label}</span>
                     <span className="font-semibold text-slate-950">{currentTargetSettings.sectionScores[section.id]}</span>
                   </div>
@@ -697,7 +691,7 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <div className="mt-5 surface-muted p-4">
               <p className="text-xs uppercase tracking-normal text-slate-500">{copy.strengths}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {profile.strengths.map(item => (
@@ -708,7 +702,7 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <div className="mt-4 surface-muted p-4">
               <p className="text-xs uppercase tracking-normal text-slate-500">{copy.weaknesses}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {profile.weaknesses.map(item => (
@@ -719,14 +713,14 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <div className="mt-4 surface-muted p-4">
               <p className="text-xs uppercase tracking-normal text-slate-500">{copy.behaviorSignals}</p>
               <p className="mt-3 text-sm leading-7 text-slate-700">{profileBehaviorSummary}</p>
             </div>
           </div>
         </section>
 
-        <section className="mt-5 rounded-lg border border-slate-200 bg-white p-6">
+        <section className="mt-5 surface-card p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <p className="text-[11px] uppercase tracking-normal text-slate-500">{copy.planningEyebrow}</p>
@@ -737,23 +731,23 @@ export default function ProfilePage() {
           </div>
 
           <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
-            <label className="block rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <label className="block surface-muted p-4">
               <span className="text-xs uppercase tracking-normal text-slate-500">{copy.examDate}</span>
               <input
                 type="date"
                 min={getTodayDateValue()}
                 value={examDate}
                 onChange={event => handleExamDateChange(event.target.value)}
-                className="mt-3 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-emerald-300"
+                className="mt-3 w-full surface-card px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-emerald-300"
               />
             </label>
 
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <div className="surface-muted p-4">
               <p className="text-xs uppercase tracking-normal text-slate-500">{copy.recentPractice}</p>
               <p className="mt-3 text-lg font-semibold text-slate-950">{copy.recordsCount(recentPracticeRecords.length)}</p>
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <div className="surface-muted p-4">
               <p className="text-xs uppercase tracking-normal text-slate-500">{copy.planMode}</p>
               <p className="mt-3 text-lg font-semibold text-slate-950">
                 {typeof daysUntilExam === 'number' && daysUntilExam >= 0
@@ -797,20 +791,20 @@ export default function ProfilePage() {
           {activeStudyPlan && (
             <div className="mt-5 space-y-4">
               <div className="grid gap-3 md:grid-cols-3">
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <div className="surface-muted p-4">
                   <p className="text-xs uppercase tracking-normal text-slate-500">{copy.planMode}</p>
                   <p className="mt-2 text-sm font-semibold text-slate-950">
                     {getPlanningModeLabel(activeStudyPlan.mode, copy)}
                   </p>
                 </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <div className="surface-muted p-4">
                   <p className="text-xs uppercase tracking-normal text-slate-500">{copy.examDate}</p>
                   <p className="mt-2 text-sm font-semibold text-slate-950">
                     {activeStudyPlan.examDate} ·{' '}
                     {language === 'zh' ? `${activeStudyPlan.daysUntilExam} 天` : `${activeStudyPlan.daysUntilExam}d`}
                   </p>
                 </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <div className="surface-muted p-4">
                   <p className="text-xs uppercase tracking-normal text-slate-500">{copy.adjustedBy}</p>
                   <p className="mt-2 text-sm font-semibold text-slate-950">
                     {activeStudyPlan.generatedBy === 'ai' ? copy.aiGenerated : copy.localGenerated}
@@ -819,7 +813,7 @@ export default function ProfilePage() {
               </div>
 
               <div className="grid gap-4 lg:grid-cols-2">
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <div className="surface-muted p-4">
                   <p className="text-xs uppercase tracking-normal text-slate-500">{copy.adjustmentReason}</p>
                   <ul className="mt-3 space-y-2 text-sm leading-7 text-slate-700">
                     {activeStudyPlan.adjustmentReason.map((item, index) => (
@@ -828,11 +822,11 @@ export default function ProfilePage() {
                   </ul>
                 </div>
 
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <div className="surface-muted p-4">
                   <p className="text-xs uppercase tracking-normal text-slate-500">{copy.weakPriorities}</p>
                   <div className="mt-3 space-y-2">
                     {activeStudyPlan.weakPriorities.map(item => (
-                      <div key={`${item.dimension}-${item.priority}`} className="rounded-lg border border-slate-200 bg-white p-3">
+                      <div key={`${item.dimension}-${item.priority}`} className="surface-card p-3">
                         <div className="flex items-center justify-between gap-3">
                           <p className="text-sm font-semibold text-slate-950">{item.dimension}</p>
                           <span className="rounded-full border border-emerald-200 px-2 py-0.5 text-[11px] uppercase tracking-normal text-emerald-700">
@@ -862,11 +856,11 @@ export default function ProfilePage() {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <div className="surface-muted p-4">
                   <p className="text-xs uppercase tracking-normal text-slate-500">{copy.studyPlan}</p>
                   <div className="mt-3 grid gap-3 lg:grid-cols-2">
                     {activeStudyPlan.studyPlan.map(phase => (
-                      <article key={`${phase.phase}-${phase.dateRange}`} className="rounded-lg border border-slate-200 bg-white p-4">
+                      <article key={`${phase.phase}-${phase.dateRange}`} className="surface-card p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="font-semibold text-slate-950">{phase.phase}</p>
                           <span className="rounded-full border border-slate-200 px-2 py-0.5 text-[11px] text-slate-500">
@@ -902,7 +896,7 @@ export default function ProfilePage() {
                 </div>
               )}
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="surface-muted p-4">
                 <p className="text-xs uppercase tracking-normal text-slate-500">{copy.riskNotes}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {activeStudyPlan.riskNotes.map(item => (
@@ -916,7 +910,7 @@ export default function ProfilePage() {
           )}
         </section>
 
-        <section className="mt-5 rounded-lg border border-slate-200 bg-white p-6">
+        <section className="mt-5 surface-card p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <p className="text-[11px] uppercase tracking-normal text-emerald-700">{copy.conversationalEyebrow}</p>
@@ -943,7 +937,7 @@ export default function ProfilePage() {
             onChange={event => setNaturalLanguageInput(event.target.value)}
             placeholder={copy.conversationalPlaceholder}
             rows={4}
-            className="mt-5 w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-800 outline-none focus:border-emerald-300"
+            className="mt-5 w-full surface-muted px-4 py-3 text-sm leading-7 text-slate-800 outline-none focus:border-emerald-300"
           />
 
           {profileGenerateMessage && (
@@ -953,7 +947,7 @@ export default function ProfilePage() {
           )}
         </section>
 
-        <section className="mt-5 rounded-lg border border-slate-200 bg-white p-6">
+        <section className="mt-5 surface-card p-6">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-[11px] uppercase tracking-normal text-slate-500">{copy.dimensions}</p>
@@ -964,7 +958,7 @@ export default function ProfilePage() {
 
           <div className="mt-5 grid gap-5 lg:grid-cols-2">
             {dimensionList.map(item => (
-              <div key={item.key} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div key={item.key} className="surface-muted p-4">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="font-semibold text-slate-950">{item.label}</p>
@@ -984,17 +978,17 @@ export default function ProfilePage() {
             ))}
           </div>
 
-          <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <div className="mt-5 surface-muted p-4">
             <p className="text-xs uppercase tracking-normal text-slate-500">{copy.profileNote}</p>
             <p className="mt-3 text-sm leading-7 text-slate-700">{profile.note}</p>
           </div>
         </section>
 
         <section className="mt-5 grid gap-5 lg:grid-cols-2">
-          <div className="rounded-lg border border-slate-200 bg-white p-6">
+          <div className="surface-card p-6">
             <p className="text-[11px] uppercase tracking-normal text-slate-500">{copy.account}</p>
             <div className="mt-4 space-y-4">
-              <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-center justify-between gap-4 surface-muted p-4">
                 <div>
                   <p className="text-sm text-slate-500">{copy.name}</p>
                   <p className="mt-1 font-semibold text-slate-950">
@@ -1003,22 +997,22 @@ export default function ProfilePage() {
                 </div>
                 <UserCircle2 className="h-5 w-5 text-slate-500" />
               </div>
-              <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-center justify-between gap-4 surface-muted p-4">
                 <div>
                   <p className="text-sm text-slate-500">{copy.email}</p>
                   <p className="mt-1 font-semibold text-slate-950">{user?.email || copy.notSet}</p>
                 </div>
                 <FileText className="h-5 w-5 text-slate-500" />
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-7 text-slate-600">
+              <div className="surface-muted p-4 text-sm leading-7 text-slate-600">
                 {profileSummary}
               </div>
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-6">
+          <div className="surface-card p-6">
             <p className="text-[11px] uppercase tracking-normal text-slate-500">{copy.aiProviderToken}</p>
-            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <div className="mt-4 surface-muted p-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p className="text-sm text-slate-500">{copy.configuredToken}</p>
@@ -1047,7 +1041,7 @@ export default function ProfilePage() {
                       setTokenError('');
                     }}
                     placeholder={copy.tokenPlaceholder}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none focus:border-emerald-300"
+                    className="w-full surface-card px-4 py-3 text-sm text-slate-700 outline-none focus:border-emerald-300"
                   />
                   {tokenError && <p className="text-sm text-rose-600">{tokenError}</p>}
                   <div className="flex gap-3">

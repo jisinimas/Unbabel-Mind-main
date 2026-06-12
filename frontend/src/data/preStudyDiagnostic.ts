@@ -6,6 +6,7 @@ import type {
   DiagnosticDimension,
   DiagnosticModule,
   DiagnosticQuestion,
+  PostgradEnglishTrack,
   PreStudyDiagnosticResult,
   StoredPreStudyDiagnostic
 } from '@/types/preStudyDiagnostic';
@@ -31,7 +32,57 @@ export const diagnosticModuleLabels: Record<DiagnosticModule, { zh: string; en: 
   quiz: { zh: '模拟题包', en: 'Practice set' }
 };
 
+export const postgradEnglishTrackLabels: Record<PostgradEnglishTrack, { zh: string; en: string; noteZh: string; noteEn: string }> = {
+  english1: {
+    zh: '英语一',
+    en: 'English I',
+    noteZh: '英语一以学硕为主，阅读和翻译难度更高，画像会更重视长难句、精读和论证写作。',
+    noteEn:
+      'English I is mainly for academic master programs and is harder in reading and translation, so the profile emphasizes complex sentences, close reading, and argument writing.'
+  },
+  english2: {
+    zh: '英语二',
+    en: 'English II',
+    noteZh: '英语二以专硕为主，整体难度相对偏低，画像会更重视稳分、应用文写作和基础题型稳定性。',
+    noteEn:
+      'English II is mainly for professional master programs and is relatively less difficult, so the profile emphasizes stable scoring, practical writing, and core question accuracy.'
+  }
+};
+
+const postgradTrackQuestionId = 'postgrad-track';
+
 export const preStudyDiagnosticQuestions: DiagnosticQuestion[] = [
+  {
+    id: postgradTrackQuestionId,
+    dimension: 'strategy',
+    title: '考研方向',
+    titleEn: 'Postgraduate track',
+    prompt: '你准备的是考研英语一还是英语二？',
+    promptEn: 'Which postgraduate English track are you preparing for?',
+    hiddenFor: ['cet4', 'cet6', 'ielts', 'toefl'],
+    options: [
+      {
+        id: 'english1',
+        label: '英语一',
+        labelEn: 'English I',
+        detail: '学硕为主，阅读、翻译和写作要求更高，适合按高难度真题精读推进。',
+        detailEn:
+          'Mainly for academic master programs; harder reading, translation, and writing; best trained with close reading of harder papers.',
+        scores: {},
+        modules: ['reading', 'translation', 'writing', 'quiz']
+      },
+      {
+        id: 'english2',
+        label: '英语二',
+        labelEn: 'English II',
+        detail: '专硕为主，整体难度相对偏低，更适合先稳住基础题型和应用文写作。',
+        detailEn:
+          'Mainly for professional master programs; relatively less difficult; best starts with stable core questions and practical writing.',
+        scores: {},
+        modules: ['reading', 'writing', 'translation', 'quiz']
+      }
+    ]
+  },
   {
     id: 'vocab-foundation',
     dimension: 'vocabulary',
@@ -397,6 +448,13 @@ export const getDiagnosticChoiceSummaries = (
     })
     .filter(item => item.selectedOptions.length > 0);
 
+export const getPostgradEnglishTrackFromChoices = (
+  choices: DiagnosticChoices
+): PostgradEnglishTrack | undefined => {
+  const selected = choices[postgradTrackQuestionId]?.[0];
+  return selected === 'english1' || selected === 'english2' ? selected : undefined;
+};
+
 export const hasCompletedDiagnosticChoices = (mode: ExamModeId, choices: DiagnosticChoices) =>
   getDiagnosticQuestionsForMode(mode).every(question => (choices[question.id] ?? []).length > 0);
 
@@ -498,9 +556,16 @@ export const buildLocalPreStudyDiagnosticResult = ({
 
   const label = (dimension: DiagnosticDimension) => diagnosticDimensionLabels[dimension][language];
   const track = getTrackByMode(mode);
+  const postgradTrack = mode === 'postgrad' ? getPostgradEnglishTrackFromChoices(choices) : undefined;
+  const postgradTrackMeta = postgradTrack ? postgradEnglishTrackLabels[postgradTrack] : null;
+  const postgradTrackLabel =
+    postgradTrackMeta && language === 'zh' ? postgradTrackMeta.zh : postgradTrackMeta?.en;
+  const postgradTrackNote =
+    postgradTrackMeta && language === 'zh' ? postgradTrackMeta.noteZh : postgradTrackMeta?.noteEn;
 
   return {
     examType: mode,
+    ...(postgradTrack ? { postgradTrack } : {}),
     targetScore,
     dimensions,
     strengths: strongItems.map(item =>
@@ -516,13 +581,14 @@ export const buildLocalPreStudyDiagnosticResult = ({
     recommendedModules,
     studyPace:
       language === 'zh'
-        ? `${track.chip} 先用 20-40 分钟小单元完成薄弱项闭环`
-        : `Use 20-40 minute blocks for ${track.name} weak-area cycles`,
+        ? `${postgradTrackLabel ?? track.chip} 先用 20-40 分钟小单元完成薄弱项闭环`
+        : `Use 20-40 minute blocks for ${postgradTrackLabel ?? track.name} weak-area cycles`,
     riskNotes: [
+      ...(postgradTrackNote ? [postgradTrackNote] : []),
       language === 'zh'
         ? '当前为选项摸底结果，需结合后续做题记录微调。'
         : 'This is based on option choices and should be calibrated with practice records.'
-    ],
+    ].slice(0, 3),
     conservative: true,
     generatedBy: 'local',
     updatedAt: new Date().toISOString()
@@ -556,6 +622,10 @@ export const normalizePreStudyDiagnosticResult = (
 
   return {
     examType: mode,
+    postgradTrack:
+      mode === 'postgrad' && (data.postgradTrack === 'english1' || data.postgradTrack === 'english2')
+        ? data.postgradTrack
+        : fallback.postgradTrack,
     targetScore,
     dimensions,
     strengths: limitedStrings(data.strengths, fallback.strengths),
@@ -577,6 +647,7 @@ export const mergeDiagnosticIntoLearningProfile = (
   result: PreStudyDiagnosticResult
 ): LearningProfile => {
   const { dimensions } = result;
+  const postgradTrackMeta = result.postgradTrack ? postgradEnglishTrackLabels[result.postgradTrack] : null;
   const nextDimensions = {
     ...profile.dimensions,
     knowledgeBase: clampScore((dimensions.grammar + dimensions.strategy) / 2),
@@ -595,6 +666,9 @@ export const mergeDiagnosticIntoLearningProfile = (
     strengths: result.strengths,
     weaknesses: result.weaknesses,
     learningPreferences: result.recommendedModules.map(module => diagnosticModuleLabels[module].zh),
+    note: postgradTrackMeta
+      ? `${postgradTrackMeta.zh}方向：${postgradTrackMeta.noteZh}`
+      : profile.note,
     dimensions: nextDimensions,
     lastUpdated: result.updatedAt
   };

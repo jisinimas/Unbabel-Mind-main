@@ -56,6 +56,8 @@ export interface PracticeRecord {
   examType: ExamModeId;
   section: PracticeSection;
   source: string;
+  difficulty?: 'foundation' | 'standard' | 'advanced' | 'mixed';
+  baselineAccuracy?: number;
   totalQuestions: number;
   correctCount: number;
   accuracy: number;

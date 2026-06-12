@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { FastLink } from '@/components/ui/FastLink';
 import { ArrowUpRight, BookOpen, Download, Eye, FileText, Loader2, ShieldCheck, X } from 'lucide-react';
 import {
   getIeltsMiniTextStatus,
@@ -63,7 +64,11 @@ const getCopy = (language: 'zh' | 'en') =>
         textIndex: '文本索引',
         safety: '授权提示',
         safetyNote: '本地导入资料用于学习演示；公开发布或参赛提交前，请补充来源、授权说明，或替换为自建/已授权题库。',
-        emptyText: '暂无可索引文本'
+        emptyText: '暂无可索引文本',
+        readingGuide: '阅读导引练习',
+        listeningPractice: '听力拆解练习',
+        writingPractice: '写作练习',
+        scannedHint: 'PDF 为扫描版；Test 1 阅读已整理为可检索文本，完整练习请进入阅读导引。'
       }
     : {
         eyebrow: 'IELTS Mini bank',
@@ -94,7 +99,12 @@ const getCopy = (language: 'zh' | 'en') =>
         safety: 'License note',
         safetyNote:
           'These locally imported materials are for learning demos. Before public release or competition submission, add source/license notes or replace them with self-built or authorized materials.',
-        emptyText: 'No indexable text'
+        emptyText: 'No indexable text',
+        readingGuide: 'Reading guide practice',
+        listeningPractice: 'Listening breakdown',
+        writingPractice: 'Writing practice',
+        scannedHint:
+          'The PDF is scanned. Test 1 reading has been compiled as searchable text; use the reading guide for full practice.'
       };
 
 export function IeltsMiniResourcePanel({ language }: IeltsMiniResourcePanelProps) {
@@ -282,12 +292,26 @@ export function IeltsMiniResourcePanel({ language }: IeltsMiniResourcePanelProps
                     {copy.previewText}
                   </button>
                 ) : (
-                  <span className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-400">
+                  <FastLink
+                    href="/ielts/reading-guide"
+                    className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-slate-300"
+                  >
+                    <FileText className="h-4 w-4" />
                     {copy.emptyText}
-                  </span>
+                  </FastLink>
                 )}
                 {book.extractedTextChars > 0 && renderDownloadLink(book.textUrl, copy.downloadText)}
+                <FastLink
+                  href={book.id === 'cambridge-5' ? '/ielts/reading-guide' : '/ielts/listening-breakdown'}
+                  className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-100"
+                >
+                  {book.id === 'cambridge-5' ? copy.readingGuide : copy.listeningPractice}
+                  <ArrowUpRight className="h-4 w-4" />
+                </FastLink>
               </div>
+              {book.id === 'cambridge-5' && (
+                <p className="mt-3 text-xs leading-6 text-slate-500">{copy.scannedHint}</p>
+              )}
             </article>
           );
         })}
@@ -338,6 +362,13 @@ export function IeltsMiniResourcePanel({ language }: IeltsMiniResourcePanelProps
                   </button>
                 )}
                 {resource.extractedTextChars > 0 && renderDownloadLink(resource.textUrl, copy.downloadText)}
+                <FastLink
+                  href="/writing/30/1"
+                  className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-100"
+                >
+                  {copy.writingPractice}
+                  <ArrowUpRight className="h-4 w-4" />
+                </FastLink>
               </div>
             </article>
           ))}

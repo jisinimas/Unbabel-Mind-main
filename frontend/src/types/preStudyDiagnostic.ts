@@ -18,6 +18,7 @@ export type DiagnosticModule =
   | 'quiz';
 
 export type DiagnosticChoices = Record<string, string[]>;
+export type PostgradEnglishTrack = 'english1' | 'english2';
 
 export interface DiagnosticOption {
   id: string;
@@ -53,6 +54,7 @@ export interface DiagnosticChoiceSummary {
 
 export interface PreStudyDiagnosticResult {
   examType: ExamModeId;
+  postgradTrack?: PostgradEnglishTrack;
   targetScore: string;
   dimensions: Record<DiagnosticDimension, number>;
   strengths: string[];

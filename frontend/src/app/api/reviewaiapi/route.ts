@@ -18,7 +18,8 @@ const getBackendErrorMessage = async (response: Response) => {
 
 export async function POST(req: NextRequest) {
   try {
-    const { prompt, systemPrompt, task, responseFormat, maxTokens, temperature, timeoutMs } = await req.json();
+    const { prompt, systemPrompt, task, responseFormat, maxTokens, temperature, timeoutMs, outputProfile } =
+      await req.json();
     
     if (!prompt) {
       return NextResponse.json({ error: 'Prompt is required' }, { status: 400 });
@@ -30,14 +31,36 @@ export async function POST(req: NextRequest) {
     }
     
     const backendUrl = getBackendUrl();
-    const response = await fetch(`${backendUrl}/api/reviewaiapi`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': authHeader
-      },
-      body: JSON.stringify({ prompt, systemPrompt, task, responseFormat, maxTokens, temperature, timeoutMs })
-    });
+    const proxyTimeoutMs =
+      typeof timeoutMs === 'number' && Number.isFinite(timeoutMs)
+        ? Math.max(10000, Math.min(timeoutMs + 5000, 90000))
+        : 65000;
+    const controller = new AbortController();
+    const proxyTimeout = setTimeout(() => controller.abort(), proxyTimeoutMs);
+
+    let response: Response;
+    try {
+      response = await fetch(`${backendUrl}/api/reviewaiapi`, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': authHeader
+        },
+        body: JSON.stringify({
+          prompt,
+          systemPrompt,
+          task,
+          responseFormat,
+          maxTokens,
+          temperature,
+          timeoutMs,
+          outputProfile
+        })
+      });
+    } finally {
+      clearTimeout(proxyTimeout);
+    }
     
     if (!response.ok) {
       const errorMessage = await getBackendErrorMessage(response);

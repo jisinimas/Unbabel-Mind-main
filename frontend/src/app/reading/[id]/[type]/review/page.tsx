@@ -8,6 +8,7 @@ import { loadPassage, loadQuestions, loadHighlights, loadExplanations, getResult
 import { useTestPageTitle } from '@/utils/usePageTitle';
 import { generateAiText } from '@/utils/aiClient';
 import { checkTokenAndWarn } from '@/utils/tokenCheck';
+import { buildReviewSuggestionsPrompt } from '@/data/aiPrompts';
 
 interface Question {
   type: string;
@@ -103,22 +104,19 @@ export default function ReviewPage() {
       }
 
       setIsLoading(true);
-      const prompt = `You are an expert IELTS tutor with deep knowledge of reading comprehension strategies and test preparation.
+      const prompt = buildReviewSuggestionsPrompt({
+        examMode: 'IELTS',
+        skill: 'reading',
+        wrongItems: wrongQuestions.map(q => ({
+          number: q.number,
+          type: q.type,
+          userAnswer: q.userAnswer,
+          correctAnswer: q.correctAnswer,
+          briefEvidence: evidence.filter(item => item.number === q.number).map(item => item.text).join('; ')
+        }))
+      });
 
-Background: The user has completed a reading comprehension test and made some mistakes. Your task is to analyze their performance and provide personalized improvement suggestions.
-
-Wrong Questions Analysis:
-${wrongQuestions.map(q => `- Question ${q.number}: ${q.question}
-    Type: ${q.type}
-    User Answer: ${q.userAnswer}
-    Correct Answer: ${q.correctAnswer}
-    Evidence: ${evidence.filter(e => e.number === q.number).map(e => e.text).join('; ')}`).join('\n')}
-
-Please provide 4-6 specific, actionable suggestions to help the user improve their reading comprehension skills based on their mistakes. Focus on the specific question types and skills they struggled with.
-
-Respond with plain text suggestions only, one per line, without any formatting or JSON structure.`;
-
-      callGptApi(prompt)
+      callGptApi(prompt.userPrompt, prompt.systemPrompt)
         .then(response => {
           try {
             const suggestions = response
@@ -152,16 +150,14 @@ Respond with plain text suggestions only, one per line, without any formatting o
     }
   }, [questions, results, evidence]);
 
-  const callGptApi = async (prompt: string): Promise<string> => {
+  const callGptApi = async (prompt: string, systemPrompt?: string): Promise<string> => {
     try {
       const hasToken = await checkTokenAndWarn();
       if (!hasToken) return 'Please configure your OpenAI API token in your profile to use AI features.';
       
       return await generateAiText(prompt, {
         task: 'reading-review',
-        maxTokens: 900,
-        temperature: 0.3,
-        timeoutMs: 30000
+        systemPrompt
       }) || 'No response from AI';
     } catch {
       return 'Error calling English Atlas API.';
@@ -330,8 +326,8 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-black flex justify-center">
-        <div className="text-white text-xl">Loading...</div>
+      <div className="app-page min-h-screen flex justify-center">
+        <div className="text-slate-600 text-sm">Loading...</div>
       </div>
     );
   }
@@ -345,90 +341,80 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
   const stageLabel = readingStages[Number(type)] || 'Review insights';
 
   return (
-    <div className="min-h-screen bg-[#030712] text-white">
-      <div className="relative isolate min-h-screen overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(14,116,144,0.25),_transparent_60%)] opacity-60" />
-        <div
-          className="absolute inset-0 opacity-10"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)",
-            backgroundSize: '120px 120px'
-          }}
-        />
-        <div className="relative z-10 max-w-6xl mx-auto px-4 py-8 space-y-8">
-          <header className="flex flex-col gap-6 rounded-3xl border border-white/10 bg-white/[0.02] p-6 backdrop-blur-xl shadow-[0_30px_80px_rgba(2,6,23,0.45)] md:flex-row md:items-center md:justify-between">
+    <div className="app-page min-h-screen text-slate-900">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:py-8">
+          <header className="flex flex-col gap-6 surface-card p-5 sm:p-6 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-4">
               <button
                 onClick={() => router.push('/dashboard?tab=Reading')}
-                className="rounded-2xl border border-white/15 p-3 text-white/70 hover:text-white hover:border-white/40 transition"
+                className="rounded-2xl interactive border border-slate-200 bg-white p-3 text-slate-600 hover:border-slate-300 hover:text-slate-950 transition"
                 aria-label="Back to dashboard"
               >
                 <Home className="h-5 w-5" />
               </button>
               <div>
-                <p className="text-xs uppercase tracking-[0.5em] text-white/50">Review cockpit</p>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Review cockpit</p>
                 <h1 className="text-2xl font-semibold">Reading Passage {type}</h1>
-                <p className="text-sm text-white/60">{stageLabel}</p>
+                <p className="text-sm text-slate-600">{stageLabel}</p>
               </div>
             </div>
-            <div className="flex gap-4 text-sm text-white/70 flex-wrap">
-              <div className="rounded-2xl border border-white/10 px-4 py-3">
-                <p className="text-xs uppercase tracking-[0.4em] text-white/50">Score</p>
-                <p className="text-3xl font-semibold text-white">{scorePercent}%</p>
+            <div className="flex gap-4 text-sm text-slate-700 flex-wrap">
+              <div className="rounded-2xl surface-muted px-4 py-3">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Score</p>
+                <p className="text-3xl font-semibold text-slate-950">{scorePercent}%</p>
               </div>
-              <div className="rounded-2xl border border-white/10 px-4 py-3">
-                <p className="text-xs uppercase tracking-[0.4em] text-white/50">Correct</p>
-                <p className="text-lg font-semibold text-white">{correctAnswers}/{totalQuestions || '-'}</p>
+              <div className="rounded-2xl surface-muted px-4 py-3">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Correct</p>
+                <p className="text-lg font-semibold text-slate-950">{correctAnswers}/{totalQuestions || '-'}</p>
               </div>
             </div>
           </header>
 
-          <section className="grid gap-4 rounded-[32px] border border-white/10 bg-white/[0.02] p-6 backdrop-blur-xl shadow-[0_25px_80px_rgba(2,6,23,0.45)] md:grid-cols-3">
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+          <section className="grid gap-4 rounded-[32px] surface-card p-6 backdrop-blur-xl ] md:grid-cols-3">
+            <div className="flex items-center gap-3 rounded-2xl surface-panel px-4 py-3">
               <Target className="h-5 w-5 text-emerald-400" />
               <div>
-                <p className="text-[11px] uppercase tracking-[0.4em] text-white/50">Accuracy</p>
-                <p className="text-base font-semibold text-white">{scorePercent >= 70 ? 'Exam ready' : 'Needs polish'}</p>
+                <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">Accuracy</p>
+                <p className="text-base font-semibold text-slate-950">{scorePercent >= 70 ? 'Exam ready' : 'Needs polish'}</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <div className="flex items-center gap-3 rounded-2xl surface-panel px-4 py-3">
               <BookOpen className="h-5 w-5 text-sky-400" />
               <div>
-                <p className="text-[11px] uppercase tracking-[0.4em] text-white/50">Stage</p>
-                <p className="text-base font-semibold text-white">{stageLabel}</p>
+                <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">Stage</p>
+                <p className="text-base font-semibold text-slate-950">{stageLabel}</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <div className="flex items-center gap-3 rounded-2xl surface-panel px-4 py-3">
               <Lightbulb className="h-5 w-5 text-amber-300" />
               <div>
-                <p className="text-[11px] uppercase tracking-[0.4em] text-white/50">Highlights</p>
-                <p className="text-base font-semibold text-white">{highlightCount} saved</p>
+                <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">Highlights</p>
+                <p className="text-base font-semibold text-slate-950">{highlightCount} saved</p>
               </div>
             </div>
           </section>
 
           <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,2fr)_minmax(0,1.2fr)] items-start">
-            <div className="rounded-[28px] border border-white/10 bg-white/[0.03] p-6 backdrop-blur-2xl shadow-[0_25px_60px_rgba(2,6,23,0.45)] h-[80vh] overflow-y-auto">
+            <div className="rounded-[28px] surface-panel p-6 backdrop-blur-2xl shadow-[0_25px_60px_rgba(2,6,23,0.45)] h-[80vh] overflow-y-auto">
               <div className="flex items-center gap-2 mb-4">
                 <Sparkles className="h-5 w-5 text-sky-400" />
-                <h2 className="text-lg font-semibold text-white">English Atlas AI</h2>
+                <h2 className="text-lg font-semibold text-slate-950">English Atlas AI</h2>
               </div>
               {isLoading ? (
-                <div className="flex justify-center h-32 items-center text-white/50 text-sm">Crunching your insights...</div>
+                <div className="flex justify-center h-32 items-center text-slate-500 text-sm">Crunching your insights...</div>
               ) : aiResponse ? (
-                <div className="space-y-4 text-sm text-slate-200 whitespace-pre-wrap">
+                <div className="space-y-4 text-sm text-slate-700 whitespace-pre-wrap">
                   {aiResponse}
                 </div>
               ) : (
-                <div className="text-center text-white/50 text-sm mt-6">Select a question to get instant coaching.</div>
+                <div className="text-center text-slate-500 text-sm mt-6">Select a question to get instant coaching.</div>
               )}
             </div>
-            <div className="rounded-[28px] border border-white/10 bg-white/[0.03] p-6 backdrop-blur-2xl shadow-[0_25px_60px_rgba(2,6,23,0.45)] h-[80vh] overflow-y-auto">
+            <div className="rounded-[28px] surface-panel p-6 backdrop-blur-2xl shadow-[0_25px_60px_rgba(2,6,23,0.45)] h-[80vh] overflow-y-auto">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.4em] text-white/50">Passage</p>
-                  <h2 className="text-2xl font-semibold text-white">{passageTitle}</h2>
+                  <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">Passage</p>
+                  <h2 className="text-2xl font-semibold text-slate-950">{passageTitle}</h2>
                 </div>
               </div>
               <div className="whitespace-pre-wrap text-base leading-relaxed text-slate-200 passage-content" onContextMenu={handleContextMenu}>
@@ -452,7 +438,7 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
               {showContextMenu && (
                 <div
                   ref={contextMenuRef}
-                  className="fixed rounded-2xl border border-white/10 bg-[#0d1524] text-sm text-white/80 shadow-2xl backdrop-blur-xl overflow-hidden z-50"
+                  className="fixed rounded-2xl border border-white/10 bg-white text-sm text-white/80 shadow-2xl backdrop-blur-xl overflow-hidden z-50"
                   style={{ left: contextMenuPosition.x, top: contextMenuPosition.y }}
                 >
                   <button className="w-full px-4 py-2 text-left hover:bg-white/5 transition" onClick={handleHighlight}>
@@ -468,9 +454,9 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
               )}
             </div>
             <div className="space-y-6">
-              <div className="rounded-[28px] border border-white/10 bg-white/[0.03] p-6 backdrop-blur-2xl shadow-[0_25px_60px_rgba(2,6,23,0.45)] h-[80vh] overflow-y-auto">
+              <div className="rounded-[28px] surface-panel p-6 backdrop-blur-2xl shadow-[0_25px_60px_rgba(2,6,23,0.45)] h-[80vh] overflow-y-auto">
                 <h2 className="text-xl font-semibold mb-4 text-white">Your answers</h2>
-                <ol className="space-y-4 text-sm text-slate-200">
+                <ol className="space-y-4 text-sm text-slate-700">
                   {questions.map((q, i) => {
                     if (q.type === 'intro' || q.type === 'subheading') {
                       return <div key={`${q.type}-${i}`} className="text-base font-semibold mb-3 whitespace-pre-line text-white/80">{q.text}</div>;
@@ -482,12 +468,12 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
                       const isCorrect = result?.isCorrect || false;
                       return (
                         <li key={`fill-${q.number}`} className="rounded-2xl border border-white/5 p-3">
-                          <div className="mb-2 font-semibold text-white">
+                          <div className="mb-2 font-semibold text-slate-950">
                             {q.number}. {q.text?.split('____').map((part, j, arr) => (
                               <span key={j}>{part}{j < arr.length - 1 && <span className="inline-block min-w-[120px] rounded-xl border border-white/20 bg-white/5 px-2 py-1 mx-1 text-sm text-white">{userAns}</span>}</span>
                             ))}
                           </div>
-                          <div className={isCorrect ? 'text-emerald-400 text-sm' : 'text-rose-300 text-sm'}>Your answer: {userAns}</div>
+                          <div className={isCorrect ? 'text-emerald-400 text-sm' : 'text-rose-600 text-sm'}>Your answer: {userAns}</div>
                           {!isCorrect && (
                             <>
                               <div className="text-sky-300 text-sm">Correct answer: {correct}</div>
@@ -510,19 +496,19 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
                       const isCorrect = result?.isCorrect || false;
                       return (
                         <li key={`q-${q.number}`} className="rounded-2xl border border-white/5 p-3">
-                          <div className="mb-2 font-semibold text-white">{q.number}. {q.question}</div>
+                          <div className="mb-2 font-semibold text-slate-950">{q.number}. {q.question}</div>
                           <div className="flex flex-wrap gap-2 mb-2">{q.options?.map((o) => (
                             <span key={o} className={`px-3 py-1 rounded-full text-xs ${
                               userAns === o
                                 ? 'bg-sky-400/20 text-white border border-sky-400/40'
                                 : correct === o
                                   ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-400/30'
-                                  : 'bg-white/5 text-white/60 border border-white/10'
+                                  : 'bg-white/5 text-slate-600 border border-white/10'
                             }`}>
                               {o}
                             </span>
                           ))}</div>
-                          <div className={isCorrect ? 'text-emerald-400 text-sm' : 'text-rose-300 text-sm'}>Your answer: {userAns}</div>
+                          <div className={isCorrect ? 'text-emerald-400 text-sm' : 'text-rose-600 text-sm'}>Your answer: {userAns}</div>
                           {!isCorrect && (
                             <>
                               <div className="text-sky-300 text-sm">Correct answer: {correct}</div>
@@ -546,8 +532,8 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
                     const isCorrect = result.isCorrect;
                     return (
                       <li key={i} className="rounded-2xl border border-white/5 p-3">
-                        <div className="mb-2 font-semibold text-white">{q.number}. {q.question}</div>
-                        <div className={isCorrect ? 'text-emerald-400 text-sm' : 'text-rose-300 text-sm'}>
+                        <div className="mb-2 font-semibold text-slate-950">{q.number}. {q.question}</div>
+                        <div className={isCorrect ? 'text-emerald-400 text-sm' : 'text-rose-600 text-sm'}>
                           Your answer: {userAns || '-'}
                         </div>
                         {!isCorrect && (
@@ -566,20 +552,20 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
                     );
                   })}
                 </ol>
-                <div className="mt-8 rounded-2xl border border-white/5 p-4 text-sm text-slate-200 space-y-2">
+                <div className="mt-8 rounded-2xl border border-white/5 p-4 text-sm text-slate-700 space-y-2">
                   <p>Total questions: {totalQuestions}</p>
                   <p>Correct answers: {correctAnswers}</p>
-                  <p className="font-semibold text-white">Score: {scorePercent}%</p>
+                  <p className="font-semibold text-slate-950">Score: {scorePercent}%</p>
                 </div>
               </div>
               <div className="rounded-[28px] border border-white/10 bg-gradient-to-br from-sky-500/10 via-transparent to-transparent p-6 backdrop-blur-2xl shadow-[0_25px_60px_rgba(2,6,23,0.45)]">
                 <div className="flex items-center gap-2 mb-3">
                   <Lightbulb className="h-5 w-5 text-amber-300" />
-                  <h3 className="text-lg font-semibold text-white">English Atlas suggestions</h3>
+                  <h3 className="text-lg font-semibold text-slate-950">English Atlas suggestions</h3>
                 </div>
-                <p className="text-sm text-white/70 mb-4">Personalized nudges based on every miss.</p>
+                <p className="text-sm text-slate-700 mb-4">Personalized nudges based on every miss.</p>
                 {isLoading ? (
-                  <div className="flex justify-center py-4 text-white/50 text-sm">Generating personalized suggestions...</div>
+                  <div className="flex justify-center py-4 text-slate-500 text-sm">Generating personalized suggestions...</div>
                 ) : (
                   <ul className="space-y-2 text-sm text-slate-100 list-disc list-inside">
                     {aiSuggestions.map((suggestion, index) => (
@@ -594,7 +580,7 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
           <div className="flex flex-wrap justify-center gap-3">
             <button
               onClick={() => handleNavigation('back')}
-              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.02] px-6 py-2 text-sm font-medium text-white/80 hover:border-white/40 hover:text-white transition"
+              className="inline-flex items-center gap-2 rounded-full surface-card px-6 py-2 text-sm font-medium text-white/80 hover:border-white/40 hover:text-white transition"
             >
               Back to dashboard
             </button>
@@ -604,14 +590,13 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
               className={`inline-flex items-center gap-2 rounded-full border px-6 py-2 text-sm font-semibold transition ${
                 type === '3'
                   ? 'border-white/5 text-white/40 cursor-not-allowed'
-                  : 'border-white/10 bg-white text-black hover:bg-slate-100'
+                  : 'border-slate-200 bg-slate-950 text-white hover:bg-slate-800'
               }`}
             >
               Next exercise
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
-        </div>
       </div>
     </div>
   );

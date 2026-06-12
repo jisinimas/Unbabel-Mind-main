@@ -1,15 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, CheckCircle2, Clock, Loader2, Sparkles, X } from 'lucide-react';
-import { getQuestionBankSectionLabel } from '@/data/questionBank';
+import { FastLink } from '@/components/ui/FastLink';
+import { getQuestionBankItemHref, getQuestionBankSectionLabel } from '@/data/questionBank';
 import type { ExamModeId, LearningProfile, StudyPathPlan } from '@/types/learning';
 import type { DailyTaskRecommendation, SelectedPathItem } from '@/types/dailyStudyTask';
 import { DAILY_MINUTE_OPTIONS } from '@/types/dailyStudyTask';
 import { markPathItemComplete } from '@/utils/dailyCheckins';
 import { getDailyTaskRecommendations, getDifficultyLabel } from '@/utils/dailyStudyTask';
-import { getQuestionBankPracticeRoute } from '@/utils/resourcePracticeRoutes';
+import { localize } from '@/utils/localize';
+import { getQuestionBankPracticeRoute, resolvePracticeRoute } from '@/utils/resourcePracticeRoutes';
 import { checkTokenAndWarn } from '@/utils/tokenCheck';
 
 type DailyStudyTaskPanelProps = {
@@ -31,8 +32,9 @@ const getCopy = (language: 'zh' | 'en') =>
         minutes: '今日可学习时长',
         recommend: '推荐题量',
         generating: '正在匹配题库…',
-        empty: '当前轨道暂无可用题库，请先扩充 questionBank。',
+        empty: '当前轨道暂无可用题库，可先进入通用练习。',
         startPractice: '开始第一套练习',
+        browsePractice: '进入练习',
         markDone: '标记今日任务完成',
         checkedIn: '今日已打卡',
         total: (questions: number, minutes: number) => `共 ${questions} 题 · 约 ${minutes} 分钟`,
@@ -44,8 +46,9 @@ const getCopy = (language: 'zh' | 'en') =>
         minutes: 'Available minutes today',
         recommend: 'Recommended sets',
         generating: 'Matching question bank…',
-        empty: 'No question bank items available for this track.',
+        empty: 'No question bank items yet. Open general practice instead.',
         startPractice: 'Start first practice set',
+        browsePractice: 'Open practice',
         markDone: 'Mark today as complete',
         checkedIn: 'Checked in today',
         total: (questions: number, minutes: number) => `${questions} questions · about ${minutes} min`,
@@ -67,7 +70,6 @@ export function DailyStudyTaskPanel({
   onClose,
   onCheckin
 }: DailyStudyTaskPanelProps) {
-  const router = useRouter();
   const copy = getCopy(language);
   const [minutesToday, setMinutesToday] = useState(
     DAILY_MINUTE_OPTIONS.includes(defaultMinutes as (typeof DAILY_MINUTE_OPTIONS)[number])
@@ -111,9 +113,12 @@ export function DailyStudyTaskPanel({
     onCheckin();
   };
 
-  const firstRoute = recommendation?.items[0]
-    ? getQuestionBankPracticeRoute(mode, recommendation.items[0].item.section)
-    : null;
+  const fallbackRoute = useMemo(() => resolvePracticeRoute(mode, 'reading'), [mode]);
+
+  const firstItem = recommendation?.items[0]?.item;
+  const firstHref = firstItem
+    ? getQuestionBankItemHref(firstItem, mode) ?? getQuestionBankPracticeRoute(mode, firstItem.section).href
+    : fallbackRoute.href;
 
   return (
     <div className="mt-5 rounded-lg border border-sky-200 bg-sky-50/60 p-5">
@@ -173,54 +178,72 @@ export function DailyStudyTaskPanel({
           </p>
         ) : recommendation && recommendation.items.length > 0 ? (
           <>
-            <p className="mt-3 text-sm leading-7 text-slate-700">{recommendation.rationale}</p>
+            <p className="mt-3 text-sm leading-7 text-slate-700">{localize(recommendation.rationale, language)}</p>
             <p className="mt-2 text-sm font-semibold text-slate-950">
               {copy.total(recommendation.totalQuestions, recommendation.totalMinutes)}
             </p>
             <div className="mt-4 space-y-3">
-              {recommendation.items.map(entry => (
-                <div key={entry.bankItemId} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-600">
-                      {getQuestionBankSectionLabel(entry.item.section, language)}
-                    </span>
-                    <span
-                      className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-                        entry.item.difficulty === 'foundation'
-                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                          : entry.item.difficulty === 'advanced'
-                            ? 'border-amber-200 bg-amber-50 text-amber-800'
-                            : 'border-sky-200 bg-sky-50 text-sky-700'
-                      }`}
-                    >
-                      {getDifficultyLabel(entry.item.difficulty, language)}
-                    </span>
-                    <span className="text-[11px] text-slate-500">
-                      {entry.item.questions.length} · {entry.item.estimatedMinutes} min
-                    </span>
-                  </div>
-                  <p className="mt-3 font-semibold text-slate-950">{entry.item.title}</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">{entry.reason}</p>
-                </div>
-              ))}
+              {recommendation.items.map(entry => {
+                const itemRoute = getQuestionBankPracticeRoute(mode, entry.item.section);
+                const itemHref = getQuestionBankItemHref(entry.item, mode) ?? itemRoute.href;
+
+                return (
+                  <FastLink
+                    key={entry.bankItemId}
+                    href={itemHref}
+                    className="block rounded-lg border border-slate-200 bg-slate-50 p-4 transition hover:border-sky-300 hover:bg-sky-50/80"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-600">
+                        {getQuestionBankSectionLabel(entry.item.section, language)}
+                      </span>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                          entry.item.difficulty === 'foundation'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                            : entry.item.difficulty === 'advanced'
+                              ? 'border-amber-200 bg-amber-50 text-amber-800'
+                              : 'border-sky-200 bg-sky-50 text-sky-700'
+                        }`}
+                      >
+                        {getDifficultyLabel(entry.item.difficulty, language)}
+                      </span>
+                      <span className="text-[11px] text-slate-500">
+                        {entry.item.questions.length} · {entry.item.estimatedMinutes} min
+                      </span>
+                      <ArrowUpRight className="ml-auto h-4 w-4 text-sky-600" />
+                    </div>
+                    <p className="mt-3 font-semibold text-slate-950">{localize(entry.item.title, language)}</p>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">{localize(entry.reason, language)}</p>
+                    {entry.item.importNote ? (
+                      <p className="mt-2 text-xs leading-5 text-amber-700">
+                        {language === 'zh' ? '本地导入资源，进入详情页查看 JSON。' : 'Local import. Open detail page to view JSON.'}
+                      </p>
+                    ) : null}
+                  </FastLink>
+                );
+              })}
             </div>
           </>
         ) : (
-          <p className="mt-4 text-sm text-slate-600">{copy.empty}</p>
+          <div className="mt-4 space-y-3">
+            <p className="text-sm text-slate-600">{copy.empty}</p>
+            <FastLink href={fallbackRoute.href} className="inline-flex items-center gap-2 text-sm font-semibold text-sky-700">
+              {language === 'zh' ? fallbackRoute.labelZh : fallbackRoute.labelEn}
+              <ArrowUpRight className="h-4 w-4" />
+            </FastLink>
+          </div>
         )}
       </div>
 
       <div className="mt-5 flex flex-wrap gap-3">
-        {firstRoute && (
-          <button
-            type="button"
-            onClick={() => router.push(firstRoute.href)}
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
-          >
-            {copy.startPractice}
-            <ArrowUpRight className="h-4 w-4" />
-          </button>
-        )}
+        <FastLink
+          href={firstHref}
+          className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+        >
+          {recommendation && recommendation.items.length > 0 ? copy.startPractice : copy.browsePractice}
+          <ArrowUpRight className="h-4 w-4" />
+        </FastLink>
         <button
           type="button"
           onClick={handleCheckin}

@@ -13,6 +13,10 @@ import ReadingControls from '@/components/ReadingControls';
 import CopyrightMessage from '@/components/CopyrightMessage';
 import { useTestPageTitle } from '@/utils/usePageTitle';
 import { useTimer } from '@/utils/useTimer';
+import { addPracticeRecord, getRecentPracticeRecords } from '@/utils/practiceRecords';
+import { getPracticeBenchmarkAccuracy } from '@/utils/practiceAnalytics';
+import { loadStoredLearningProfile, saveStoredLearningProfile } from '@/utils/learningProfile';
+import { adjustProfileWithPractice } from '@/utils/profileAdjustment';
 
 export default function ListeningPage() {
   useTestPageTitle();
@@ -36,7 +40,7 @@ export default function ListeningPage() {
   const [answers, setAnswers] = useState<Record<number, string[]>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isInitialLoad = useRef(true);
-  const { timeFormatted } = useTimer();
+  const { timeSeconds, timeFormatted } = useTimer();
 
   useEffect(() => {
     if (!loading && !user) {
@@ -94,6 +98,34 @@ export default function ListeningPage() {
       } else {
         showToast('Submission successful!');
       }
+      if (typeof correctAnswers === 'number' && typeof totalQuestions === 'number' && totalQuestions > 0) {
+        const record = addPracticeRecord({
+          examType: loadStoredLearningProfile().mode,
+          section: 'listening',
+          source: `Listening ${id}-${type}`,
+          difficulty: 'standard',
+          baselineAccuracy: getPracticeBenchmarkAccuracy('listening', 'standard'),
+          totalQuestions,
+          correctCount: correctAnswers,
+          accuracy: correctAnswers / totalQuestions,
+          wrongQuestionIds: [],
+          durationSeconds: timeSeconds
+        });
+
+        if (record) {
+          void (async () => {
+            const profile = loadStoredLearningProfile();
+            if (profile.mode !== 'postgrad') {
+              const { profile: nextProfile } = await adjustProfileWithPractice(
+                profile,
+                getRecentPracticeRecords(profile.mode, 6),
+                { useAi: false }
+              );
+              saveStoredLearningProfile(nextProfile);
+            }
+          })();
+        }
+      }
       localStorage.removeItem(localStorageKey);
       router.push(`/listening/${id}/${type}/review`);
     } else {
@@ -116,8 +148,8 @@ export default function ListeningPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-white text-xl">Loading...</div>
+      <div className="app-page min-h-screen flex items-center justify-center">
+        <div className="text-slate-600 text-sm">Loading...</div>
       </div>
     );
   }
@@ -137,75 +169,65 @@ export default function ListeningPage() {
   const stageLabel = listeningStages[questionType] || 'Active listening';
 
   return (
-    <div className="min-h-screen bg-[#030712] text-white">
-      <div className="relative isolate min-h-screen overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(2,132,199,0.25),_transparent_60%)] opacity-60" />
-        <div
-          className="absolute inset-0 opacity-10"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)",
-            backgroundSize: '120px 120px'
-          }}
-        />
-        <div className="relative z-10 max-w-6xl mx-auto px-4 py-8 space-y-8">
-          <header className="flex flex-col gap-6 rounded-3xl border border-white/10 bg-white/[0.02] p-6 backdrop-blur-xl shadow-[0_30px_80px_rgba(2,6,23,0.45)] lg:flex-row lg:items-center lg:justify-between">
+    <div className="app-page min-h-screen text-slate-900">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:py-8">
+          <header className="flex flex-col gap-6 surface-card p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-4">
               <button
                 onClick={() => router.push('/dashboard?tab=Listening')}
-                className="rounded-2xl border border-white/15 p-3 text-white/70 hover:text-white hover:border-white/40 transition"
+                className="rounded-2xl interactive border border-slate-200 bg-white p-3 text-slate-600 hover:border-slate-300 hover:text-slate-950 transition"
                 aria-label="Back to dashboard"
               >
                 <Home className="h-5 w-5" />
               </button>
               <div>
-                <p className="text-xs uppercase tracking-[0.5em] text-white/50">Listening cockpit</p>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Listening cockpit</p>
                 <h1 className="text-2xl font-semibold">Passage {passageId}</h1>
-                <p className="text-sm text-white/60">{stageLabel}</p>
+                <p className="text-sm text-slate-600">{stageLabel}</p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-4 text-sm text-white/70">
-              <div className="rounded-2xl border border-white/10 px-4 py-3 flex items-center gap-3">
+            <div className="flex flex-wrap gap-4 text-sm text-slate-700">
+              <div className="rounded-2xl surface-muted px-4 py-3 flex items-center gap-3">
                 <Timer className="h-5 w-5 text-sky-400" />
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.4em] text-white/50">Timer</p>
-                  <p className="text-lg font-semibold text-white font-mono">{timeFormatted}</p>
+                  <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">Timer</p>
+                  <p className="text-lg font-semibold text-slate-950 font-mono">{timeFormatted}</p>
                 </div>
               </div>
-              <div className="rounded-2xl border border-white/10 px-4 py-3">
-                <p className="text-[11px] uppercase tracking-[0.4em] text-white/50">Progress</p>
+              <div className="rounded-2xl surface-muted px-4 py-3">
+                <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">Progress</p>
                 <div className="mt-2 flex items-center gap-4">
                   <div className="h-2 w-32 rounded-full bg-white/10 overflow-hidden">
                     <div className="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300" style={{ width: `${progress}%` }} />
                   </div>
-                  <p className="text-sm text-white/70">{answeredCount}/{totalQuestions || '-'}</p>
+                  <p className="text-sm text-slate-700">{answeredCount}/{totalQuestions || '-'}</p>
                 </div>
               </div>
             </div>
           </header>
 
-          <section className="grid gap-4 rounded-[32px] border border-white/10 bg-white/[0.02] p-6 backdrop-blur-xl shadow-[0_25px_80px_rgba(2,6,23,0.55)] md:grid-cols-3">
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+          <section className="grid gap-4 rounded-[32px] surface-card p-6 backdrop-blur-xl ] md:grid-cols-3">
+            <div className="flex items-center gap-3 rounded-2xl surface-panel px-4 py-3">
               <Sparkles className="h-5 w-5 text-sky-400" />
               <div>
-                <p className="text-[11px] uppercase tracking-[0.4em] text-white/50">Mode</p>
-                <p className="text-base font-semibold text-white">{stageLabel}</p>
+                <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">Mode</p>
+                <p className="text-base font-semibold text-slate-950">{stageLabel}</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <div className="flex items-center gap-3 rounded-2xl surface-panel px-4 py-3">
               <Target className="h-5 w-5 text-emerald-400" />
               <div>
-                <p className="text-[11px] uppercase tracking-[0.4em] text-white/50">Focus</p>
-                <p className="text-base font-semibold text-white">
+                <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">Focus</p>
+                <p className="text-base font-semibold text-slate-950">
                   {questionType <= 2 ? 'Capture keywords' : 'Verify inferences'}
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <div className="flex items-center gap-3 rounded-2xl surface-panel px-4 py-3">
               <Waves className="h-5 w-5 text-cyan-300" />
               <div>
-                <p className="text-[11px] uppercase tracking-[0.4em] text-white/50">Cue</p>
-                <p className="text-base font-semibold text-white">Mark intonation shifts</p>
+                <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">Cue</p>
+                <p className="text-base font-semibold text-slate-950">Mark intonation shifts</p>
               </div>
             </div>
           </section>
@@ -221,7 +243,6 @@ export default function ListeningPage() {
             onSubmit={handleSubmit} 
             onNavigate={handleNavigation}
           />
-        </div>
       </div>
     </div>
   );

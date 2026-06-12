@@ -591,6 +591,23 @@ export const interfaceTranslations: TranslationPair[] = [
   { zh: 'Multimodal explanations', en: 'Multimodal explanations' },
   { zh: '希望有图解、音频或短视频脚本。', en: 'Wants diagrams, audio, or short video scripts.' },
   { zh: 'Wants diagrams, audio, or short video scripts.', en: 'Wants diagrams, audio, or short video scripts.' },
+  { zh: '学习者', en: 'Learning pilot' },
+  { zh: '待复核', en: 'Review needed' },
+  { zh: '题库接入预览', en: 'Question bank preview' },
+  { zh: '返回工作台', en: 'Back to workspace' },
+  { zh: '功能建设中', en: 'Coming soon' },
+  { zh: '查看功能占位页', en: 'Open placeholder page' },
+  { zh: '功能占位', en: 'Placeholder' },
+  { zh: '该模块的独立练习页尚在完善中。你可以先使用下方已有练习入口，或返回工作台继续其他任务。', en: 'A dedicated practice page for this module is still being built. Use the links below to continue with available practice.' },
+  { zh: '先去阅读练习', en: 'Open reading practice' },
+  { zh: '重点把语篇理解和高级表达连接起来，从“做对题”走向“稳定高分”。', en: 'Connect discourse comprehension and advanced expression to move from getting answers right to stable high scores.' },
+  { zh: '考研英语', en: 'Postgraduate English' },
+  { zh: '真题词汇 · 考研英语', en: 'Past-paper vocabulary · Postgraduate English' },
+  { zh: '表达转换', en: 'Expression transfer' },
+  { zh: '结构展开', en: 'Structure development' },
+  { zh: '素材储备', en: 'Material bank' },
+  { zh: '长难句', en: 'Long sentences' },
+  { zh: '阅读', en: 'Reading' },
   { zh: '例如：我是大二学生，四级想冲 520，阅读还行但听力和写作偏弱，想每天学 40 分钟，喜欢图文结合和错题回炉。', en: 'Example: I am a sophomore aiming for CET-4 520. Reading is okay, but listening and writing are weak. I want to study 40 minutes a day and prefer visual explanations plus error review.' }
 ];
 

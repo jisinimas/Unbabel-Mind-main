@@ -1,0 +1,166 @@
+{
+  "source": "Cambridge IELTS 5 Academic",
+  "test": 1,
+  "passages": [
+    {
+      "passageNumber": 1,
+      "title": "Johnson's Dictionary",
+      "paragraphMap": [
+        {
+          "label": "P1",
+          "summary": "1775年前英语拼写混乱，Johnson提供规范方案",
+          "keywords": ["chaos", "spelling", "standard"]
+        },
+        {
+          "label": "P2",
+          "summary": "早期词典偏重学术难词，用于展示学识",
+          "keywords": ["scholarly", "Cawdray", "1604"]
+        },
+        {
+          "label": "P3",
+          "summary": "词典兴起与中产阶级界定词汇、社会、商业世界相关",
+          "keywords": ["middle class", "lexical", "heyday"]
+        },
+        {
+          "label": "P4",
+          "summary": "Johnson务实，无需学院，独自签约并租下工作室",
+          "keywords": ["single-handed", "Gough Square", "contract"]
+        },
+        {
+          "label": "P5",
+          "summary": "抄写员站立工作，Johnson在杂乱书桌前写作",
+          "keywords": ["copying clerks", "garret", "assistants"]
+        },
+        {
+          "label": "P6",
+          "summary": "无图书馆，八十大本笔记，关注词义层次，依先例立法",
+          "keywords": ["library", "shades of meaning", "precedent"]
+        },
+        {
+          "label": "P7",
+          "summary": "1775年出版，欧洲公认里程碑，媲美法国学院词典",
+          "keywords": ["landmark", "1775", "academies"]
+        },
+        {
+          "label": "P8",
+          "summary": "九年辛苦完成，奠定标准英语，赋予语言稳定性",
+          "keywords": ["stability", "orthography", "masterpiece"]
+        },
+        {
+          "label": "P9",
+          "summary": "国王授予养老金，Johnson成为民间传奇",
+          "keywords": ["pension", "King George III"]
+        }
+      ],
+      "questionTypeTips": {
+        "multi": "三选陈述题：核对原文是否明确支持，排除绝对化与反义干扰项",
+        "fill-in-line": "摘要填空：NO MORE THAN TWO WORDS，注意词形与原文一致",
+        "tfng": "判断题：FALSE为原文矛盾，NOT GIVEN为原文未提及"
+      },
+      "locatorIndex": [
+        {
+          "questionNumbers": [1, 2, 3],
+          "anchorPhrases": ["contemporary texts", "deadline", "shades of meaning"],
+          "logic": "三选陈述分别对应当代语料、交稿期限、词义细微差别"
+        },
+        {
+          "questionNumbers": [4, 5, 6, 7],
+          "anchorPhrases": ["copying clerks", "without a library", "stability", "pension"],
+          "logic": "摘要填空按人物工作场景与成就奖励顺序定位"
+        },
+        {
+          "questionNumbers": [8, 9, 10, 11, 12, 13],
+          "anchorPhrases": ["middle classes", "famous in his own time", "academy", "instalments", "died"],
+          "logic": "判断题逐条核对是否被原文支持或反驳"
+        }
+      ],
+      "commonTraps": [
+        "把 single-handed 误解为很多人参与（C项）",
+        "把 did not expect complete originality 误解为定义以原创著称（H项）",
+        "把分期付款误解为完成后才付款（Q12）"
+      ]
+    },
+    {
+      "passageNumber": 2,
+      "title": "Nature or Nurture?",
+      "paragraphMap": [
+        { "label": "A", "summary": "Milgram实验目的：测试惩罚是否促进学习", "keywords": ["education", "punishing pupils"] },
+        { "label": "B", "summary": "电击面板设置，受试学生实为演员", "keywords": ["actor", "switches", "shock"] },
+        { "label": "C", "summary": "实验进行中Milgram要求受试者继续执行", "keywords": ["You must go on", "ignore"] },
+        { "label": "D", "summary": "精神病学家预测多数人不会服从高压电击", "keywords": ["psychiatrists", "predict", "150 volts"] },
+        { "label": "E", "summary": "实际超60%服从到450伏，跨国重复更高", "keywords": ["60 per cent", "450-volt"] },
+        { "label": "F", "summary": "生物本能/攻击基因解释服从行为", "keywords": ["genetic", "aggression instinct"] },
+        { "label": "G", "summary": "社会情境使电击在实验室语境中意义改变", "keywords": ["social environment", "scientific truth"] },
+        { "label": "H", "summary": "个体道德让位于机构权威结构", "keywords": ["institutional structures", "authority"] },
+        { "label": "I", "summary": "两种解释对立，引出社会生物学核心问题", "keywords": ["sociobiology", "hard-wired"] }
+      ],
+      "questionTypeTips": {
+        "single": "段落信息题：先读题干关键词，再扫各段主旨句",
+        "tfng": "区分实验事实、研究者观点与未提及信息"
+      },
+      "locatorIndex": [
+        {
+          "questionNumbers": [14, 15, 16, 17, 18, 19],
+          "anchorPhrases": ["genetic programming", "noble cause", "actor hired", "psychiatrists", "sociobiology", "You must go on"],
+          "logic": "段落匹配题按段落主旨与题干短语对应"
+        },
+        {
+          "questionNumbers": [20, 21, 22],
+          "anchorPhrases": ["positive effect on the pupils' ability to learn", "according to a rule", "underestimated"],
+          "logic": "单选题直接定位实验说明与专家预测"
+        },
+        {
+          "questionNumbers": [23, 24, 25, 26],
+          "anchorPhrases": ["all walks of life", "advantageous trait", "malevolent systems", "problem of modern sociobiology"],
+          "logic": "判断题核对是否明确写出或可被反驳"
+        }
+      ],
+      "commonTraps": [
+        "把 Yale 受试来源误解为全是心理学学生",
+        "把仍在讨论的问题说成已解决（Q26）",
+        "把个人价值观更强大误解为与原文一致（Q25为FALSE）"
+      ]
+    },
+    {
+      "passageNumber": 3,
+      "title": "The Truth about the Environment",
+      "paragraphMap": [
+        { "label": "P1", "summary": "环保主义者悲观清单：资源、人口、物种、污染", "keywords": ["hit-list", "running out"] },
+        { "label": "P2", "summary": "事实相反：资源更丰、粮食更多、灭绝率较低、污染多被夸大", "keywords": ["more abundant", "Fewer people are starving"] },
+        { "label": "P3", "summary": "认知与事实脱节，有四个原因", "keywords": ["perception and reality", "four factors"] },
+        { "label": "P4", "summary": "科研资助偏向问题领域，造成问题很多的印象", "keywords": ["Scientific funding", "lopsidedness"] },
+        { "label": "P5", "summary": "环保组织为曝光与筹款可能夸大说法", "keywords": ["overstate", "World Wide Fund"] },
+        { "label": "P6", "summary": "游说团体受质疑程度不同，环保团体较少被怀疑", "keywords": ["lobby groups", "altruistic"] },
+        { "label": "P7", "summary": "媒体偏爱坏消息，造成认知扭曲", "keywords": ["bad news", "distortions"] },
+        { "label": "P8", "summary": "个人担忧垃圾占地，但比例其实极小", "keywords": ["throws away", "one-12,000th"] },
+        { "label": "P9", "summary": "变暖真实但激进减排代价高，应看数据决策", "keywords": ["global warming", "clean drinking water"] }
+      ],
+      "questionTypeTips": {
+        "tfng": "YES/NO/NOT GIVEN：对应作者观点，不是事实对错",
+        "single": "段落选择题先定位段落主旨再排除"
+      },
+      "locatorIndex": [
+        {
+          "questionNumbers": [27, 28, 29, 30, 31, 32],
+          "anchorPhrases": ["hit-list", "Limits to Growth", "Fewer people are starving", "accelerating it"],
+          "logic": "作者观点题围绕悲观清单与反驳事实"
+        },
+        {
+          "questionNumbers": [33, 34, 35, 36, 37],
+          "anchorPhrases": ["lopsidedness", "overstate their arguments", "more criticism", "curious about bad news", "one-12,000th"],
+          "logic": "四因素段落分别对应科研、组织、媒体、个人认知"
+        },
+        {
+          "questionNumbers": [38, 39, 40],
+          "anchorPhrases": ["extend well into our future", "best possible decisions", "clean drinking water"],
+          "logic": "全球变暖总结填空按挑战性质、应对方式、更紧迫问题定位"
+        }
+      ],
+      "commonTraps": [
+        "把1972年出版误解为数据仅从1972开始收集",
+        "把限制经济增长当作作者主张（作者主张accelerating growth）",
+        "混淆媒体迎合读者期待与故意误导"
+      ]
+    }
+  ]
+}

@@ -15,6 +15,7 @@ import {
   loadPreStudyDiagnostic,
   mergeDiagnosticIntoLearningProfile,
   normalizePreStudyDiagnosticResult,
+  postgradEnglishTrackLabels,
   savePreStudyDiagnostic
 } from '@/data/preStudyDiagnostic';
 import { getTrackByMode } from '@/data/englishLearning';
@@ -50,6 +51,7 @@ const getCopy = (language: 'zh' | 'en') =>
         weaknesses: '薄弱项',
         recommended: '优先入口',
         studyPace: '学习节奏',
+        postgradTrack: '考研方向',
         riskNotes: '提示',
         conservative: '保守估计',
         aiGenerated: 'AI 生成',
@@ -75,6 +77,7 @@ const getCopy = (language: 'zh' | 'en') =>
         weaknesses: 'Weaknesses',
         recommended: 'Priority modules',
         studyPace: 'Study pace',
+        postgradTrack: 'Postgraduate track',
         riskNotes: 'Notes',
         conservative: 'Conservative',
         aiGenerated: 'AI generated',
@@ -184,10 +187,7 @@ export function PreStudyDiagnosticPanel({
 
         const generatedText = await generateAiText(prompt.userPrompt, {
           task: 'pre-study-diagnostic',
-          systemPrompt: prompt.systemPrompt,
-          maxTokens: 700,
-          temperature: 0.2,
-          timeoutMs: 25000
+          systemPrompt: prompt.systemPrompt
         });
 
         nextResult = normalizePreStudyDiagnosticResult(
@@ -339,6 +339,14 @@ export function PreStudyDiagnosticPanel({
               </span>
             </div>
             <div className="mt-4 space-y-3">
+              {result.postgradTrack && (
+                <div className="rounded-lg border border-emerald-200 bg-white px-3 py-2">
+                  <p className="text-xs text-slate-500">{copy.postgradTrack}</p>
+                  <p className="mt-1 text-sm font-semibold text-emerald-700">
+                    {postgradEnglishTrackLabels[result.postgradTrack][language]}
+                  </p>
+                </div>
+              )}
               {availableDimensions.map(dimension => (
                 <div key={dimension}>
                   <div className="flex items-center justify-between text-xs text-slate-500">

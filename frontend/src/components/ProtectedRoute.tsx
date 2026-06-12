@@ -16,8 +16,8 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f6f8fc] flex items-center justify-center">
-        <div className="rounded-lg border border-slate-200 bg-white px-5 py-4 text-sm font-medium text-slate-700">
+      <div className="app-page min-h-screen flex items-center justify-center">
+        <div className="surface-card px-5 py-4 text-sm font-medium text-slate-700">
           Loading English Atlas...
         </div>
       </div>

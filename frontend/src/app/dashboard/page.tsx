@@ -1,18 +1,17 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { FastLink } from '@/components/ui/FastLink';
 import {
   ArrowUpRight,
   BookOpen,
-  CalendarDays,
   CheckCircle2,
   Clock,
   FileText,
   Headphones,
   LogOut,
   Mic,
-  RefreshCw,
   Route,
   Settings,
   ShieldCheck,
@@ -21,63 +20,40 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { DailyStudyTaskPanel } from '@/components/DailyStudyTaskPanel';
+import { DashboardStudioModules } from '@/components/dashboard/DashboardStudioModules';
 import { IeltsMiniResourcePanel } from '@/components/IeltsMiniResourcePanel';
 import { MarkdownContent } from '@/components/MarkdownContent';
-import { PreStudyDiagnosticPanel } from '@/components/PreStudyDiagnosticPanel';
+import { PersonalizedPracticePanel } from '@/components/PersonalizedPracticePanel';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import {
-  agentStages,
   examTracks,
-  getExtraPracticeOptionsForMode,
   getLearningDimensionsForMode,
   getResourceTypesForMode,
   getSortedLearningDimensions,
   getTrackByMode,
-  normalizeTargetSettings,
-  retargetLearningProfile,
-  syncProfileLearningSettings,
-  targetScoreConfigs,
   trackBlueprints
 } from '@/data/englishLearning';
 import {
+  getQuestionBankItemHref,
   getQuestionBankSummary,
   getQuestionBankSectionLabel,
   getRecommendedQuestionBankItems,
 } from '@/data/questionBank';
-import type { ExamModeId, LearningProfile, LearningTargetSettings } from '@/types/learning';
-import {
-  createHydrationSafeLearningProfile,
-  loadStoredLearningProfile,
-  saveStoredLearningProfile,
-  summarizeProfile
-} from '@/utils/learningProfile';
-import {
-  getDaysUntilExam,
-  getStoredExamDate,
-  getStudyPlanMode,
-  getTodayDateValue,
-  loadStoredStudyPathPlan,
-  saveStoredExamDate
-} from '@/utils/studyPlanning';
-import type { StudyPathPlan } from '@/types/learning';
-import type { AgentPipelineResult } from '@/types/agentPipeline';
-import { runAgentPipeline } from '@/utils/agentPipeline';
-import { loadGeneratedPack } from '@/utils/generatedResources';
-import { getRecentPracticeRecords } from '@/utils/practiceRecords';
-import { buildFallbackResourceArtifact } from '@/utils/resourceArtifacts';
-import { getQuestionBankPracticeRoute, getResourcePracticeRoute } from '@/utils/resourcePracticeRoutes';
-import {
-  buildPathItemFromBlueprint,
-  buildPathItemFromPhase,
-  buildPathItemFromSprint
-} from '@/utils/dailyStudyTask';
+import type { ExamModeId, LearningProfile } from '@/types/learning';
 import type { SelectedPathItem } from '@/types/dailyStudyTask';
+import { summarizeProfile } from '@/utils/learningProfile';
+import { buildFallbackResourceArtifact } from '@/utils/resourceArtifacts';
+import { getDashboardCopy } from '@/utils/dashboardCopy';
+import { localize, localizeResourceArtifact, localizeResourceCard } from '@/utils/localize';
+import { getDifficultyLabel } from '@/utils/dailyStudyTask';
 import {
-  getCheckinStreakDays,
-  hasCheckinToday,
-  isPathItemCompletedOnDate
-} from '@/utils/dailyCheckins';
+  collectDashboardPrefetchHrefs,
+  getQuestionBankPracticeRoute,
+  resolvePracticeRoute
+} from '@/utils/resourcePracticeRoutes';
+import { useDashboardStudioState } from '@/hooks/useDashboardStudioState';
+import { usePrefetchRoutes } from '@/hooks/usePrefetchRoutes';
+import { usePageTitle } from '@/utils/usePageTitle';
 
 const formatQuestionBankSummary = (
   summary: ReturnType<typeof getQuestionBankSummary>,
@@ -93,14 +69,16 @@ const formatQuestionBankSummary = (
 const formatQuestionBankMeta = (
   questionCount: number,
   minutes: number,
-  difficulty: string,
+  difficulty: 'foundation' | 'standard' | 'advanced',
   language: 'zh' | 'en'
 ) => {
+  const difficultyLabel = getDifficultyLabel(difficulty, language);
+
   if (language === 'zh') {
-    return `${questionCount} 题 · ${minutes} 分钟 · ${difficulty}`;
+    return `${questionCount} 题 · ${minutes} 分钟 · ${difficultyLabel}`;
   }
 
-  return `${questionCount} question${questionCount === 1 ? '' : 's'} · ${minutes} min · ${difficulty}`;
+  return `${questionCount} question${questionCount === 1 ? '' : 's'} · ${minutes} min · ${difficultyLabel}`;
 };
 
 const formatDaysUntilExam = (days: number | null, language: 'zh' | 'en') => {
@@ -108,15 +86,6 @@ const formatDaysUntilExam = (days: number | null, language: 'zh' | 'en') => {
   if (days < 0) return language === 'zh' ? '考试日期已过期' : 'Exam date has passed';
   if (days === 0) return language === 'zh' ? '今天考试' : 'Exam today';
   return language === 'zh' ? `剩余 ${days} 天` : `${days} days left`;
-};
-
-const formatPlanModeFromDays = (days: number | null, language: 'zh' | 'en') => {
-  if (days === null || days < 0) return language === 'zh' ? '待生成路径' : 'Plan pending';
-
-  const mode = getStudyPlanMode(days);
-  if (mode === 'short_sprint') return language === 'zh' ? '短期冲刺模式' : 'Short sprint mode';
-  if (mode === 'compressed_plan') return language === 'zh' ? '压缩备考模式' : 'Compressed plan mode';
-  return language === 'zh' ? '完整规划模式' : 'Full plan mode';
 };
 
 const resourceIcons: Record<string, typeof BookOpen> = {
@@ -240,72 +209,50 @@ export default function DashboardPage() {
   const router = useRouter();
   const { user, logout } = useAuth();
   const { language } = useLanguage();
-  const [activeMode, setActiveMode] = useState<ExamModeId>('cet4');
-  const [profile, setProfile] = useState<LearningProfile>(() => createHydrationSafeLearningProfile());
-  const [hydrated, setHydrated] = useState(false);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [activeStage, setActiveStage] = useState<string>('');
-  const [completedStages, setCompletedStages] = useState<string[]>([]);
-  const [stageNotes, setStageNotes] = useState<Record<string, string>>({});
+  const copy = useMemo(() => getDashboardCopy(language), [language]);
+  usePageTitle(copy.pageTitle);
+  const studio = useDashboardStudioState();
+  const {
+    activeMode,
+    profile,
+    handleModeChange,
+    track,
+    blueprint,
+    targetConfig,
+    targetSettings,
+    sortedDimensions,
+    generatedPack,
+    diagnosticResult,
+    activeStudyPathPlan,
+    activeStudyPathTitle,
+    checkinStreak,
+    daysUntilExam,
+    examDate,
+    setProfile,
+    setCheckinTick,
+    isPathCompletedToday
+  } = studio;
   const [selectedResourceId, setSelectedResourceId] = useState('vocabulary');
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [studyPathPlan, setStudyPathPlan] = useState<StudyPathPlan | null>(null);
-  const [examDate, setExamDate] = useState('');
-  const [generatedPack, setGeneratedPack] = useState<AgentPipelineResult | null>(null);
-  const [generateMessage, setGenerateMessage] = useState('');
-  const [stageProgress, setStageProgress] = useState<Record<string, string>>({});
-  const [selectedPathItem, setSelectedPathItem] = useState<SelectedPathItem | null>(null);
-  const [checkinTick, setCheckinTick] = useState(0);
 
-  useEffect(() => {
-    const stored = loadStoredLearningProfile();
-    setProfile(stored);
-    setActiveMode(stored.mode);
-    setExamDate(getStoredExamDate());
-    setStudyPathPlan(loadStoredStudyPathPlan());
-    setGeneratedPack(loadGeneratedPack(stored.mode));
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    saveStoredLearningProfile(profile);
-  }, [hydrated, profile]);
-
-  const track = useMemo(() => getTrackByMode(activeMode), [activeMode]);
-
-  const blueprint = trackBlueprints[activeMode];
-  const targetConfig = targetScoreConfigs[activeMode];
-  const targetSettings = normalizeTargetSettings(activeMode, profile.targetSettings);
-  const selectedExtraPractice = new Set(targetSettings.extraPractice);
-  const availableExtraPracticeOptions = useMemo(
-    () => getExtraPracticeOptionsForMode(activeMode),
-    [activeMode]
-  );
   const weeklyMinutes = targetSettings.studyDaysPerWeek * targetSettings.minutesPerDay;
-  const modeLearningDimensions = useMemo(
-    () => getLearningDimensionsForMode(activeMode),
-    [activeMode]
-  );
-  const sortedDimensions = useMemo(
-    () => getSortedLearningDimensions(activeMode, profile.dimensions),
-    [activeMode, profile.dimensions]
-  );
   const strongestDimension = sortedDimensions[sortedDimensions.length - 1];
   const availableResourceTypes = useMemo(() => getResourceTypesForMode(activeMode), [activeMode]);
   const resourceTypeById = useMemo(
     () => new Map(availableResourceTypes.map(resource => [resource.id, resource])),
     [availableResourceTypes]
   );
-  const resourceDeck = useMemo(() => buildResourceDeck(profile, activeMode), [profile, activeMode]);
+  const resourceDeck = useMemo(() => {
+    const deck = buildResourceDeck(profile, activeMode);
+    return deck.map(card => localizeResourceCard(card, language));
+  }, [profile, activeMode, language]);
   const selectedResource = resourceDeck.find(resource => resource.id === selectedResourceId) ?? resourceDeck[0];
   const resourceArtifact = useMemo(() => {
     const generated = generatedPack?.resources.find(resource => resource.id === selectedResource.id);
-    if (generated) return generated;
-    return buildFallbackResourceArtifact(selectedResource.id, profile, activeMode);
-  }, [generatedPack, selectedResource.id, profile, activeMode]);
+    const artifact = generated ?? buildFallbackResourceArtifact(selectedResource.id, profile, activeMode);
+    return localizeResourceArtifact(artifact, language);
+  }, [generatedPack, selectedResource.id, profile, activeMode, language]);
   const practiceRoute = useMemo(
-    () => getResourcePracticeRoute(activeMode, selectedResource.id),
+    () => resolvePracticeRoute(activeMode, selectedResource.id),
     [activeMode, selectedResource.id]
   );
   const questionBankSummary = useMemo(() => getQuestionBankSummary(activeMode), [activeMode]);
@@ -313,205 +260,126 @@ export default function DashboardPage() {
     () => getRecommendedQuestionBankItems(activeMode, profile, 3),
     [activeMode, profile]
   );
+  const prefetchHrefs = useMemo(
+    () =>
+      collectDashboardPrefetchHrefs(
+        activeMode,
+        resourceDeck.map(resource => resource.id),
+        recommendedQuestionBankItems.map(item => item.section)
+      ),
+    [activeMode, resourceDeck, recommendedQuestionBankItems]
+  );
+  usePrefetchRoutes(prefetchHrefs);
   const profileSummary = summarizeProfile(profile, language);
-  const daysUntilExam = useMemo(() => (examDate ? getDaysUntilExam(examDate) : null), [examDate]);
   const daysUntilExamLabel = formatDaysUntilExam(daysUntilExam, language);
-  const daysUntilExamModeLabel = formatPlanModeFromDays(daysUntilExam, language);
-  const activeStudyPathPlan = studyPathPlan?.examType === activeMode ? studyPathPlan : null;
-  void checkinTick;
-  const checkinStreak = getCheckinStreakDays(activeMode);
-  const checkedInToday = hasCheckinToday(activeMode);
-  const isPathCompletedToday = (pathItemId: string) =>
-    isPathItemCompletedOnDate(activeMode, pathItemId);
-  const activeStudyPathTitle = activeStudyPathPlan
-    ? activeStudyPathPlan.mode === 'short_sprint'
-      ? language === 'zh'
-        ? '短期冲刺'
-        : 'Short sprint'
-      : activeStudyPathPlan.mode === 'compressed_plan'
-        ? language === 'zh'
-          ? '压缩备考'
-          : 'Compressed plan'
-        : language === 'zh'
-          ? '完整规划'
-          : 'Full plan'
-    : blueprint.pathTitle;
+  const aiPracticePathItem = useMemo<SelectedPathItem>(() => {
+    const weakest = sortedDimensions[0];
+    const secondWeakest = sortedDimensions[1] ?? weakest;
+    const title = language === 'zh'
+      ? `AI 个性化出题：${localize(weakest.label, language)}`
+      : `AI personalized drill: ${localize(weakest.label, language)}`;
+    const goal = language === 'zh'
+      ? `根据当前画像、最近做题记录和 ${localize(secondWeakest.label, language)} 状态生成匹配难度的小题组。`
+      : `Generate a level-matched drill from the current profile, recent practice records, and ${localize(secondWeakest.label, language)} status.`;
+
+    return {
+      id: `dashboard-ai-practice-${activeMode}`,
+      kind: 'blueprint',
+      title,
+      goal,
+      keywords: [
+        weakest.key,
+        weakest.label,
+        secondWeakest.key,
+        secondWeakest.label,
+        ...profile.weaknesses,
+        ...profile.learningPreferences
+      ]
+    };
+  }, [activeMode, language, profile.learningPreferences, profile.weaknesses, sortedDimensions]);
 
   const handleLogout = () => {
     logout();
     router.push('/login');
   };
 
-  const handleModeChange = (mode: ExamModeId) => {
-    setActiveMode(mode);
+  const onModeChange = (mode: ExamModeId) => {
+    handleModeChange(mode);
     setSelectedResourceId('vocabulary');
-    setGeneratedPack(loadGeneratedPack(mode));
-    setSelectedPathItem(null);
-    setProfile(prev => {
-      const next = retargetLearningProfile(prev, mode);
-      saveStoredLearningProfile(next);
-      return next;
-    });
-  };
-
-  const updateTargetSettings = (updates: Partial<LearningTargetSettings>) => {
-    setProfile(prev => {
-      const next = syncProfileLearningSettings({
-        ...prev,
-        targetSettings: normalizeTargetSettings(prev.mode, {
-          ...prev.targetSettings,
-          ...updates
-        }),
-        lastUpdated: new Date().toISOString()
-      });
-      saveStoredLearningProfile(next);
-      return next;
-    });
-  };
-
-  const handleExamDateChange = (value: string) => {
-    setExamDate(value);
-    saveStoredExamDate(value);
-  };
-
-  const toggleExtraPractice = (optionId: string) => {
-    const current = targetSettings.extraPractice;
-    if (current.includes(optionId) && current.length <= 1) return;
-
-    const nextExtraPractice = current.includes(optionId)
-      ? current.filter(item => item !== optionId)
-      : [...current, optionId];
-
-    updateTargetSettings({
-      extraPractice: nextExtraPractice
-    });
-  };
-
-  const handleGenerate = async () => {
-    setIsGenerating(true);
-    setCompletedStages([]);
-    setStageNotes({});
-    setStageProgress({});
-    setGenerateMessage('');
-    setActiveStage('diagnostic');
-
-    try {
-      const practiceRecords = getRecentPracticeRecords(activeMode, 10);
-      const { result, profile: nextProfile } = await runAgentPipeline({
-        profile,
-        mode: activeMode,
-        language,
-        studyPathPlan: activeStudyPathPlan,
-        practiceRecords,
-        callbacks: {
-          onStageStart: stageId => setActiveStage(stageId),
-          onStageProgress: (stageId, message) => {
-            setStageProgress(prev => ({ ...prev, [stageId]: message }));
-            setStageNotes(prev => ({ ...prev, [stageId]: message }));
-          },
-          onStageComplete: (stageId, note) => {
-            setStageNotes(prev => ({ ...prev, [stageId]: note }));
-            setStageProgress(prev => {
-              const next = { ...prev };
-              delete next[stageId];
-              return next;
-            });
-            setCompletedStages(prev => (prev.includes(stageId) ? prev : [...prev, stageId]));
-          }
-        }
-      });
-
-      setGeneratedPack(result);
-      setProfile(nextProfile);
-      saveStoredLearningProfile(nextProfile);
-      setGenerateMessage(
-        result.generatedBy === 'ai' || result.generatedBy === 'mixed'
-          ? language === 'zh'
-            ? '多智能体流水线已完成，资源包已按画像生成并通过安全审核。'
-            : 'Multi-agent pipeline finished; resources were generated and safety-reviewed.'
-          : language === 'zh'
-            ? 'AI 暂不可用，已使用本地规则生成可演示资源包。'
-            : 'AI unavailable; a local fallback resource pack was generated.'
-      );
-    } catch (error) {
-      console.warn('Agent pipeline failed:', error);
-      setGenerateMessage(
-        language === 'zh' ? '生成失败，请检查 AI 配置后重试。' : 'Generation failed. Check AI configuration and retry.'
-      );
-    } finally {
-      setIsGenerating(false);
-      setActiveStage('');
-    }
   };
 
   const userInitial = user?.firstName?.charAt(0)?.toUpperCase() || 'A';
   const displayName = user?.firstName
     ? `${user.firstName}${user?.lastName ? ` ${user.lastName}` : ''}`
-    : 'Learning pilot';
+    : copy.learningPilot;
+
+  const examSuffix = examDate ? ` · ${daysUntilExamLabel}` : '';
 
   const stats = [
     {
       id: 'target',
-      label: 'Target',
+      label: copy.target,
       value: profile.targetScore,
       detail:
         language === 'zh'
-          ? `${targetConfig.label} · ${targetConfig.sections.length} 项分目标`
-          : `${targetConfig.labelEn} · ${targetConfig.sections.length} section targets`,
+          ? `${targetConfig.label} · ${copy.sectionTargets(targetConfig.sections.length)}`
+          : `${targetConfig.labelEn} · ${copy.sectionTargetsEn(targetConfig.sections.length)}`,
       icon: Target,
       configurable: true
     },
     {
       id: 'rhythm',
-      label: 'Rhythm',
+      label: copy.rhythm,
       value:
         language === 'zh'
           ? profile.studyPace
           : `${targetSettings.studyDaysPerWeek} days/week, ${targetSettings.minutesPerDay} minutes/day`,
-      detail:
-        language === 'zh'
-          ? `每周 ${weeklyMinutes} 分钟 · ${targetSettings.extraPractice.length} 项加练${examDate ? ` · ${daysUntilExamLabel}` : ''}`
-          : `${weeklyMinutes} min/week · ${targetSettings.extraPractice.length} extra drills${examDate ? ` · ${daysUntilExamLabel}` : ''}`,
+      detail: copy.weeklyMinutes(weeklyMinutes, targetSettings.extraPractice.length, examSuffix),
       icon: Clock,
       configurable: true
     },
-    { label: 'Strongest', value: strongestDimension.label, detail: `${profile.dimensions[strongestDimension.key]} / 100`, icon: ShieldCheck }
+    {
+      label: copy.strongest,
+      value: localize(strongestDimension.label, language),
+      detail: `${profile.dimensions[strongestDimension.key]} / 100`,
+      icon: ShieldCheck
+    }
   ];
 
   return (
     <ProtectedRoute>
-      <main className="min-h-screen bg-[#f8fafc] text-slate-900">
+      <main className="app-page min-h-screen text-slate-900">
         <div className="mx-auto max-w-7xl px-6 py-6 lg:px-8">
           <header className="border-b border-slate-200 pb-5">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-2">
-                <p className="text-[11px] uppercase tracking-normal text-slate-500">Learning studio</p>
-                <h1 className="text-3xl font-semibold text-slate-950">Personalized English workspace</h1>
+                <p className="text-[11px] uppercase tracking-normal text-slate-500">{copy.eyebrow}</p>
+                <h1 className="text-3xl font-semibold text-slate-950">{copy.title}</h1>
                 <p className="max-w-3xl text-sm leading-7 text-slate-600">{profileSummary}</p>
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+                <div className="flex items-center gap-3 surface-muted px-4 py-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-950 text-white">
                     {userInitial}
                   </div>
                   <div>
                     <p className="font-semibold text-slate-950">{displayName}</p>
-                    <p className="text-xs uppercase tracking-normal text-slate-500">{track.chip}</p>
+                    <p className="text-xs uppercase tracking-normal text-slate-500">{localize(track.chip, language)}</p>
                   </div>
                 </div>
-                <button
-                  onClick={() => router.push('/profile')}
+                <FastLink
+                  href="/profile"
                   className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-950"
                 >
-                  Profile
+                  {copy.profile}
                   <Route className="h-4 w-4" />
-                </button>
+                </FastLink>
                 <button
                   onClick={handleLogout}
                   className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
                 >
-                  Logout
+                  {copy.logout}
                   <LogOut className="h-4 w-4" />
                 </button>
               </div>
@@ -523,7 +391,7 @@ export default function DashboardPage() {
                 return (
                   <button
                     key={item.id}
-                    onClick={() => handleModeChange(item.id)}
+                    onClick={() => onModeChange(item.id)}
                     className={`rounded-full border px-4 py-2 text-sm transition ${
                       active
                         ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
@@ -541,24 +409,19 @@ export default function DashboardPage() {
             {stats.map(stat => {
               const Icon = stat.icon;
               return (
-                <div key={stat.label} className="rounded-lg border border-slate-200 bg-white p-5">
+                <div key={stat.label} className="surface-card p-5">
                   <div className="flex items-center justify-between">
                     <p className="text-[11px] uppercase tracking-normal text-slate-500">{stat.label}</p>
                     <div className="flex items-center gap-2">
                       {stat.configurable && (
-                        <button
-                          type="button"
-                          onClick={() => setSettingsOpen(prev => !prev)}
-                          className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${
-                            settingsOpen
-                              ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                              : 'border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-900'
-                          }`}
-                          aria-label={language === 'zh' ? '目标与节奏设置' : 'Target and rhythm settings'}
-                          title={language === 'zh' ? '目标与节奏设置' : 'Target and rhythm settings'}
+                        <FastLink
+                          href={`/dashboard/settings?section=${stat.id === 'rhythm' ? 'rhythm' : 'target'}`}
+                          className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-500 transition hover:border-slate-300 hover:text-slate-900"
+                          aria-label={copy.settingsAria}
+                          title={copy.settingsAria}
                         >
                           <Settings className="h-4 w-4" />
-                        </button>
+                        </FastLink>
                       )}
                       <Icon className="h-4 w-4 text-emerald-600" />
                     </div>
@@ -570,633 +433,48 @@ export default function DashboardPage() {
             })}
           </section>
 
-          <PreStudyDiagnosticPanel
-            language={language}
-            mode={activeMode}
-            profile={profile}
-            onProfileChange={setProfile}
-          />
-
-          {settingsOpen && (
-            <section className="mt-4 rounded-lg border border-slate-200 bg-white p-5">
-              <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                <div>
-                  <p className="text-[11px] uppercase tracking-normal text-emerald-700">Gear settings</p>
-                  <h2 className="mt-2 text-2xl font-semibold text-slate-950">目标与节奏设置</h2>
-                  <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-600">
-                    根据考试类型限定合理上下限，设置会同步影响学习路径、资源包和加练任务。
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSettingsOpen(false)}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-950"
-                >
-                  完成
-                </button>
-              </div>
-
-              <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_1fr_1.2fr]">
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-slate-950">目标分数</p>
-                      <p className="text-xs text-slate-500">
-                        {language === 'zh' ? targetConfig.label : targetConfig.labelEn}: {targetConfig.min} - {targetConfig.max}
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-emerald-700">
-                      {profile.targetScore}
-                    </span>
-                  </div>
-                  <p className="mt-3 text-xs leading-5 text-slate-500">
-                    分项目标会自动汇总为总目标，四六级、考研英语和托福按分项累加，雅思按四项均分换算。
-                  </p>
-
-                  <div className="mt-4 space-y-4">
-                    {targetConfig.sections.map(section => {
-                      const sectionScore = targetSettings.sectionScores[section.id] ?? section.defaultValue;
-                      const updateSectionScore = (value: number) =>
-                        updateTargetSettings({
-                          sectionScores: {
-                            ...targetSettings.sectionScores,
-                            [section.id]: value
-                          }
-                        });
-
-                      return (
-                        <div key={section.id}>
-                          <div className="flex items-center justify-between gap-3 text-sm">
-                            <span className="text-slate-600">
-                              {language === 'zh' ? section.label : section.labelEn}
-                            </span>
-                            <input
-                              type="number"
-                              min={section.min}
-                              max={section.max}
-                              step={section.step}
-                              value={sectionScore}
-                              onChange={event => updateSectionScore(Number(event.target.value))}
-                              aria-label={language === 'zh' ? section.label : section.labelEn}
-                              className="w-24 rounded-lg border border-slate-200 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-900 outline-none focus:border-emerald-300"
-                            />
-                          </div>
-                          <input
-                            type="range"
-                            min={section.min}
-                            max={section.max}
-                            step={section.step}
-                            value={sectionScore}
-                            onChange={event => updateSectionScore(Number(event.target.value))}
-                            className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-emerald-600"
-                          />
-                          <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
-                            <span>{section.min}</span>
-                            <span>{section.max}</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-slate-950">学习节奏</p>
-                      <p className="text-xs text-slate-500">每周 3-7 天，每天 20-120 分钟</p>
-                    </div>
-                    <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-emerald-700">
-                      {language === 'zh' ? `每周 ${weeklyMinutes} 分钟` : `${weeklyMinutes} min/week`}
-                    </span>
-                  </div>
-
-                  <div className="mt-5 space-y-4">
-                    <div>
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-slate-600">每周学习天数</span>
-                        <input
-                          type="number"
-                          min={3}
-                          max={7}
-                          step={1}
-                          value={targetSettings.studyDaysPerWeek}
-                          onChange={event => updateTargetSettings({ studyDaysPerWeek: Number(event.target.value) })}
-                          aria-label={language === 'zh' ? '每周学习天数' : 'Study days per week'}
-                          className="w-20 rounded-lg border border-slate-200 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-900 outline-none focus:border-emerald-300"
-                        />
-                      </div>
-                      <input
-                        type="range"
-                        min={3}
-                        max={7}
-                        step={1}
-                        value={targetSettings.studyDaysPerWeek}
-                        onChange={event => updateTargetSettings({ studyDaysPerWeek: Number(event.target.value) })}
-                        className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-emerald-600"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-slate-600">每天学习时长</span>
-                        <input
-                          type="number"
-                          min={20}
-                          max={120}
-                          step={5}
-                          value={targetSettings.minutesPerDay}
-                          onChange={event => updateTargetSettings({ minutesPerDay: Number(event.target.value) })}
-                          aria-label={language === 'zh' ? '每天学习时长' : 'Minutes per day'}
-                          className="w-24 rounded-lg border border-slate-200 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-900 outline-none focus:border-emerald-300"
-                        />
-                      </div>
-                      <input
-                        type="range"
-                        min={20}
-                        max={120}
-                        step={5}
-                        value={targetSettings.minutesPerDay}
-                        onChange={event => updateTargetSettings({ minutesPerDay: Number(event.target.value) })}
-                        className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-emerald-600"
-                      />
-                    </div>
-
-                    <div className="rounded-lg border border-slate-200 bg-white p-3">
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-center gap-2">
-                          <CalendarDays className="h-4 w-4 text-emerald-600" />
-                          <div>
-                            <p className="text-sm font-semibold text-slate-950">
-                              {language === 'zh' ? '考试日期' : 'Exam date'}
-                            </p>
-                            <p className="text-xs text-slate-500">{daysUntilExamModeLabel}</p>
-                          </div>
-                        </div>
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                            typeof daysUntilExam === 'number' && daysUntilExam <= 14 && daysUntilExam >= 0
-                              ? 'bg-amber-50 text-amber-700'
-                              : 'bg-emerald-50 text-emerald-700'
-                          }`}
-                        >
-                          {daysUntilExamLabel}
-                        </span>
-                      </div>
-                      <input
-                        type="date"
-                        min={getTodayDateValue()}
-                        value={examDate}
-                        onChange={event => handleExamDateChange(event.target.value)}
-                        aria-label={language === 'zh' ? '考试日期' : 'Exam date'}
-                        className="mt-3 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-emerald-300"
-                      />
-                      <p className="mt-2 text-xs leading-5 text-slate-500">
-                        {language === 'zh'
-                          ? '剩余天数会同步影响画像页的考前路径生成。'
-                          : 'Days left will sync into profile-based study path planning.'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-slate-950">加练选项</p>
-                      <p className="text-xs text-slate-500">至少保留 1 项，资源生成会优先照顾这些任务。</p>
-                    </div>
-                    <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-emerald-700">
-                      {language === 'zh'
-                        ? `${targetSettings.extraPractice.length} 项`
-                        : `${targetSettings.extraPractice.length} selected`}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {availableExtraPracticeOptions.map(option => {
-                      const active = selectedExtraPractice.has(option.id);
-                      const onlySelected = active && targetSettings.extraPractice.length === 1;
-
-                      return (
-                        <label
-                          key={option.id}
-                          className={`flex gap-3 rounded-lg border p-3 transition ${
-                            onlySelected ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
-                          } ${
-                            active
-                              ? 'border-emerald-300 bg-emerald-50'
-                              : 'border-slate-200 bg-white hover:border-slate-300'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={active}
-                            onChange={() => toggleExtraPractice(option.id)}
-                            disabled={onlySelected}
-                            className="mt-1 h-4 w-4 rounded border-slate-300 accent-emerald-600"
-                          />
-                          <span>
-                            <span className="block text-sm font-semibold text-slate-950">{option.label}</span>
-                            <span className="mt-1 block text-xs leading-5 text-slate-500">{option.description}</span>
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            </section>
-          )}
-
-          <section className="mt-5 grid gap-5 xl:grid-cols-[1fr_1.05fr_0.9fr]">
-            <div className="rounded-lg border border-slate-200 bg-white p-6">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-[11px] uppercase tracking-normal text-slate-500">Profile snapshot</p>
-                  <h2 className="mt-2 text-2xl font-semibold text-slate-950">Six-dimensional learning profile</h2>
-                </div>
-                <button
-                  onClick={() => router.push('/profile')}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600 transition hover:border-slate-300 hover:text-slate-950"
-                >
-                  Edit
-                  <ArrowUpRight className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="mt-5 space-y-4">
-                {modeLearningDimensions.map(dimension => {
-                  const value = profile.dimensions[dimension.key];
-                  return (
-                    <div key={dimension.key} className="space-y-2">
-                      <div className="flex items-center justify-between gap-4 text-sm">
-                        <div>
-                          <p className="font-medium text-slate-800">{dimension.label}</p>
-                          <p className="text-xs text-slate-500">{dimension.hint}</p>
-                        </div>
-                        <span className="text-sm font-semibold text-slate-950">{value}</span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className={`h-full rounded-full ${
-                            value >= 75
-                              ? 'bg-emerald-500'
-                              : value >= 60
-                                ? 'bg-sky-500'
-                                : 'bg-amber-500'
-                          }`}
-                          style={{ width: `${value}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <p className="text-xs uppercase tracking-normal text-slate-500">Strengths</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {profile.strengths.map(item => (
-                    <span key={item} className="rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs text-emerald-700">
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <p className="text-xs uppercase tracking-normal text-slate-500">Weak spots</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {profile.weaknesses.map(item => (
-                    <span key={item} className="rounded-full border border-amber-200 bg-white px-3 py-1 text-xs text-amber-700">
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <p className="text-xs uppercase tracking-normal text-slate-500">Preferences</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {profile.learningPreferences.map(item => (
-                    <span key={item} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600">
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-slate-200 bg-white p-6">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-[11px] uppercase tracking-normal text-slate-500">Agent pipeline</p>
-                  <h2 className="mt-2 text-2xl font-semibold text-slate-950">Multi-agent resource generation</h2>
-                </div>
-                <button
-                  onClick={handleGenerate}
-                  disabled={isGenerating}
-                  className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-3 text-sm font-semibold transition ${
-                    isGenerating
-                      ? 'cursor-not-allowed border border-slate-200 bg-slate-50 text-slate-400'
-                      : 'bg-slate-950 text-white hover:bg-slate-800'
-                  }`}
-                >
-                  {isGenerating ? (
-                    <>
-                      <RefreshCw className="h-4 w-4 animate-spin" />
-                      Generating
-                    </>
-                  ) : (
-                    <>
-                      Generate pack
-                      <Sparkles className="h-4 w-4" />
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {generateMessage && (
-                <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                  {generateMessage}
-                </div>
-              )}
-
-              <div className="mt-5 space-y-3">
-                {agentStages.map((stage, index) => {
-                  const active = isGenerating && activeStage === stage.id;
-                  const done = completedStages.includes(stage.id);
-                  return (
-                    <div
-                      key={stage.id}
-                      className={`flex items-start gap-4 rounded-lg border p-4 transition ${
-                        active
-                          ? 'border-emerald-300 bg-emerald-50'
-                          : done
-                            ? 'border-slate-200 bg-slate-50'
-                            : 'border-slate-200 bg-white'
-                      }`}
-                    >
-                      <div
-                        className={`mt-0.5 flex h-9 w-9 items-center justify-center rounded-lg text-sm font-semibold ${
-                          active
-                            ? 'bg-emerald-600 text-white'
-                            : done
-                              ? 'bg-slate-950 text-white'
-                              : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {done ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-semibold text-slate-950">{stage.title}</p>
-                            <p className="text-xs uppercase tracking-normal text-slate-500">{stage.role}</p>
-                          </div>
-                          <span className="text-xs text-slate-500">
-                            {done ? 'done' : active ? 'running' : 'idle'}
-                          </span>
-                        </div>
-                        <p className="mt-2 text-sm leading-7 text-slate-600">{stage.description}</p>
-                        {(stageNotes[stage.id] || stageProgress[stage.id]) && (
-                          <div
-                            className={`mt-3 rounded-lg border bg-white p-3 text-sm leading-7 ${
-                              stageProgress[stage.id] && !completedStages.includes(stage.id)
-                                ? 'border-sky-200 text-sky-800'
-                                : 'border-slate-200 text-slate-700'
-                            }`}
-                          >
-                            {stageProgress[stage.id] && !completedStages.includes(stage.id) ? (
-                              <span className="inline-flex items-center gap-2">
-                                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                                {stageProgress[stage.id]}
-                              </span>
-                            ) : (
-                              stageNotes[stage.id]
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-                <div className="flex items-center gap-2 text-slate-500">
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                  {generatedPack?.safetyReview.passed
-                    ? language === 'zh'
-                      ? '安全智能体：审核通过'
-                      : 'Safety agent: passed'
-                    : language === 'zh'
-                      ? '安全智能体：存在风险提示'
-                      : 'Safety agent: risks flagged'}
-                </div>
-                <p className="mt-2 leading-7">
-                  {generatedPack?.safetyReview.sanitizedNote ??
-                    (language === 'zh'
-                      ? '生成资源包后将由安全智能体检查事实性、敏感内容与来源标注。'
-                      : 'After generation, the safety agent checks facts, sensitive content, and citations.')}
-                </p>
-                {generatedPack?.safetyReview.risks.length ? (
-                  <ul className="mt-3 space-y-1 text-xs text-amber-800">
-                    {generatedPack.safetyReview.risks.map(risk => (
-                      <li key={risk}>· {risk}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-slate-200 bg-white p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-[11px] uppercase tracking-normal text-slate-500">Learning path</p>
-                  <h2 className="mt-2 text-2xl font-semibold text-slate-950">{activeStudyPathTitle}</h2>
-                  <p className="mt-2 text-sm text-slate-600">
-                    {language === 'zh'
-                      ? '点击任一路径步骤，系统会按今日学习时长推荐题库并支持打卡。'
-                      : 'Click a path step to get question recommendations for today and check in when done.'}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">
-                    {language === 'zh'
-                      ? checkedInToday
-                        ? `今日已打卡 · 连续 ${checkinStreak} 天`
-                        : `连续打卡 ${checkinStreak} 天`
-                      : checkedInToday
-                        ? `Checked in · ${checkinStreak}-day streak`
-                        : `${checkinStreak}-day streak`}
-                  </span>
-                  <div className="rounded-lg bg-slate-950 px-3 py-2 text-xs font-semibold uppercase tracking-normal text-white">
-                    {track.chip}
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-5 space-y-3">
-                {activeStudyPathPlan?.mode === 'short_sprint' &&
-                  activeStudyPathPlan.sprintAdvice.map((item, index) => {
-                    const pathItem = buildPathItemFromSprint(item, index);
-                    const completed = isPathCompletedToday(pathItem.id);
-                    const active = selectedPathItem?.id === pathItem.id;
-                    return (
-                      <button
-                        key={`${item.focus}-${index}`}
-                        type="button"
-                        onClick={() => setSelectedPathItem(pathItem)}
-                        className={`flex w-full items-start gap-3 rounded-lg border p-4 text-left transition ${
-                          active
-                            ? 'border-sky-300 bg-sky-50'
-                            : completed
-                              ? 'border-emerald-200 bg-emerald-50/60'
-                              : 'border-amber-200 bg-amber-50 hover:border-amber-300'
-                        }`}
-                      >
-                        <div
-                          className={`mt-0.5 flex h-9 w-9 items-center justify-center rounded-lg text-sm font-semibold ${
-                            completed ? 'bg-emerald-600 text-white' : 'bg-white text-amber-700'
-                          }`}
-                        >
-                          {completed ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-semibold text-slate-950">{item.focus}</p>
-                          <p className="mt-2 text-sm leading-7 text-slate-600">{item.dailyAction}</p>
-                          <p className="mt-1 text-xs leading-5 text-slate-500">{item.avoid}</p>
-                        </div>
-                      </button>
-                    );
-                  })}
-
-                {activeStudyPathPlan &&
-                  activeStudyPathPlan.mode !== 'short_sprint' &&
-                  activeStudyPathPlan.studyPlan.map((phase, index) => {
-                    const pathItem = buildPathItemFromPhase(phase, index);
-                    const completed = isPathCompletedToday(pathItem.id);
-                    const active = selectedPathItem?.id === pathItem.id;
-                    return (
-                      <button
-                        key={`${phase.phase}-${phase.dateRange}`}
-                        type="button"
-                        onClick={() => setSelectedPathItem(pathItem)}
-                        className={`flex w-full items-start gap-3 rounded-lg border p-4 text-left transition ${
-                          active
-                            ? 'border-sky-300 bg-sky-50'
-                            : completed
-                              ? 'border-emerald-200 bg-emerald-50/60'
-                              : 'border-slate-200 bg-slate-50 hover:border-slate-300'
-                        }`}
-                      >
-                        <div
-                          className={`mt-0.5 flex h-9 w-9 items-center justify-center rounded-lg text-sm font-semibold ${
-                            completed ? 'bg-emerald-600 text-white' : 'bg-white text-slate-700'
-                          }`}
-                        >
-                          {completed ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-semibold text-slate-950">{phase.phase}</p>
-                            <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] tracking-normal text-slate-500">
-                              {phase.dateRange}
-                            </span>
-                          </div>
-                          <p className="mt-2 text-sm leading-7 text-slate-600">{phase.goal}</p>
-                          <p className="mt-1 text-xs leading-5 text-slate-500">{phase.practiceFrequency}</p>
-                        </div>
-                      </button>
-                    );
-                  })}
-
-                {!activeStudyPathPlan &&
-                  blueprint.pathSteps.map((step, index) => {
-                    const pathItem = buildPathItemFromBlueprint(step, index);
-                    const completed = isPathCompletedToday(pathItem.id);
-                    const active = selectedPathItem?.id === pathItem.id;
-                    return (
-                      <button
-                        key={step.title}
-                        type="button"
-                        onClick={() => setSelectedPathItem(pathItem)}
-                        className={`flex w-full items-start gap-3 rounded-lg border p-4 text-left transition ${
-                          active
-                            ? 'border-sky-300 bg-sky-50'
-                            : completed
-                              ? 'border-emerald-200 bg-emerald-50/60'
-                              : 'border-slate-200 bg-slate-50 hover:border-slate-300'
-                        }`}
-                      >
-                        <div
-                          className={`mt-0.5 flex h-9 w-9 items-center justify-center rounded-lg text-sm font-semibold ${
-                            completed ? 'bg-emerald-600 text-white' : 'bg-white text-slate-700'
-                          }`}
-                        >
-                          {completed ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-semibold text-slate-950">{step.title}</p>
-                            <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] uppercase tracking-normal text-slate-500">
-                              {step.time}
-                            </span>
-                          </div>
-                          <p className="mt-2 text-sm leading-7 text-slate-600">{step.detail}</p>
-                        </div>
-                      </button>
-                    );
-                  })}
-              </div>
-
-              {selectedPathItem && (
-                <DailyStudyTaskPanel
-                  language={language}
-                  mode={activeMode}
-                  profile={profile}
-                  plan={activeStudyPathPlan}
-                  pathItem={selectedPathItem}
-                  defaultMinutes={targetSettings.minutesPerDay}
-                  isCompletedToday={isPathCompletedToday(selectedPathItem.id)}
-                  onClose={() => setSelectedPathItem(null)}
-                  onCheckin={() => setCheckinTick(tick => tick + 1)}
-                />
-              )}
-
-              <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <p className="text-xs uppercase tracking-normal text-slate-500">
-                  {activeStudyPathPlan ? (language === 'zh' ? '规划依据' : 'Plan evidence') : 'Current prompt'}
-                </p>
-                <p className="mt-3 text-sm leading-7 text-slate-700">
-                  {activeStudyPathPlan
-                    ? activeStudyPathPlan.adjustmentReason[0] ?? activeStudyPathPlan.riskNotes[0]
-                    : blueprint.samplePrompt}
-                </p>
-              </div>
-            </div>
+          <section id="ai-personalized-practice" className="scroll-mt-24">
+            <PersonalizedPracticePanel
+              language={language}
+              mode={activeMode}
+              profile={profile}
+              plan={activeStudyPathPlan}
+              pathItem={aiPracticePathItem}
+              defaultMinutes={targetSettings.minutesPerDay}
+              isCompletedToday={isPathCompletedToday(aiPracticePathItem.id)}
+              onProfileChange={setProfile}
+              onCheckin={() => setCheckinTick(tick => tick + 1)}
+            />
           </section>
 
-          <section className="mt-5 rounded-lg border border-slate-200 bg-white p-6">
+          <DashboardStudioModules
+            language={language}
+            profile={profile}
+            mode={activeMode}
+            weakestLabel={localize(sortedDimensions[0].label, language)}
+            diagnosticResult={diagnosticResult}
+            generatedPack={generatedPack}
+            activeStudyPathPlan={activeStudyPathPlan}
+            activeStudyPathTitleKey={activeStudyPathTitle}
+            blueprintPathTitle={blueprint.pathTitle}
+            checkinStreak={checkinStreak}
+          />
+
+          <section id="generated-resources" className="mt-5 surface-card p-6 scroll-mt-24">
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <div>
-                <p className="text-[11px] uppercase tracking-normal text-slate-500">Generated resources</p>
-                <h2 className="mt-2 text-2xl font-semibold text-slate-950">{blueprint.resourceLead}</h2>
+                <p className="text-[11px] uppercase tracking-normal text-slate-500">{copy.generatedResources}</p>
+                <h2 className="mt-2 text-2xl font-semibold text-slate-950">{localize(blueprint.resourceLead, language)}</h2>
               </div>
-              <p className="max-w-3xl text-sm leading-7 text-slate-600">
-                These resource cards are generated from the current mode and profile state, so changing the learner
-                setup immediately reshapes the content.
-              </p>
+              <p className="max-w-3xl text-sm leading-7 text-slate-600">{copy.generatedResourcesHint}</p>
             </div>
 
             {generatedPack?.stageNotes.coach && (
               <div className="mt-5 rounded-lg border border-violet-200 bg-violet-50 p-4">
                 <p className="text-[11px] uppercase tracking-normal text-violet-700">
-                  {language === 'zh' ? '辅导智能体' : 'Coach agent'}
+                  {copy.coachAgent}
                 </p>
-                <p className="mt-2 text-sm leading-7 text-slate-800">{generatedPack.stageNotes.coach}</p>
+                <p className="mt-2 text-sm leading-7 text-slate-800">{localize(generatedPack.stageNotes.coach, language)}</p>
               </div>
             )}
 
@@ -1204,23 +482,22 @@ export default function DashboardPage() {
               {resourceDeck.map(resource => {
                 const Icon = resourceIcons[resource.id] ?? FileText;
                 const accent = resourceTypeById.get(resource.id)?.accent ?? 'bg-slate-50 text-slate-700 border-slate-200';
-                const hasPractice = Boolean(getResourcePracticeRoute(activeMode, resource.id));
+                const cardRoute = resolvePracticeRoute(activeMode, resource.id);
 
                 return (
-                  <button
+                  <FastLink
                     key={resource.id}
-                    onClick={() => setSelectedResourceId(resource.id)}
-                    className={`rounded-lg border p-5 text-left transition ${
-                      selectedResource.id === resource.id
-                        ? 'border-emerald-300 bg-emerald-50'
-                        : 'border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-white'
-                    }`}
+                    href={cardRoute.href}
+                    className="interactive block rounded-lg border border-slate-200 bg-slate-50 p-5 text-left hover:border-sky-300 hover:bg-white"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className={`rounded-lg border px-3 py-2 text-xs font-semibold uppercase tracking-normal ${accent}`}>
                         {resource.id}
                       </div>
-                      <Icon className="h-5 w-5 text-slate-500" />
+                      <div className="flex items-center gap-2">
+                        <ArrowUpRight className="h-4 w-4 text-sky-600" />
+                        <Icon className="h-5 w-5 text-slate-500" />
+                      </div>
                     </div>
                     <h3 className="mt-4 text-xl font-semibold text-slate-950">{resource.title}</h3>
                     <p className="mt-3 text-sm leading-7 text-slate-600">{resource.description}</p>
@@ -1230,35 +507,56 @@ export default function DashboardPage() {
                           {tag}
                         </span>
                       ))}
-                      {hasPractice && (
-                        <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs text-sky-700">
-                          {language === 'zh' ? '可进入练习' : 'Practice ready'}
-                        </span>
-                      )}
+                      <span
+                        className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                          cardRoute.ready
+                            ? 'border-sky-200 bg-sky-50 text-sky-700'
+                            : 'border-amber-200 bg-amber-50 text-amber-800'
+                        }`}
+                      >
+                        {language === 'zh' ? cardRoute.labelZh : cardRoute.labelEn}
+                      </span>
                     </div>
+                  </FastLink>
+                );
+              })}
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              {resourceDeck.map(resource => {
+                const active = selectedResource.id === resource.id;
+                return (
+                  <button
+                    key={resource.id}
+                    type="button"
+                    onClick={() => setSelectedResourceId(resource.id)}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                    }`}
+                  >
+                    {resource.id}
                   </button>
                 );
               })}
             </div>
 
-            <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-5">
+            <div id="resource-detail" className="mt-4 surface-muted scroll-mt-24 p-5">
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div>
-                  <p className="text-[11px] uppercase tracking-normal text-slate-500">Resource detail</p>
+                  <p className="text-[11px] uppercase tracking-normal text-slate-500">{copy.resourceDetail}</p>
                   <h3 className="mt-2 text-2xl font-semibold text-slate-950">{resourceArtifact.title}</h3>
                   <p className="mt-2 text-sm text-slate-600">{resourceArtifact.modality}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {practiceRoute && (
-                    <button
-                      type="button"
-                      onClick={() => router.push(practiceRoute.href)}
-                      className="inline-flex items-center gap-2 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100"
-                    >
-                      {language === 'zh' ? practiceRoute.labelZh : practiceRoute.labelEn}
-                      <ArrowUpRight className="h-4 w-4" />
-                    </button>
-                  )}
+                  <FastLink
+                    href={practiceRoute.href}
+                    className="inline-flex items-center gap-2 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100"
+                  >
+                    {language === 'zh' ? practiceRoute.labelZh : practiceRoute.labelEn}
+                    <ArrowUpRight className="h-4 w-4" />
+                  </FastLink>
                   <div
                     className={`inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs font-semibold uppercase tracking-normal ${
                       generatedPack?.safetyReview.passed === false
@@ -1267,20 +565,20 @@ export default function DashboardPage() {
                     }`}
                   >
                     <ShieldCheck className="h-4 w-4" />
-                    {generatedPack?.safetyReview.passed === false ? 'review' : 'checked'}
+                    {generatedPack?.safetyReview.passed === false ? copy.safetyReview : copy.safetyChecked}
                   </div>
                 </div>
               </div>
 
               {resourceArtifact.markdown ? (
-                <div className="mt-5 rounded-lg border border-slate-200 bg-white p-4">
+                <div className="mt-5 surface-card p-4">
                   <MarkdownContent content={resourceArtifact.markdown} />
                 </div>
               ) : null}
 
               <div className="mt-5 grid gap-4 lg:grid-cols-2">
                 {resourceArtifact.sections.map(section => (
-                  <div key={section.title} className="rounded-lg border border-slate-200 bg-white p-4">
+                  <div key={section.title} className="surface-card p-4">
                     <p className="font-semibold text-slate-950">{section.title}</p>
                     <ul className="mt-3 space-y-2 text-sm leading-7 text-slate-600">
                       {section.items.map((item, index) => (
@@ -1294,28 +592,28 @@ export default function DashboardPage() {
                 ))}
               </div>
 
-              <div className="mt-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm leading-7 text-slate-600">
+              <div className="mt-4 surface-card px-4 py-3 text-sm leading-7 text-slate-600">
                 {resourceArtifact.safetyNote}
                 {generatedPack?.safetyReview.citationsNeeded.length ? (
                   <p className="mt-2 text-xs text-amber-700">
-                    {language === 'zh' ? '需引用来源：' : 'Citations needed: '}
+                    {copy.citationsNeeded}
                     {generatedPack.safetyReview.citationsNeeded.join(' · ')}
                   </p>
                 ) : null}
               </div>
             </div>
 
-            <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-5">
+            <div className="mt-6 surface-muted p-5">
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div>
-                  <p className="text-[11px] uppercase tracking-normal text-slate-500">Built-in question bank</p>
-                  <h3 className="mt-2 text-2xl font-semibold text-slate-950">题库接入预览</h3>
+                  <p className="text-[11px] uppercase tracking-normal text-slate-500">{copy.questionBankEyebrow}</p>
+                  <h3 className="mt-2 text-2xl font-semibold text-slate-950">{copy.questionBankTitle}</h3>
                   <p className="mt-2 text-sm leading-7 text-slate-600">
                     {formatQuestionBankSummary(questionBankSummary, language)}
                   </p>
                 </div>
-                <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-normal text-slate-500">
-                  {track.chip}
+                <div className="surface-card px-3 py-2 text-xs font-semibold uppercase tracking-normal text-slate-500">
+                  {localize(track.chip, language)}
                 </div>
               </div>
 
@@ -1323,47 +621,51 @@ export default function DashboardPage() {
                 {recommendedQuestionBankItems.length > 0 ? (
                   recommendedQuestionBankItems.map(item => {
                     const bankPracticeRoute = getQuestionBankPracticeRoute(activeMode, item.section);
+                    const bankItemHref = getQuestionBankItemHref(item, activeMode) ?? bankPracticeRoute.href;
 
                     return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => bankPracticeRoute && router.push(bankPracticeRoute.href)}
-                      disabled={!bankPracticeRoute}
-                      className={`rounded-lg border p-4 text-left transition ${
-                        bankPracticeRoute
-                          ? 'border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50'
-                          : 'cursor-default border-slate-200 bg-white'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-600">
-                          {getQuestionBankSectionLabel(item.section, language)}
-                        </span>
-                        <span className="text-xs uppercase tracking-normal text-slate-400">{item.source}</span>
-                      </div>
-                      <p className="mt-3 font-semibold text-slate-950">{item.title}</p>
-                      <p className="mt-2 text-xs leading-5 text-slate-500">
-                        {formatQuestionBankMeta(item.questions.length, item.estimatedMinutes, item.difficulty, language)}
-                      </p>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {item.skills.slice(0, 3).map(skill => (
-                          <span key={skill} className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-500">
-                            {skill}
+                      <FastLink
+                        key={item.id}
+                        href={bankItemHref}
+                        className="block rounded-lg border border-slate-200 bg-white p-4 text-left transition hover:border-sky-300 hover:bg-sky-50"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-600">
+                            {getQuestionBankSectionLabel(item.section, language)}
                           </span>
-                        ))}
-                      </div>
-                      {bankPracticeRoute && (
-                        <p className="mt-3 text-xs font-semibold text-sky-700">
-                          {language === 'zh' ? bankPracticeRoute.labelZh : bankPracticeRoute.labelEn}
+                          <ArrowUpRight className="h-4 w-4 text-sky-600" />
+                        </div>
+                        <p className="mt-3 font-semibold text-slate-950">{localize(item.title, language)}</p>
+                        <p className="mt-2 text-xs leading-5 text-slate-500">
+                          {formatQuestionBankMeta(item.questions.length, item.estimatedMinutes, item.difficulty, language)}
                         </p>
-                      )}
-                    </button>
-                  );
+                        {item.importNote ? (
+                          <p className="mt-2 text-xs leading-5 text-amber-700">
+                            {language === 'zh' ? '本地导入 · 待结构化答案' : 'Local import · answers pending'}
+                          </p>
+                        ) : null}
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {item.skills.slice(0, 3).map(skill => (
+                            <span key={skill} className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-500">
+                              {localize(skill, language)}
+                            </span>
+                          ))}
+                        </div>
+                        <p className="mt-3 text-xs font-semibold text-sky-700">
+                          {item.resourcePath
+                            ? language === 'zh'
+                              ? '查看导入资源'
+                              : 'Open imported resource'
+                            : language === 'zh'
+                              ? bankPracticeRoute.labelZh
+                              : bankPracticeRoute.labelEn}
+                        </p>
+                      </FastLink>
+                    );
                   })
                 ) : (
-                  <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600 lg:col-span-3">
-                    当前轨道还没有题库样例，可以按 JSON schema 导入自建题目。
+                  <div className="surface-card p-4 text-sm text-slate-600 lg:col-span-3">
+                    {copy.questionBankEmpty}
                   </div>
                 )}
               </div>

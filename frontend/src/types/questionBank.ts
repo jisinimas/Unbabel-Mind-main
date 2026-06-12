@@ -49,6 +49,9 @@ export interface QuestionBankItem {
   passage?: string;
   transcript?: string;
   prompt?: string;
+  resourcePath?: string;
+  resourceLabel?: string;
+  importNote?: string;
   questions: QuestionBankQuestion[];
   safetyNote: string;
 }

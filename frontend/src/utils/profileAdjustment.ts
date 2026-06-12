@@ -24,8 +24,9 @@ export const adjustProfileWithPractice = async (
 ): Promise<{ profile: LearningProfile; generatedBy: 'ai' | 'local' }> => {
   let nextProfile = profile;
 
-  for (const record of records.slice(0, 3)) {
-    nextProfile = updateProfileByPracticeRecord(nextProfile, record);
+  const latestRecord = records[0];
+  if (latestRecord) {
+    nextProfile = updateProfileByPracticeRecord(nextProfile, latestRecord, records);
   }
 
   if (!options.useAi || records.length === 0) {
@@ -46,10 +47,7 @@ export const adjustProfileWithPractice = async (
     const generatedText = await generateAiText(prompt.userPrompt, {
       task: 'profile-adjustment',
       systemPrompt: prompt.systemPrompt,
-      responseFormat: 'json',
-      maxTokens: 700,
-      temperature: 0.2,
-      timeoutMs: 25000
+      responseFormat: 'json'
     });
 
     const parsed = parseAiJson<AdjustmentAiResult>(generatedText);
