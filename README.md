@@ -79,15 +79,15 @@ docs/competition-optimization-backlog.md  赛题优化待办（作品期）
 scripts/prepare-ielts-mini.py       雅思 Mini PDF/音频整理脚本
 ```
 
-## 雅思 Mini 题库整理
+## 雅思 Mini 题库
 
-原始资料保留在项目根目录的 `雅思mini` 文件夹中。整理脚本会复制 PDF 与音频到 `frontend/public/static/ielts-mini`，抽取可索引文本，并生成 `manifest.json` 供前端和后续 LLM 检索使用。
+网站运行时直接使用 `frontend/public/static/ielts-mini`（含 manifest、PDF、音频与可检索文本）。若需重新整理资料，将原始 PDF/音频放到本地目录后运行：
 
 ```bash
-/Users/linshiwei/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3 scripts/prepare-ielts-mini.py
+python3 scripts/prepare-ielts-mini.py
 ```
 
-部分 PDF 是扫描版，文本抽取结果可能为空；界面会标注“扫描版/可索引”状态。公开发布或参赛提交前，请补充题库来源、授权说明，或替换为自建/已授权材料。
+部分 PDF 为扫描版时文本可能为空；公开发布前请补充题库来源与授权说明。
 
 ## 讯飞星火 / MaaS 接入
 
@@ -106,9 +106,8 @@ LLM_MODEL=generalv3.5
 
 ## 仓库说明
 
-- **English Atlas** 主应用：`frontend/` + `backend/`，参赛演示以此为准。
-- **MinerU-master/**：PDF 解析工具链，仅用于整理雅思 Mini 等文档素材，非运行时依赖。
-- 根目录 **雅思mini/**：原始题库资料，经 `scripts/prepare-ielts-mini.py` 整理后供前端索引。
+- **English Atlas** 主应用：`frontend/` + `backend/`。
+- 雅思资源已收敛到 `frontend/public/static/ielts-mini`，根目录不再保留重复的原始 PDF 包与 MinerU 中间产物。
 
 ## 提交前注意
 

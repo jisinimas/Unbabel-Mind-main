@@ -21,6 +21,8 @@ services:
     restart: unless-stopped
     ports:
       - "3001:3001"
+    env_file:
+      - ./backend/.env
     environment:
       - NODE_ENV=development
       - PORT=3001
@@ -29,16 +31,6 @@ services:
       - DB_NAME=unbabel
       - DB_USER=postgres
       - DB_PASSWORD=password
-      - JWT_SECRET=your-secret-key
-      - LLM_PROVIDER=${LLM_PROVIDER:-openai-compatible}
-      - LLM_API_KEY=${LLM_API_KEY}
-      - LLM_API_BASE_URL=${LLM_API_BASE_URL:-https://api.openai.com}
-      - LLM_MODEL=${LLM_MODEL:-gpt-3.5-turbo}
-      - XUNFEI_APP_ID=${XUNFEI_APP_ID:-}
-      - XUNFEI_API_KEY=${XUNFEI_API_KEY:-}
-      - XUNFEI_API_SECRET=${XUNFEI_API_SECRET:-}
-      - XUNFEI_WS_URL=${XUNFEI_WS_URL:-wss://maas-api.cn-huabei-1.xf-yun.com/v1.1/chat}
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
     depends_on:
       - postgres
     networks:
