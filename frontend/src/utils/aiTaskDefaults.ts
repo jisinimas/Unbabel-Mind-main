@@ -19,7 +19,7 @@ export const AI_TASK_DEFAULTS: Record<string, AiTaskCallDefaults> = {
   'resource-pack': { maxTokens: 1200, temperature: 0.25, timeoutMs: 40000 },
   'safety-review': { maxTokens: 360, temperature: 0.05, timeoutMs: 18000 },
   'daily-task-recommendation': { maxTokens: 520, temperature: 0.15, timeoutMs: 22000 },
-  'personalized-practice-generation': { maxTokens: 1100, temperature: 0.25, timeoutMs: 36000 },
+  'personalized-practice-generation': { maxTokens: 1700, temperature: 0.2, timeoutMs: 42000 },
   'writing-rating': { maxTokens: 640, temperature: 0.2, timeoutMs: 28000 },
   'reading-review': { maxTokens: 480, temperature: 0.25, timeoutMs: 28000 },
   'listening-review': { maxTokens: 480, temperature: 0.25, timeoutMs: 28000 },

@@ -834,61 +834,44 @@ export const buildPersonalizedPracticePrompt = ({
   minutesToday,
   questionCount,
   allowedSections,
-  fallbackSet,
   generationNonce,
   language
 }: PersonalizedPracticePromptInput) => ({
   systemPrompt: [
-    'You are an English exam personalized practice generator.',
-    'Generate short objective practice for the learner profile and current path step.',
-    'Use only provided data; do not invent official sources, policies, or scores.',
-    'Respect exam modules: CET/postgrad no speaking; postgrad no listening.',
-    'Return exactly one strict JSON object only: first character must be { and last character must be }.',
-    'No markdown, no comments, no second JSON object, no explanation outside JSON.',
-    'Answers must stay inside JSON for post-submit grading; every question needs answer and explanation.'
+    'You generate short English exam practice.',
+    'Use only provided profile/path data; never claim official sources, official scores, or guarantees.',
+    'Respect modules: CET/postgrad no speaking; postgrad no listening.',
+    'Return one strict JSON object only. Quote every key and string. No markdown, comments, trailing commas, or text outside JSON.',
+    'Every question needs answer and explanation for post-submit grading.'
   ].join(' '),
   userPrompt: [
-    'Task: personalized_practice_json',
-    `Lang: ${language === 'zh' ? 'zh-CN' : 'en'}`,
-    `Exam: ${modeId}/${modeName}`,
-    `Constraints: ${examConstraintByMode[modeId]}`,
-    `Target: ${targetScore}; Minutes: ${minutesToday}; Count: ${questionCount}`,
-    `AllowedSections: ${JSON.stringify(allowedSections)}`,
-    `Nonce: ${generationNonce ?? 0}`,
-    'Profile:',
-    JSON.stringify({
-      level: profile.currentLevel,
-      dim: profile.dimensions,
-      str: profile.strengths.slice(0, 2),
-      weak: profile.weaknesses.slice(0, 2)
-    }),
-    'Weak:',
-    JSON.stringify(weakDimensions),
-    'Path:',
-    JSON.stringify(currentStudyPathPhase
-      ? {
-          title: currentStudyPathPhase.title,
-          goal: currentStudyPathPhase.goal,
-          keywords: currentStudyPathPhase.keywords.slice(0, 6)
-        }
-      : null),
-    'Records:',
-    JSON.stringify(compactPracticeRecords(recentPracticeRecords)),
-    'Trend:',
-    JSON.stringify(practiceTrends),
-    'JSON example shape:',
+    `Return JSON matching this shape:`,
     personalizedPracticeJsonSchema,
-    'Rules:',
-    '- Valid JSON only: quote every key, use colon after every key, no trailing commas.',
-    '- First char { and last char }. No text outside JSON.',
-    '- questions.length must equal Count.',
-    '- examType must equal Exam id. minutesBudget must equal Minutes.',
-    '- Use only AllowedSections.',
-    '- Do not generate listening for postgrad.',
-    '- Do not generate speaking for CET-4, CET-6, or postgrad.',
-    '- single_choice: 4 options, answer is option id. multiple_choice: answer is id array.',
-    '- Keep stems concise; avoid long passages.',
-    '- coachNote must say generated practice is non-official.'
+    `Hard rules: questions.length=${questionCount}; examType="${modeId}"; minutesBudget=${minutesToday}; sections only ${allowedSections.join('/')}; first char {, last char }.`,
+    'Question rules: single_choice has exactly A-D options and answer is one id; multiple_choice answer is id array; fill_blank/rewrite/translation can omit options.',
+    'Keep each stem under 80 English words or 90 Chinese chars; context under 60 chars; explanation under 45 Chinese chars.',
+    `Language=${language === 'zh' ? 'zh-CN' : 'en'}; coachNote must say the set is AI-generated and non-official.`,
+    'Context JSON:',
+    JSON.stringify({
+      exam: { id: modeId, name: modeName, constraints: examConstraintByMode[modeId], target: targetScore },
+      request: { count: questionCount, minutes: minutesToday, allowedSections, nonce: generationNonce ?? 0 },
+      profile: {
+        level: profile.currentLevel,
+        dimensions: profile.dimensions,
+        strengths: profile.strengths.slice(0, 2),
+        weaknesses: profile.weaknesses.slice(0, 2)
+      },
+      weakDimensions: weakDimensions.slice(0, 4),
+      path: currentStudyPathPhase
+        ? {
+            title: currentStudyPathPhase.title,
+            goal: currentStudyPathPhase.goal,
+            keywords: currentStudyPathPhase.keywords.slice(0, 4)
+          }
+        : null,
+      records: compactPracticeRecords(recentPracticeRecords).slice(0, 2),
+      trends: Array.isArray(practiceTrends) ? practiceTrends.slice(0, 2) : practiceTrends
+    })
   ].join('\n')
 });
 

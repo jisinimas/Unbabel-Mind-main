@@ -31,7 +31,10 @@ const getTaskSettings = (
   requestedTimeoutMs: unknown
 ): AiTaskSettings => {
   const limits = getAiTaskLimits(task);
-  const jsonCap = responseFormat === 'json' ? Math.min(limits.maxTokens, 900) : limits.maxTokens;
+  const jsonCap =
+    responseFormat === 'json' && task !== 'personalized-practice-generation'
+      ? Math.min(limits.maxTokens, 900)
+      : limits.maxTokens;
 
   return {
     maxTokens: clampNumber(requestedMaxTokens, 64, jsonCap, limits.maxTokens),

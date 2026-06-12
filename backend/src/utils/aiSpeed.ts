@@ -93,10 +93,10 @@ export const AI_TASK_LIMITS: Record<string, AiTaskLimits> = {
   },
   'personalized-practice-generation': {
     systemMax: 460,
-    userMax: 2600,
-    maxTokens: 1100,
-    temperature: 0.25,
-    timeoutMs: 36000
+    userMax: 2200,
+    maxTokens: 1700,
+    temperature: 0.2,
+    timeoutMs: 42000
   },
   'writing-rating': {
     systemMax: 420,

@@ -676,12 +676,13 @@ export const generatePersonalizedPracticeSet = async ({
   });
 
   try {
+    const maxTokens = Math.min(1700, Math.max(900, 520 + questionCount * 95));
     const generatedText = await generateAiText(prompt.userPrompt, {
       task: 'personalized-practice-generation',
       systemPrompt: prompt.systemPrompt,
       responseFormat: 'json',
-      maxTokens: 1100,
-      temperature: 0.25
+      maxTokens,
+      temperature: 0.2
     });
     return normalizePersonalizedPracticeSet(parseAiJson(generatedText), fallback, allowedSections, questionCount);
   } catch (error) {
