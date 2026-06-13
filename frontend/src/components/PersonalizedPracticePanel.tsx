@@ -407,28 +407,41 @@ export function PersonalizedPracticePanel({
         </span>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-xs uppercase tracking-normal text-slate-500">{copy.minutes}</span>
-        {PERSONALIZED_PRACTICE_MINUTE_OPTIONS.map(minute => (
-          <button
-            key={minute}
-            type="button"
-            onClick={() => setMinutesToday(minute)}
-            disabled={isGenerating}
-            className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
-              minutesToday === minute
-                ? 'border-emerald-400 bg-white text-emerald-800'
-                : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-200'
-            }`}
-          >
-            {language === 'zh' ? `${minute} 分钟` : `${minute} min`}
-          </button>
-        ))}
+      <div className="mt-5 rounded-lg border border-emerald-100 bg-white/75 p-3 shadow-sm">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <span className="text-sm font-semibold text-slate-700">{copy.minutes}</span>
+          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+            {copy.questionCount(expectedQuestions)}
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {PERSONALIZED_PRACTICE_MINUTE_OPTIONS.map(minute => (
+            <button
+              key={minute}
+              type="button"
+              onClick={() => setMinutesToday(minute)}
+              disabled={isGenerating}
+              className={`inline-flex min-h-12 min-w-24 items-center justify-center gap-2 rounded-lg border-2 px-5 py-2 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 ${
+                minutesToday === minute
+                  ? 'border-emerald-700 bg-emerald-600 text-white shadow-md shadow-emerald-100 ring-4 ring-emerald-100'
+                  : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800'
+              }`}
+            >
+              {minutesToday === minute && <CheckCircle2 className="h-4 w-4" />}
+              {language === 'zh' ? `${minute} 分钟` : `${minute} min`}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="mt-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs uppercase tracking-normal text-slate-500">{copy.questionType}</span>
+      <div className="mt-4 rounded-lg border border-emerald-100 bg-white/75 p-3 shadow-sm">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <span className="text-sm font-semibold text-slate-700">{copy.questionType}</span>
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+            {language === 'zh' ? `已选 ${activeSections.length} 项` : `${activeSections.length} selected`}
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-3">
           {selectableSections.map(section => {
             const isActive = activeSections.includes(section);
             return (
@@ -438,12 +451,13 @@ export function PersonalizedPracticePanel({
                 aria-pressed={isActive}
                 onClick={() => toggleSection(section)}
                 disabled={isGenerating}
-                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                className={`inline-flex min-h-12 min-w-24 items-center justify-center gap-2 rounded-lg border-2 px-5 py-2 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 ${
                   isActive
-                    ? 'border-emerald-400 bg-white text-emerald-800'
-                    : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-200'
+                    ? 'border-emerald-700 bg-emerald-600 text-white shadow-md shadow-emerald-100 ring-4 ring-emerald-100'
+                    : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800'
                 }`}
               >
+                {isActive && <CheckCircle2 className="h-4 w-4" />}
                 {localizedTag(section, language, sectionLabels)}
               </button>
             );
