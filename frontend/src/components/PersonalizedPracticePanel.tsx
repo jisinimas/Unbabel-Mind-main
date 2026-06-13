@@ -24,7 +24,7 @@ import {
   PERSONALIZED_PRACTICE_MINUTE_OPTIONS,
   scorePersonalizedPractice
 } from '@/utils/personalizedPractice';
-import { checkTokenAndWarn } from '@/utils/tokenCheck';
+import { checkAiAvailability } from '@/utils/tokenCheck';
 
 type PersonalizedPracticePanelProps = {
   language: 'zh' | 'en';
@@ -57,6 +57,8 @@ const getCopy = (language: 'zh' | 'en') =>
         submit: '提交并查看解析',
         submitted: '今日加练已完成',
         score: (correct: number, total: number) => `得分 ${correct} / ${total}`,
+        practiceFeedback: (accuracy: number, section: string) =>
+          `本次 ${section} 正确率 ${accuracy}%，做题记录已保存，画像已按本次结果轻量微调。`,
         yourAnswer: '你的答案',
         correctAnswer: '正确答案',
         explanation: '解析',
@@ -91,6 +93,8 @@ const getCopy = (language: 'zh' | 'en') =>
         submit: 'Submit and review',
         submitted: 'Today’s drill completed',
         score: (correct: number, total: number) => `Score ${correct} / ${total}`,
+        practiceFeedback: (accuracy: number, section: string) =>
+          `This ${section} drill accuracy is ${accuracy}%. The record was saved and the profile was lightly adjusted.`,
         yourAnswer: 'Your answer',
         correctAnswer: 'Correct answer',
         explanation: 'Explanation',
@@ -241,7 +245,7 @@ export function PersonalizedPracticePanel({
     setProfileMessage('');
 
     try {
-      const hasToken = await checkTokenAndWarn();
+      const aiAvailability = await checkAiAvailability();
       const nextPractice = await generatePersonalizedPracticeSet({
         mode,
         profile,
@@ -249,11 +253,12 @@ export function PersonalizedPracticePanel({
         pathItem,
         plan,
         language,
-        useAi: hasToken,
-        requestedSections: activeSections
+        useAi: aiAvailability.available,
+        requestedSections: activeSections,
+        aiUnavailableReason: language === 'zh' ? aiAvailability.reasonZh : aiAvailability.reasonEn
       });
       setPractice(nextPractice);
-      setFallbackUsed(!hasToken || nextPractice.generatedBy === 'local');
+      setFallbackUsed(!aiAvailability.available || nextPractice.generatedBy === 'local');
       setStartedAt(Date.now());
     } finally {
       setIsGenerating(false);
@@ -294,10 +299,19 @@ export function PersonalizedPracticePanel({
     });
 
     if (record) {
-      const adjusted = await adjustProfileWithPractice(profile, getRecentPracticeRecords(mode, 6), { useAi: false });
+      const recentRecords = [
+        record,
+        ...getRecentPracticeRecords(mode, 5).filter(item => item.id !== record.id)
+      ];
+      const adjusted = await adjustProfileWithPractice(profile, recentRecords, { useAi: false });
       saveStoredLearningProfile(adjusted.profile);
       onProfileChange(adjusted.profile);
-      setProfileMessage(adjusted.profile.note || copy.profileUpdated);
+      setProfileMessage(
+        copy.practiceFeedback(
+          Math.round((score.totalQuestions > 0 ? score.correctCount / score.totalQuestions : 0) * 100),
+          localizedTag(record.section, language, sectionLabels)
+        )
+      );
     }
 
     markPathItemComplete({

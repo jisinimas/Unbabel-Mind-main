@@ -618,7 +618,8 @@ export const generatePersonalizedPracticeSet = async ({
   plan,
   language,
   useAi,
-  requestedSections
+  requestedSections,
+  aiUnavailableReason
 }: {
   mode: ExamModeId;
   profile: LearningProfile;
@@ -628,6 +629,7 @@ export const generatePersonalizedPracticeSet = async ({
   language: 'zh' | 'en';
   useAi: boolean;
   requestedSections?: PersonalizedPracticeSection[];
+  aiUnavailableReason?: string;
 }): Promise<PersonalizedPracticeSet> => {
   const recentPracticeRecords = getRecentPracticeRecords(mode, 5);
   const generationSeed = Date.now();
@@ -645,9 +647,10 @@ export const generatePersonalizedPracticeSet = async ({
     return {
       ...fallback,
       fallbackReason:
-        language === 'zh'
+        aiUnavailableReason ||
+        (language === 'zh'
           ? '未检测到可用 AI 配置或后端连接，已切换到本地轮换题池。'
-          : 'No usable AI configuration or backend connection was detected, so the local rotating bank was used.'
+          : 'No usable AI configuration or backend connection was detected, so the local rotating bank was used.')
     };
   }
 
