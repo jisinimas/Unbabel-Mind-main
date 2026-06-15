@@ -107,6 +107,10 @@ type GlobalEnglishAssistantPromptInput = {
   profileSummary: string;
   recentMessages: Array<{ role: 'user' | 'assistant'; content: string }>;
   question: string;
+  writingTask?: {
+    isGeneration: boolean;
+    targetWords: number | null;
+  };
 };
 
 type PreStudyDiagnosticPromptInput = {
@@ -219,12 +223,27 @@ export const buildGlobalEnglishAssistantPrompt = ({
   examMode,
   profileSummary,
   recentMessages,
-  question
+  question,
+  writingTask
 }: GlobalEnglishAssistantPromptInput) => {
   const compactMessages = recentMessages.slice(-5).map(message => ({
     role: message.role,
     content: compactText(message.content, 300)
   }));
+  const writingRules = writingTask?.isGeneration
+    ? [
+        'Writing generation mode: yes.',
+        writingTask.targetWords
+          ? `Target length: ${writingTask.targetWords} English words. Acceptable range: ${Math.max(
+              1,
+              Math.round(writingTask.targetWords * 0.9)
+            )}-${Math.round(writingTask.targetWords * 1.1)} words.`
+          : 'Target length: follow the user request if given; otherwise keep it concise.',
+        'For essay/composition requests, output the essay body only unless the user explicitly asks for title, outline, feedback, or word count.',
+        'Do not start with meta text like "This question is related to English learning" or "Here is a sample".',
+        'Do not include "Word count", "English learning focus", scoring claims, or extra explanation after the essay.'
+      ]
+    : ['Writing generation mode: no.'];
 
   return {
     systemPrompt: [
@@ -233,6 +252,7 @@ export const buildGlobalEnglishAssistantPrompt = ({
       'Covered scope: vocabulary, grammar, reading, listening, writing, speaking, translation, mistake review, study planning, CET-4, CET-6, postgraduate English, IELTS, TOEFL.',
       'First judge whether the question is English-learning related. If unrelated, do not answer the original topic; guide it back to English expression, writing ideas, speaking topics, or reading background.',
       'Do not invent official exam policies, score guarantees, or unavailable resources.',
+      'Never claim an exact word count unless the user explicitly asks and you can keep the generated text within that requested range.',
       'Be concise and actionable; prefer examples, steps, rewrites, or practice advice.'
     ].join(' '),
     userPrompt: [
@@ -245,13 +265,15 @@ export const buildGlobalEnglishAssistantPrompt = ({
       'User question:',
       compactText(question, 900),
       '',
+      ...writingRules,
+      '',
       'Answer requirements:',
       '1. If related to English learning, answer directly and include English examples or study actions when useful.',
       '2. If unrelated, politely redirect to English learning and do not answer the original topic.',
       '3. Do not claim official information unless provided in the input.',
-      '4. Do not output markdown tables.',
+      '4. Do not output markdown tables; for writing generation, do not use markdown formatting at all.',
       '5. Use Chinese for zh-CN UI and English for en UI.',
-      '6. Keep the answer within 300 Chinese characters or 180 English words.'
+      '6. For non-writing answers, keep within 300 Chinese characters or 180 English words.'
     ].join('\n')
   };
 };

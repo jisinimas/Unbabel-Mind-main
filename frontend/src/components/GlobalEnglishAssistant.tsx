@@ -58,6 +58,61 @@ const makeMessageId = () => `${Date.now()}-${Math.random().toString(36).slice(2,
 
 const loadProfileSnapshot = (): LearningProfile => loadStoredLearningProfile();
 
+type WritingTask = {
+  isGeneration: boolean;
+  targetWords: number | null;
+};
+
+const detectWritingTask = (question: string): WritingTask => {
+  const normalized = question.toLowerCase();
+  const isGeneration =
+    /(作文|短文|文章|写一篇|生成一篇|写个|写一段|essay|composition|article|write|draft|generate)/i.test(question) &&
+    /(作文|短文|文章|essay|composition|article|graduation|毕业|topic|writing|write|draft|generate)/i.test(question);
+  const countPatterns = [
+    /(?:around|about|approximately|approx\.?)\s*(\d{2,4})\s*(?:words?|词|字)?/i,
+    /(\d{2,4})\s*(?:words?|词|字|词左右|字左右|左右)/i
+  ];
+  const matchedCount = countPatterns
+    .map(pattern => normalized.match(pattern)?.[1])
+    .find(Boolean);
+  const targetWords = matchedCount ? Number(matchedCount) : null;
+
+  return {
+    isGeneration,
+    targetWords: targetWords && Number.isFinite(targetWords) ? Math.max(30, Math.min(600, targetWords)) : null
+  };
+};
+
+const cleanWritingMeta = (value: string) =>
+  value
+    .replace(/\*\*/g, '')
+    .split('\n')
+    .filter(line => {
+      const trimmed = line.trim();
+      if (!trimmed) return true;
+      if (/^(this question is related|here'?s a sample|here is a sample|sure[,，]? here)/i.test(trimmed)) return false;
+      if (/^(title|word count|words|english learning focus|learning focus|字数|词数|标题)\s*[:：]/i.test(trimmed)) return false;
+      return true;
+    })
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+const countEnglishWords = (value: string) => {
+  const words = value.match(/[A-Za-z]+(?:[-'][A-Za-z]+)*/g);
+  return words?.length ?? 0;
+};
+
+const isWordCountAcceptable = (actual: number, target: number) => {
+  const tolerance = Math.max(12, Math.round(target * 0.15));
+  return Math.abs(actual - target) <= tolerance;
+};
+
+const getAssistantMaxTokens = (writingTask: WritingTask) => {
+  if (!writingTask.targetWords) return 640;
+  return Math.max(640, Math.min(1200, Math.round(writingTask.targetWords * 2.4)));
+};
+
 export const GlobalEnglishAssistant = () => {
   const { language } = useLanguage();
   const copy = getCopy(language);
@@ -97,6 +152,7 @@ export const GlobalEnglishAssistant = () => {
     setInput('');
     setErrorMessage('');
     setIsLoading(true);
+    const writingTask = detectWritingTask(question);
 
     const userMessage: AssistantMessage = {
       id: makeMessageId(),
@@ -121,17 +177,48 @@ export const GlobalEnglishAssistant = () => {
           role: message.role,
           content: message.content
         })),
-        question
+        question,
+        writingTask
       });
+      const maxTokens = getAssistantMaxTokens(writingTask);
 
-      const answer = await generateAiText(prompt.userPrompt, {
+      let answer = await generateAiText(prompt.userPrompt, {
         task: 'global-english-assistant',
         systemPrompt: prompt.systemPrompt,
         responseFormat: 'text',
-        maxTokens: 640,
+        maxTokens,
         temperature: 0.2,
         timeoutMs: 30000
       });
+      answer = writingTask.isGeneration ? cleanWritingMeta(answer) : answer.trim();
+
+      if (writingTask.isGeneration && writingTask.targetWords) {
+        const actualWords = countEnglishWords(answer);
+        if (actualWords > 0 && !isWordCountAcceptable(actualWords, writingTask.targetWords)) {
+          const rewritePrompt = buildGlobalEnglishAssistantPrompt({
+            language,
+            examMode: getTrackByMode(latestProfile.mode).name,
+            profileSummary: summarizeProfile(latestProfile, language),
+            recentMessages: [],
+            question: [
+              `Rewrite the following English composition to about ${writingTask.targetWords} English words.`,
+              'Output only the revised composition body. No title. No word count label. No explanation.',
+              '',
+              answer
+            ].join('\n'),
+            writingTask
+          });
+          const rewritten = await generateAiText(rewritePrompt.userPrompt, {
+            task: 'global-english-assistant',
+            systemPrompt: rewritePrompt.systemPrompt,
+            responseFormat: 'text',
+            maxTokens,
+            temperature: 0.15,
+            timeoutMs: 30000
+          });
+          answer = cleanWritingMeta(rewritten);
+        }
+      }
 
       setMessages(current =>
         [
