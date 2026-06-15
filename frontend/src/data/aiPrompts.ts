@@ -110,6 +110,9 @@ type GlobalEnglishAssistantPromptInput = {
   writingTask?: {
     isGeneration: boolean;
     targetWords: number | null;
+    minWords?: number | null;
+    maxWords?: number | null;
+    asksLatest?: boolean;
   };
 };
 
@@ -230,19 +233,24 @@ export const buildGlobalEnglishAssistantPrompt = ({
     role: message.role,
     content: compactText(message.content, 300)
   }));
+  const hasWordRange = Boolean(writingTask?.minWords && writingTask?.maxWords);
+  const lengthRule = hasWordRange
+    ? `Required length: ${writingTask?.minWords}-${writingTask?.maxWords} English words. Stay inside this range.`
+    : writingTask?.targetWords
+      ? `Target length: about ${writingTask.targetWords} English words.`
+      : 'Target length: follow the user request if given; otherwise keep it concise.';
   const writingRules = writingTask?.isGeneration
     ? [
         'Writing generation mode: yes.',
-        writingTask.targetWords
-          ? `Target length: ${writingTask.targetWords} English words. Acceptable range: ${Math.max(
-              1,
-              Math.round(writingTask.targetWords * 0.9)
-            )}-${Math.round(writingTask.targetWords * 1.1)} words.`
-          : 'Target length: follow the user request if given; otherwise keep it concise.',
-        'For essay/composition requests, output the essay body only unless the user explicitly asks for title, outline, feedback, or word count.',
-        'Do not start with meta text like "This question is related to English learning" or "Here is a sample".',
-        'Do not include "Word count", "English learning focus", scoring claims, or extra explanation after the essay.'
+        lengthRule,
+        writingTask.asksLatest
+          ? 'If the user asks for latest/current official exam material, do not claim access to official latest topics; generate an exam-style practice model only.'
+          : '',
+        'For essay/composition requests, output ONLY the English composition body.',
+        'Do not output title, Chinese version, English version label, greeting, preface, analysis, study action, learning focus, or word count.',
+        'Do not duplicate the same paragraph or repeat the essay in another version.'
       ]
+        .filter(Boolean)
     : ['Writing generation mode: no.'];
 
   return {
@@ -253,6 +261,8 @@ export const buildGlobalEnglishAssistantPrompt = ({
       'First judge whether the question is English-learning related. If unrelated, do not answer the original topic; guide it back to English expression, writing ideas, speaking topics, or reading background.',
       'Do not invent official exam policies, score guarantees, or unavailable resources.',
       'Never claim an exact word count unless the user explicitly asks and you can keep the generated text within that requested range.',
+      'For writing generation, obey the requested word range and output only the composition body.',
+      'Never claim a sample is latest, recent, official, or from a real exam unless the user provides a verified source.',
       'Be concise and actionable; prefer examples, steps, rewrites, or practice advice.'
     ].join(' '),
     userPrompt: [
@@ -273,7 +283,8 @@ export const buildGlobalEnglishAssistantPrompt = ({
       '3. Do not claim official information unless provided in the input.',
       '4. Do not output markdown tables; for writing generation, do not use markdown formatting at all.',
       '5. Use Chinese for zh-CN UI and English for en UI.',
-      '6. For non-writing answers, keep within 300 Chinese characters or 180 English words.'
+      '6. For writing generation, the final answer must be only the requested English text.',
+      '7. For non-writing answers, keep within 300 Chinese characters or 180 English words.'
     ].join('\n')
   };
 };
