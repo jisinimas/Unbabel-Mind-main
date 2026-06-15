@@ -1,5 +1,6 @@
 import { buildPersonalizedPracticePrompt } from '@/data/aiPrompts';
 import { getExamSkillAvailability, getTrackByMode } from '@/data/englishLearning';
+import { getVocabularyEntries } from '@/data/vocabulary';
 import type { SelectedPathItem } from '@/types/dailyStudyTask';
 import type { ExamModeId, LearningProfile, PracticeRecord, PracticeSection, StudyPathPlan } from '@/types/learning';
 import type {
@@ -93,6 +94,98 @@ const stableHash = (value: string) => {
 
 type TemplateQuestion = Omit<PersonalizedPracticeQuestion, 'id' | 'section' | 'dimension' | 'sourceFile'> & {
   section: PersonalizedPracticeSection;
+};
+
+type VocabularySeed = {
+  word: string;
+  meaning: string;
+};
+
+const optionIds = ['A', 'B', 'C', 'D'] as const;
+
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const hasWordBoundaryMatch = (text: string, word: string) => {
+  if (!word.trim()) return false;
+  return new RegExp(`(^|[^A-Za-z])${escapeRegExp(word)}([^A-Za-z]|$)`, 'i').test(text);
+};
+
+const textFingerprint = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/[.,!?;:'"“”‘’()\[\]{}，。！？；：、]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const buildVocabularySeeds = (mode: ExamModeId, seed: number, count = 18): VocabularySeed[] =>
+  getVocabularyEntries(mode)
+    .map((entry, index) => ({
+      entry,
+      rank: stableHash(`${seed}:${mode}:${entry.word}:${index}`)
+    }))
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, count)
+    .map(({ entry }) => ({ word: entry.word, meaning: entry.meaning }));
+
+const buildVocabularyTemplateQuestions = (
+  mode: ExamModeId,
+  seed: number,
+  language: 'zh' | 'en',
+  count: number
+): TemplateQuestion[] => {
+  const entries = getVocabularyEntries(mode);
+  if (entries.length < 4) return [];
+
+  const rankedEntries = entries
+    .map((entry, index) => ({
+      entry,
+      rank: stableHash(`${seed}:${mode}:target:${entry.word}:${index}`)
+    }))
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, count);
+
+  return rankedEntries.map(({ entry }, itemIndex) => {
+    const distractors = entries
+      .filter(candidate => candidate.word !== entry.word)
+      .map((candidate, index) => ({
+        entry: candidate,
+        rank: stableHash(`${seed}:${entry.word}:distractor:${candidate.word}:${index}`)
+      }))
+      .sort((a, b) => a.rank - b.rank)
+      .slice(0, 3)
+      .map(item => item.entry);
+    const choices = [entry, ...distractors]
+      .map(candidate => ({
+        word: candidate.word,
+        meaning: candidate.meaning,
+        rank: stableHash(`${seed}:${entry.word}:choice:${candidate.word}`)
+      }))
+      .sort((a, b) => a.rank - b.rank);
+    const answerIndex = Math.max(0, choices.findIndex(choice => choice.word === entry.word));
+    const difficulty: Exclude<PersonalizedPracticeDifficulty, 'mixed'> =
+      itemIndex % 5 === 0 ? 'hard' : itemIndex % 2 === 0 ? 'medium' : 'easy';
+
+    return {
+      section: 'vocabulary',
+      difficulty,
+      questionType: 'single_choice',
+      stem:
+        language === 'zh'
+          ? `选择 “${entry.word}” 的中文意思。`
+          : `Choose the closest Chinese meaning of "${entry.word}".`,
+      context: language === 'zh' ? `目标词：${entry.word}` : `Target word: ${entry.word}`,
+      options: choices.map((choice, index) => ({
+        id: optionIds[index] ?? `O${index + 1}`,
+        text: choice.meaning
+      })),
+      answer: optionIds[answerIndex] ?? 'A',
+      explanation:
+        language === 'zh'
+          ? `${entry.word} 的核心含义是：${entry.meaning}。`
+          : `${entry.word} means: ${entry.meaning}.`,
+      estimatedMinutes: 2
+    };
+  });
 };
 
 const templatePool: TemplateQuestion[] = [
@@ -463,7 +556,10 @@ export const buildLocalPersonalizedPracticeSet = ({
         Boolean(item)
       )
   );
-  const usable = templatePool.filter(item => allowedSections.includes(item.section));
+  const dynamicVocabularyTemplates = allowedSections.includes('vocabulary')
+    ? buildVocabularyTemplateQuestions(mode, seed, language, Math.max(questionCount * 3, 18))
+    : [];
+  const usable = [...dynamicVocabularyTemplates, ...templatePool].filter(item => allowedSections.includes(item.section));
   const sorted = usable
     .map((item, index) => {
       const searchable = `${item.section} ${sectionToDimension(item.section)} ${item.difficulty} ${item.stem}`.toLowerCase();
@@ -551,6 +647,7 @@ const normalizeQuestion = (
         .slice(0, 4)
     : fallback.options;
   const difficulty = toDifficulty(raw.difficulty, fallback.difficulty);
+  const answer = normalizeAnswer(raw.answer ?? fallback.answer);
 
   return {
     id: normalizeString(raw.id, `q${index + 1}`),
@@ -562,35 +659,103 @@ const normalizeQuestion = (
     context: normalizeString(raw.context, fallback.context || ''),
     sourceFile: normalizeString(raw.sourceFile, fallback.sourceFile || simulatedSource(section, difficulty)),
     options,
-    answer: normalizeAnswer(raw.answer ?? fallback.answer),
+    answer: questionType === 'single_choice' && typeof answer === 'string' ? answer.toUpperCase() : answer,
     explanation: normalizeString(raw.explanation, fallback.explanation),
     estimatedMinutes: Math.max(1, Math.min(8, Math.round(Number(raw.estimatedMinutes ?? fallback.estimatedMinutes))))
   };
+};
+
+const isPlaceholderText = (value: string) => {
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  return (
+    /^\{+\s*[\w.-]+\s*\}+$/i.test(trimmed) ||
+    /\{\{\s*[\w.-]+\s*\}\}/.test(trimmed) ||
+    /^(string|title|stem|context|question|answer)$/i.test(trimmed)
+  );
+};
+
+const isGenericVocabularyStem = (stem: string) => {
+  const compact = stem.replace(/\s+/g, '').toLowerCase();
+  return (
+    compact === 'vocabulary' ||
+    compact === '下列单词的中文意思是什么?' ||
+    compact === '下列单词的中文意思是什么？' ||
+    compact === '下列单词的中文意思是什么' ||
+    /^下列单词的中文意思/.test(compact)
+  );
+};
+
+const questionFingerprint = (question: PersonalizedPracticeQuestion) =>
+  textFingerprint(
+    [
+      question.section,
+      question.questionType,
+      question.stem,
+      ...(question.options ?? []).map(option => option.text)
+    ].join(' ')
+  );
+
+const hasSeedVocabularyTarget = (question: PersonalizedPracticeQuestion, vocabularySeeds: VocabularySeed[]) => {
+  const questionText = [question.stem, question.context ?? '', question.explanation, String(question.answer)].join(' ');
+  if (vocabularySeeds.length > 0) {
+    return vocabularySeeds.some(seed => hasWordBoundaryMatch(questionText, seed.word));
+  }
+  return /[A-Za-z]{3,}/.test(questionText);
+};
+
+const isLowQualityQuestion = (question: PersonalizedPracticeQuestion, vocabularySeeds: VocabularySeed[]) => {
+  if (isPlaceholderText(question.stem)) return true;
+  if (question.context && isPlaceholderText(question.context)) return true;
+  if (question.sourceFile && isPlaceholderText(question.sourceFile)) return true;
+  if (isPlaceholderText(question.explanation)) return true;
+
+  if (question.questionType === 'single_choice') {
+    const optionTexts = question.options?.map(option => textFingerprint(option.text)).filter(Boolean) ?? [];
+    if (optionTexts.length !== 4) return true;
+    if (new Set(optionTexts).size !== optionTexts.length) return true;
+    if (!optionTexts.some((_, index) => optionIds[index] === question.answer)) return true;
+  }
+
+  if (question.section === 'vocabulary') {
+    if (isGenericVocabularyStem(question.stem)) return true;
+    if (!hasSeedVocabularyTarget(question, vocabularySeeds)) return true;
+  }
+
+  return false;
 };
 
 export const normalizePersonalizedPracticeSet = (
   raw: unknown,
   fallback: PersonalizedPracticeSet,
   allowedSections: PersonalizedPracticeSection[],
-  questionCount: number
+  questionCount: number,
+  vocabularySeeds: VocabularySeed[] = []
 ): PersonalizedPracticeSet => {
   const data = raw && typeof raw === 'object' ? (raw as Partial<PersonalizedPracticeSet>) : {};
   const rawQuestions = Array.isArray(data.questions) ? data.questions : [];
-  const questions = rawQuestions
-    .slice(0, questionCount)
-    .map((item, index) =>
-      normalizeQuestion(
-        item as Partial<PersonalizedPracticeQuestion>,
-        index,
-        allowedSections,
-        fallback.questions[index % fallback.questions.length]
-      )
+  const seen = new Set<string>();
+  const questions: PersonalizedPracticeQuestion[] = [];
+
+  rawQuestions.slice(0, questionCount).forEach((item, index) => {
+    const question = normalizeQuestion(
+      item as Partial<PersonalizedPracticeQuestion>,
+      index,
+      allowedSections,
+      fallback.questions[index % fallback.questions.length]
     );
+    const fingerprint = questionFingerprint(question);
+    if (!fingerprint || seen.has(fingerprint) || isLowQualityQuestion(question, vocabularySeeds)) return;
+    seen.add(fingerprint);
+    questions.push(question);
+  });
 
   if (questions.length !== questionCount) return fallback;
+  const title = normalizeString(data.title, fallback.title);
+  const coachNote = normalizeString(data.coachNote, fallback.coachNote);
 
   return {
-    title: normalizeString(data.title, fallback.title),
+    title: isPlaceholderText(title) ? fallback.title : title,
     examType: data.examType === fallback.examType ? data.examType : fallback.examType,
     minutesBudget: Number(data.minutesBudget) || fallback.minutesBudget,
     difficulty:
@@ -605,7 +770,7 @@ export const normalizePersonalizedPracticeSet = (
           .slice(0, 4)
       : fallback.focusDimensions,
     questions,
-    coachNote: normalizeString(data.coachNote, fallback.coachNote),
+    coachNote: isPlaceholderText(coachNote) ? fallback.coachNote : coachNote,
     generatedBy: 'ai'
   };
 };
@@ -656,6 +821,7 @@ export const generatePersonalizedPracticeSet = async ({
 
   const allowedSections = resolveRequestedSections(mode, requestedSections);
   const questionCount = questionCountByMinutes(minutesToday);
+  const vocabularySeeds = allowedSections.includes('vocabulary') ? buildVocabularySeeds(mode, generationSeed, 20) : [];
   const track = getTrackByMode(mode);
   const weakDimensions = [
     ...getWeakDimensions(profile, 3).map(item => `${item.label}:${item.value}`),
@@ -674,6 +840,7 @@ export const generatePersonalizedPracticeSet = async ({
     questionCount,
     allowedSections,
     fallbackSet: fallback,
+    vocabularySeeds,
     generationNonce: generationSeed,
     language
   });
@@ -687,7 +854,23 @@ export const generatePersonalizedPracticeSet = async ({
       maxTokens,
       temperature: 0.2
     });
-    return normalizePersonalizedPracticeSet(parseAiJson(generatedText), fallback, allowedSections, questionCount);
+    const normalized = normalizePersonalizedPracticeSet(
+      parseAiJson(generatedText),
+      fallback,
+      allowedSections,
+      questionCount,
+      vocabularySeeds
+    );
+    if (normalized.generatedBy === 'local') {
+      return {
+        ...normalized,
+        fallbackReason:
+          language === 'zh'
+            ? 'AI 返回了占位符、重复题或缺少目标词，已切换到本地轮换题池。'
+            : 'AI returned placeholders, duplicate questions, or missing target words, so the local rotating bank was used.'
+      };
+    }
+    return normalized;
   } catch (error) {
     const reason = error instanceof Error ? error.message : 'AI request failed';
     console.warn('Personalized practice AI fallback:', reason);

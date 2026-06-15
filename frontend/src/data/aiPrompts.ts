@@ -91,6 +91,7 @@ type PersonalizedPracticePromptInput = {
   questionCount: number;
   allowedSections: PersonalizedPracticeSection[];
   fallbackSet: unknown;
+  vocabularySeeds?: Array<{ word: string; meaning: string }>;
   generationNonce?: number;
   language: 'zh' | 'en';
 };
@@ -834,6 +835,7 @@ export const buildPersonalizedPracticePrompt = ({
   minutesToday,
   questionCount,
   allowedSections,
+  vocabularySeeds,
   generationNonce,
   language
 }: PersonalizedPracticePromptInput) => ({
@@ -842,19 +844,24 @@ export const buildPersonalizedPracticePrompt = ({
     'Use only provided profile/path data; never claim official sources, official scores, or guarantees.',
     'Respect modules: CET/postgrad no speaking; postgrad no listening.',
     'Return one strict JSON object only. Quote every key and string. No markdown, comments, trailing commas, or text outside JSON.',
-    'Every question needs answer and explanation for post-submit grading.'
+    'Every question needs answer and explanation for post-submit grading.',
+    'Never copy placeholders from the schema.'
   ].join(' '),
   userPrompt: [
     `Return JSON matching this shape:`,
     personalizedPracticeJsonSchema,
     `Hard rules: questions.length=${questionCount}; examType="${modeId}"; minutesBudget=${minutesToday}; sections only ${allowedSections.join('/')}; first char {, last char }.`,
+    'Do not output placeholders such as {title}, {stem}, {{word}}, "string", or a bare section name like "vocabulary".',
+    'Every question must be different: no repeated stem, no repeated target word, no repeated option set.',
     'Question rules: single_choice has exactly A-D options and answer is one id; multiple_choice answer is id array; fill_blank/rewrite/translation can omit options.',
+    'Vocabulary rule: choose target words only from vocabularySeeds; put the exact target word in the stem or context.',
     'Keep each stem under 80 English words or 90 Chinese chars; context under 60 chars; explanation under 45 Chinese chars.',
     `Language=${language === 'zh' ? 'zh-CN' : 'en'}; coachNote must say the set is AI-generated and non-official.`,
     'Context JSON:',
     JSON.stringify({
       exam: { id: modeId, name: modeName, constraints: examConstraintByMode[modeId], target: targetScore },
       request: { count: questionCount, minutes: minutesToday, allowedSections, nonce: generationNonce ?? 0 },
+      vocabularySeeds: vocabularySeeds?.slice(0, Math.max(6, Math.min(18, questionCount * 2))) ?? [],
       profile: {
         level: profile.currentLevel,
         dimensions: profile.dimensions,
