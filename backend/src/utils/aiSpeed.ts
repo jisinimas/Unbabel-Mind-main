@@ -98,6 +98,13 @@ export const AI_TASK_LIMITS: Record<string, AiTaskLimits> = {
     temperature: 0.2,
     timeoutMs: 42000
   },
+  'global-english-assistant': {
+    systemMax: 520,
+    userMax: 1800,
+    maxTokens: 640,
+    temperature: 0.2,
+    timeoutMs: 30000
+  },
   'writing-rating': {
     systemMax: 420,
     userMax: 2600,

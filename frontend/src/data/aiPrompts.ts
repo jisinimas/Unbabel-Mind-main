@@ -101,6 +101,14 @@ type PersonalizedPracticeRepairPromptInput = {
   parseError: string;
 };
 
+type GlobalEnglishAssistantPromptInput = {
+  language: 'zh' | 'en';
+  examMode: string;
+  profileSummary: string;
+  recentMessages: Array<{ role: 'user' | 'assistant'; content: string }>;
+  question: string;
+};
+
 type PreStudyDiagnosticPromptInput = {
   modeId: ExamModeId;
   modeName: string;
@@ -204,6 +212,48 @@ const examConstraintByMode: Record<ExamModeId, string> = {
     'IELTS includes listening, reading, writing, and speaking. Use IELTS band-oriented wording when describing goals or weaknesses.',
   toefl:
     'TOEFL includes listening, reading, writing, and speaking with integrated academic tasks. Emphasize note-taking and information integration when relevant.'
+};
+
+export const buildGlobalEnglishAssistantPrompt = ({
+  language,
+  examMode,
+  profileSummary,
+  recentMessages,
+  question
+}: GlobalEnglishAssistantPromptInput) => {
+  const compactMessages = recentMessages.slice(-5).map(message => ({
+    role: message.role,
+    content: compactText(message.content, 300)
+  }));
+
+  return {
+    systemPrompt: [
+      'You are English Atlas global English-learning assistant.',
+      'You may receive any user question, but your answer must stay within English learning or English exams.',
+      'Covered scope: vocabulary, grammar, reading, listening, writing, speaking, translation, mistake review, study planning, CET-4, CET-6, postgraduate English, IELTS, TOEFL.',
+      'First judge whether the question is English-learning related. If unrelated, do not answer the original topic; guide it back to English expression, writing ideas, speaking topics, or reading background.',
+      'Do not invent official exam policies, score guarantees, or unavailable resources.',
+      'Be concise and actionable; prefer examples, steps, rewrites, or practice advice.'
+    ].join(' '),
+    userPrompt: [
+      `Interface language: ${language === 'zh' ? 'zh-CN' : 'en'}`,
+      `Current exam mode: ${examMode}`,
+      `Learner profile summary: ${compactText(profileSummary || 'No profile summary available.', 260)}`,
+      'Recent conversation:',
+      JSON.stringify(compactMessages),
+      '',
+      'User question:',
+      compactText(question, 900),
+      '',
+      'Answer requirements:',
+      '1. If related to English learning, answer directly and include English examples or study actions when useful.',
+      '2. If unrelated, politely redirect to English learning and do not answer the original topic.',
+      '3. Do not claim official information unless provided in the input.',
+      '4. Do not output markdown tables.',
+      '5. Use Chinese for zh-CN UI and English for en UI.',
+      '6. Keep the answer within 300 Chinese characters or 180 English words.'
+    ].join('\n')
+  };
 };
 
 export const learningProfilePromptSpec = {

@@ -4,6 +4,7 @@ import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { AppShellControls } from "@/components/AppShellControls";
+import { GlobalEnglishAssistant } from "@/components/GlobalEnglishAssistant";
 
 const geist = Geist({
   variable: "--font-geist-sans",
@@ -31,6 +32,7 @@ export default function RootLayout({
         <LanguageProvider>
           <AuthProvider>
             {children}
+            <GlobalEnglishAssistant />
             <AppShellControls />
           </AuthProvider>
         </LanguageProvider>

@@ -1,0 +1,276 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Loader2, MessageCircle, Send, Trash2, X } from 'lucide-react';
+import { buildGlobalEnglishAssistantPrompt } from '@/data/aiPrompts';
+import { getTrackByMode } from '@/data/englishLearning';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { generateAiText } from '@/utils/aiClient';
+import { toErrorMessage } from '@/utils/errorMessage';
+import { loadStoredLearningProfile, summarizeProfile } from '@/utils/learningProfile';
+import { checkAiAvailability } from '@/utils/tokenCheck';
+import type { ExamModeId, LearningProfile } from '@/types/learning';
+
+type AssistantMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+};
+
+const getCopy = (language: 'zh' | 'en') =>
+  language === 'zh'
+    ? {
+        title: 'AI 助手',
+        subtitle: '只回答英语学习与考试相关问题',
+        open: '打开 AI 助手',
+        close: '关闭 AI 助手',
+        clear: '清空对话',
+        inputLabel: '向 AI 助手提问',
+        placeholder: '问词汇、语法、阅读、写作、雅思托福或四六级备考…',
+        send: '发送',
+        loading: '正在思考…',
+        empty: '你可以问：这句话怎么翻译？雅思写作如何展开观点？四级听力怎么抓关键词？',
+        unavailable: 'AI 助手暂不可用，请稍后再试。',
+        loginHint: '需要登录并配置可用 AI 后才能使用助手。',
+        scopeHint: '我会把回答限制在英语学习、英语考试和备考规划内。',
+        user: '你',
+        assistant: 'AI'
+      }
+    : {
+        title: 'AI Assistant',
+        subtitle: 'English-learning and exam help only',
+        open: 'Open AI assistant',
+        close: 'Close AI assistant',
+        clear: 'Clear chat',
+        inputLabel: 'Ask the AI assistant',
+        placeholder: 'Ask about vocabulary, grammar, reading, writing, IELTS, TOEFL, CET…',
+        send: 'Send',
+        loading: 'Thinking…',
+        empty: 'Try asking: How do I translate this sentence? How can I expand an IELTS idea?',
+        unavailable: 'AI assistant is temporarily unavailable. Please try again later.',
+        loginHint: 'Please sign in and configure an available AI service before using the assistant.',
+        scopeHint: 'Answers stay within English learning, exams, and study planning.',
+        user: 'You',
+        assistant: 'AI'
+      };
+
+const makeMessageId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+const loadProfileSnapshot = (): LearningProfile => loadStoredLearningProfile();
+
+export const GlobalEnglishAssistant = () => {
+  const { language } = useLanguage();
+  const copy = getCopy(language);
+  const [isOpen, setIsOpen] = useState(false);
+  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState<AssistantMessage[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [profile, setProfile] = useState<LearningProfile | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setProfile(loadProfileSnapshot());
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    messagesEndRef.current?.scrollIntoView({ block: 'end' });
+  }, [isOpen, messages, isLoading]);
+
+  const examLabel = useMemo(() => {
+    const mode = profile?.mode ?? 'cet4';
+    return getTrackByMode(mode as ExamModeId).name;
+  }, [profile?.mode]);
+
+  const profileSummary = useMemo(
+    () => (profile ? summarizeProfile(profile, language) : language === 'zh' ? '暂未生成画像' : 'No profile yet'),
+    [language, profile]
+  );
+
+  const handleSend = async () => {
+    const question = input.trim();
+    if (!question || isLoading) return;
+
+    const latestProfile = loadProfileSnapshot();
+    setProfile(latestProfile);
+    setInput('');
+    setErrorMessage('');
+    setIsLoading(true);
+
+    const userMessage: AssistantMessage = {
+      id: makeMessageId(),
+      role: 'user',
+      content: question
+    };
+    const nextMessages = [...messages, userMessage].slice(-10);
+    setMessages(nextMessages);
+
+    try {
+      const availability = await checkAiAvailability();
+      if (!availability.available) {
+        const reason = language === 'zh' ? availability.reasonZh : availability.reasonEn;
+        throw new Error(reason || copy.loginHint);
+      }
+
+      const prompt = buildGlobalEnglishAssistantPrompt({
+        language,
+        examMode: getTrackByMode(latestProfile.mode).name,
+        profileSummary: summarizeProfile(latestProfile, language),
+        recentMessages: messages.slice(-5).map(message => ({
+          role: message.role,
+          content: message.content
+        })),
+        question
+      });
+
+      const answer = await generateAiText(prompt.userPrompt, {
+        task: 'global-english-assistant',
+        systemPrompt: prompt.systemPrompt,
+        responseFormat: 'text',
+        maxTokens: 640,
+        temperature: 0.2,
+        timeoutMs: 30000
+      });
+
+      setMessages(current =>
+        [
+          ...current,
+          {
+            id: makeMessageId(),
+            role: 'assistant' as const,
+            content: answer.trim() || copy.unavailable
+          }
+        ].slice(-12)
+      );
+    } catch (error) {
+      setErrorMessage(toErrorMessage(error, copy.unavailable));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div data-no-translate="true" className="fixed left-1/2 top-4 z-[70] -translate-x-1/2 print:hidden">
+      <button
+        type="button"
+        onClick={() => setIsOpen(current => !current)}
+        aria-label={isOpen ? copy.close : copy.open}
+        title={isOpen ? copy.close : copy.open}
+        className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-4 text-sm font-semibold text-slate-800 shadow-sm backdrop-blur-xl transition hover:border-emerald-200 hover:text-emerald-700"
+      >
+        <MessageCircle className="h-4 w-4" />
+        <span>{copy.title}</span>
+      </button>
+
+      {isOpen && (
+        <section className="absolute left-1/2 top-14 w-[min(92vw,640px)] -translate-x-1/2 rounded-xl border border-slate-200 bg-white shadow-2xl">
+          <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-4">
+            <div>
+              <h2 className="text-base font-semibold text-slate-950">{copy.title}</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-500">{copy.subtitle}</p>
+              <p className="mt-1 text-xs leading-5 text-emerald-700">
+                {examLabel} · {profileSummary}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMessages([]);
+                  setErrorMessage('');
+                }}
+                aria-label={copy.clear}
+                title={copy.clear}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-slate-300 hover:text-slate-900"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                aria-label={copy.close}
+                title={copy.close}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-slate-300 hover:text-slate-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="max-h-[52vh] overflow-y-auto p-4">
+            {messages.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-4 text-sm leading-7 text-slate-600">
+                <p>{copy.empty}</p>
+                <p className="mt-2 text-xs text-slate-500">{copy.scopeHint}</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {messages.map(message => (
+                  <article
+                    key={message.id}
+                    className={`rounded-lg border p-3 text-sm leading-7 ${
+                      message.role === 'user'
+                        ? 'ml-8 border-slate-200 bg-slate-50 text-slate-800'
+                        : 'mr-8 border-emerald-100 bg-emerald-50/70 text-slate-800'
+                    }`}
+                  >
+                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-normal text-slate-500">
+                      {message.role === 'user' ? copy.user : copy.assistant}
+                    </p>
+                    <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                  </article>
+                ))}
+                {isLoading && (
+                  <div className="mr-8 flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50/70 p-3 text-sm text-emerald-700">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {copy.loading}
+                  </div>
+                )}
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          {errorMessage && (
+            <div className="mx-4 mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm leading-6 text-rose-700">
+              {errorMessage}
+            </div>
+          )}
+
+          <div className="border-t border-slate-100 p-4">
+            <label htmlFor="global-ai-assistant-input" className="sr-only">
+              {copy.inputLabel}
+            </label>
+            <div className="flex gap-2">
+              <textarea
+                id="global-ai-assistant-input"
+                value={input}
+                onChange={event => setInput(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    void handleSend();
+                  }
+                }}
+                placeholder={copy.placeholder}
+                rows={2}
+                className="min-h-12 flex-1 resize-none rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-300 focus:bg-white"
+              />
+              <button
+                type="button"
+                onClick={() => void handleSend()}
+                disabled={!input.trim() || isLoading}
+                aria-label={copy.send}
+                title={copy.send}
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+};
