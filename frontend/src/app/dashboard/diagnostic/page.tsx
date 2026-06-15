@@ -13,15 +13,16 @@ const DiagnosticPageContent = () => {
   const searchParams = useSearchParams();
   const { language } = useLanguage();
   const studio = useDashboardStudioState();
-  const requestedMode = normalizeExamMode(searchParams.get('mode') ?? studio.activeMode);
+  const { activeMode, handleModeChange, hydrated } = studio;
+  const requestedMode = normalizeExamMode(searchParams.get('mode') ?? activeMode);
 
   usePageTitle(language === 'zh' ? 'English Atlas · 学习前摸底' : 'English Atlas · Pre-study diagnostic');
 
   useEffect(() => {
-    if (studio.hydrated && requestedMode !== studio.activeMode) {
-      studio.handleModeChange(requestedMode);
+    if (hydrated && requestedMode !== activeMode) {
+      handleModeChange(requestedMode);
     }
-  }, [requestedMode, studio.hydrated, studio.activeMode, studio.handleModeChange]);
+  }, [requestedMode, hydrated, activeMode, handleModeChange]);
 
   const copy =
     language === 'zh'
@@ -45,12 +46,12 @@ const DiagnosticPageContent = () => {
     >
       <div className="mt-5 flex flex-wrap gap-2">
         {examTracks.map(item => {
-          const active = item.id === studio.activeMode;
+          const active = item.id === activeMode;
           return (
             <button
               key={item.id}
               type="button"
-              onClick={() => studio.handleModeChange(item.id)}
+              onClick={() => handleModeChange(item.id)}
               className={`rounded-full border px-4 py-2 text-sm transition ${
                 active
                   ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
@@ -65,7 +66,7 @@ const DiagnosticPageContent = () => {
 
       <PreStudyDiagnosticPanel
         language={language}
-        mode={studio.activeMode}
+        mode={activeMode}
         profile={studio.profile}
         onProfileChange={studio.setProfile}
       />

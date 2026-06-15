@@ -12,7 +12,6 @@ import type { SavedVocabularyWord, VocabularyCompositionFormat } from '@/types/v
 import { generateAiText } from '@/utils/aiClient';
 import {
   FAVORITES_CHANGED_EVENT,
-  getFavoritesForComposition,
   highlightFavoriteWords,
   loadVocabularyFavorites,
   MAX_WORDS_FOR_COMPOSITION,
@@ -99,8 +98,8 @@ export function VocabularyCollectionPanel({ language, mode }: VocabularyCollecti
     return () => window.removeEventListener(FAVORITES_CHANGED_EVENT, handler);
   }, [refresh]);
 
-  const compositionWords = useMemo(() => getFavoritesForComposition(), [favorites.length]);
-  const highlightWords = compositionWords.map(item => item.word);
+  const compositionWords = useMemo(() => favorites.slice(0, MAX_WORDS_FOR_COMPOSITION), [favorites]);
+  const highlightWords = useMemo(() => compositionWords.map(item => item.word), [compositionWords]);
 
   const handleGenerate = async () => {
     if (compositionWords.length < 2) {
