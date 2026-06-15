@@ -101,7 +101,7 @@ export const AI_TASK_LIMITS: Record<string, AiTaskLimits> = {
   'global-english-assistant': {
     systemMax: 520,
     userMax: 1800,
-    maxTokens: 640,
+    maxTokens: 1200,
     temperature: 0.2,
     timeoutMs: 30000
   },

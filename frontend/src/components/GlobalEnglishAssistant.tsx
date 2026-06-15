@@ -194,10 +194,27 @@ const describeWordTarget = (writingTask: WritingTask) => {
   return writingTask.targetWords ? `about ${writingTask.targetWords}` : 'the requested number of';
 };
 
+const describeLengthFix = (actualWords: number, writingTask: WritingTask) => {
+  const wordTarget = describeWordTarget(writingTask);
+  if (writingTask.minWords && actualWords < writingTask.minWords) {
+    return [
+      `The current draft has only ${actualWords} English words, below the required ${wordTarget}.`,
+      `Expand it to ${wordTarget} English words by adding concrete reasons, examples, and transitions.`
+    ].join(' ');
+  }
+  if (writingTask.maxWords && actualWords > writingTask.maxWords) {
+    return [
+      `The current draft has ${actualWords} English words, above the required ${wordTarget}.`,
+      `Shorten it to ${wordTarget} English words while keeping the main idea clear.`
+    ].join(' ');
+  }
+  return `Rewrite it to ${wordTarget} English words.`;
+};
+
 const getAssistantMaxTokens = (writingTask: WritingTask) => {
   const wordLimit = writingTask.maxWords ?? writingTask.targetWords;
   if (!wordLimit) return 640;
-  return Math.max(640, Math.min(1200, Math.round(wordLimit * 2.4)));
+  return Math.max(900, Math.min(1400, Math.round(wordLimit * 3.4)));
 };
 
 export const GlobalEnglishAssistant = () => {
@@ -281,16 +298,19 @@ export const GlobalEnglishAssistant = () => {
       answer = writingTask.isGeneration ? cleanWritingMeta(answer) : answer.trim();
 
       if (writingTask.isGeneration && (writingTask.targetWords || writingTask.minWords || writingTask.maxWords)) {
-        const actualWords = countEnglishWords(answer);
-        if (actualWords > 0 && !isWordCountAcceptable(actualWords, writingTask)) {
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          const actualWords = countEnglishWords(answer);
+          if (actualWords === 0 || isWordCountAcceptable(actualWords, writingTask)) break;
+
           const rewritePrompt = buildGlobalEnglishAssistantPrompt({
             language,
             examMode: getTrackByMode(latestProfile.mode).name,
             profileSummary: summarizeProfile(latestProfile, language),
             recentMessages: [],
             question: [
-              `Rewrite the following English composition to ${describeWordTarget(writingTask)} English words.`,
+              describeLengthFix(actualWords, writingTask),
               'Output only the revised composition body. No title, no word count label, no greeting, no explanation.',
+              'The final answer must satisfy the requested English word count range.',
               '',
               answer
             ].join('\n'),
@@ -305,7 +325,9 @@ export const GlobalEnglishAssistant = () => {
             timeoutMs: 30000,
             outputProfile: 'composition'
           });
-          answer = cleanWritingMeta(rewritten);
+          const cleanedRewrite = cleanWritingMeta(rewritten);
+          if (!cleanedRewrite || normalizeBlock(cleanedRewrite) === normalizeBlock(answer)) break;
+          answer = cleanedRewrite;
         }
       }
 
