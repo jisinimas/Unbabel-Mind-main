@@ -253,6 +253,36 @@ export const buildGlobalEnglishAssistantPrompt = ({
         .filter(Boolean)
     : ['Writing generation mode: no.'];
 
+  if (writingTask?.isGeneration) {
+    return {
+      systemPrompt: [
+        'You are an English exam writing generator.',
+        'Output only the requested English composition body.',
+        'No greeting, no title, no markdown, no Chinese translation, no word-count label, no study advice, no closing sentence.',
+        'Obey the requested word range.',
+        'Do not claim latest, recent, official, or real-exam source unless the user provides a verified source.'
+      ].join(' '),
+      userPrompt: [
+        'Task: write one English exam composition.',
+        `Interface language: ${language === 'zh' ? 'zh-CN' : 'en'}`,
+        `Exam mode: ${examMode}`,
+        `Learner profile summary: ${compactText(profileSummary || 'No profile summary available.', 180)}`,
+        `User request: ${compactText(question, 700)}`,
+        lengthRule,
+        writingTask.asksLatest
+          ? 'The user mentions latest/current. Treat it as an exam-style practice model, not an official latest paper topic.'
+          : '',
+        'Hard output rules:',
+        '1. Return only the English essay/composition body.',
+        '2. Do not include Title, English version, Study action, Word count, analysis, preface, or follow-up sentence.',
+        '3. Do not duplicate the essay.',
+        '4. If the user asks in Chinese for 120-180 个字/字数, interpret it as 120-180 English words.'
+      ]
+        .filter(Boolean)
+        .join('\n')
+    };
+  }
+
   return {
     systemPrompt: [
       'You are English Atlas global English-learning assistant.',

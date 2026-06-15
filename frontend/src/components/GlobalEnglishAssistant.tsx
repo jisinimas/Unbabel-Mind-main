@@ -158,6 +158,12 @@ const cleanWritingMeta = (value: string) => {
       ) {
         return false;
       }
+      if (/^(let me know|if you need|hope this helps|would you like|feel free to ask)/i.test(trimmed)) {
+        return false;
+      }
+      if (/^(如需|如果你还需要|希望这能|你还可以继续问)/i.test(trimmed)) {
+        return false;
+      }
       return true;
     })
     .join('\n')
