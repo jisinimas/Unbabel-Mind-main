@@ -15,6 +15,7 @@ import { saveStoredLearningProfile } from '@/utils/learningProfile';
 import { addPracticeRecord, getRecentPracticeRecords } from '@/utils/practiceRecords';
 import { getPracticeBenchmarkAccuracy } from '@/utils/practiceAnalytics';
 import { adjustProfileWithPractice } from '@/utils/profileAdjustment';
+import { toErrorMessage } from '@/utils/errorMessage';
 import {
   generatePersonalizedPracticeSet,
   getPersonalizedPracticeQuestionCount,
@@ -73,7 +74,9 @@ const getCopy = (language: 'zh' | 'en') =>
         aiBadge: 'AI 生成',
         localBadge: '本地题池',
         correct: '正确',
-        review: '复盘'
+        review: '复盘',
+        generationFailed: (reason: string) => `生成过程暂时中断：${reason}`,
+        submitFailed: (reason: string) => `提交过程暂时中断：${reason}`
       }
     : {
         eyebrow: 'AI personalized practice',
@@ -109,7 +112,9 @@ const getCopy = (language: 'zh' | 'en') =>
         aiBadge: 'AI',
         localBadge: 'Local',
         correct: 'Correct',
-        review: 'Review'
+        review: 'Review',
+        generationFailed: (reason: string) => `Generation was interrupted: ${reason}`,
+        submitFailed: (reason: string) => `Submission was interrupted: ${reason}`
       };
 
 const normalizeDefaultMinutes = (minutes: number) => {
@@ -208,6 +213,7 @@ export function PersonalizedPracticePanel({
   } | null>(null);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [profileMessage, setProfileMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
     setSelectedSections(selectableSections);
@@ -216,6 +222,7 @@ export function PersonalizedPracticePanel({
     setSubmitted(null);
     setFallbackUsed(false);
     setProfileMessage('');
+    setErrorMessage('');
   }, [pathItem.id, mode, selectableSections]);
 
   const expectedQuestions = useMemo(() => getPersonalizedPracticeQuestionCount(minutesToday), [minutesToday]);
@@ -236,6 +243,7 @@ export function PersonalizedPracticePanel({
     setSubmitted(null);
     setFallbackUsed(false);
     setProfileMessage('');
+    setErrorMessage('');
   };
 
   const handleGenerate = async () => {
@@ -243,6 +251,7 @@ export function PersonalizedPracticePanel({
     setSubmitted(null);
     setAnswers({});
     setProfileMessage('');
+    setErrorMessage('');
 
     try {
       const aiAvailability = await checkAiAvailability();
@@ -260,6 +269,8 @@ export function PersonalizedPracticePanel({
       setPractice(nextPractice);
       setFallbackUsed(!aiAvailability.available || nextPractice.generatedBy === 'local');
       setStartedAt(Date.now());
+    } catch (error) {
+      setErrorMessage(copy.generationFailed(toErrorMessage(error, 'AI generation failed')));
     } finally {
       setIsGenerating(false);
     }
@@ -279,49 +290,54 @@ export function PersonalizedPracticePanel({
 
   const handleSubmit = async () => {
     if (!practice || submitted) return;
+    setErrorMessage('');
 
-    const score = scorePersonalizedPractice(practice, answers);
-    const durationSeconds = startedAt ? Math.max(1, Math.round((Date.now() - startedAt) / 1000)) : minutesToday * 60;
-    const record = addPracticeRecord({
-      examType: mode,
-      section: getPrimaryPracticeSection(practice.questions),
-      source: 'ai-personalized-practice',
-      difficulty: toRecordDifficulty(practice.difficulty),
-      baselineAccuracy: getPracticeBenchmarkAccuracy(
-        getPrimaryPracticeSection(practice.questions),
-        toRecordDifficulty(practice.difficulty)
-      ),
-      totalQuestions: score.totalQuestions,
-      correctCount: score.correctCount,
-      accuracy: score.totalQuestions > 0 ? score.correctCount / score.totalQuestions : 0,
-      wrongQuestionIds: score.wrongQuestionIds,
-      durationSeconds
-    });
+    try {
+      const score = scorePersonalizedPractice(practice, answers);
+      const durationSeconds = startedAt ? Math.max(1, Math.round((Date.now() - startedAt) / 1000)) : minutesToday * 60;
+      const record = addPracticeRecord({
+        examType: mode,
+        section: getPrimaryPracticeSection(practice.questions),
+        source: 'ai-personalized-practice',
+        difficulty: toRecordDifficulty(practice.difficulty),
+        baselineAccuracy: getPracticeBenchmarkAccuracy(
+          getPrimaryPracticeSection(practice.questions),
+          toRecordDifficulty(practice.difficulty)
+        ),
+        totalQuestions: score.totalQuestions,
+        correctCount: score.correctCount,
+        accuracy: score.totalQuestions > 0 ? score.correctCount / score.totalQuestions : 0,
+        wrongQuestionIds: score.wrongQuestionIds,
+        durationSeconds
+      });
 
-    if (record) {
-      const recentRecords = [
-        record,
-        ...getRecentPracticeRecords(mode, 5).filter(item => item.id !== record.id)
-      ];
-      const adjusted = await adjustProfileWithPractice(profile, recentRecords, { useAi: false });
-      saveStoredLearningProfile(adjusted.profile);
-      onProfileChange(adjusted.profile);
-      setProfileMessage(
-        copy.practiceFeedback(
-          Math.round((score.totalQuestions > 0 ? score.correctCount / score.totalQuestions : 0) * 100),
-          localizedTag(record.section, language, sectionLabels)
-        )
-      );
+      if (record) {
+        const recentRecords = [
+          record,
+          ...getRecentPracticeRecords(mode, 5).filter(item => item.id !== record.id)
+        ];
+        const adjusted = await adjustProfileWithPractice(profile, recentRecords, { useAi: false });
+        saveStoredLearningProfile(adjusted.profile);
+        onProfileChange(adjusted.profile);
+        setProfileMessage(
+          copy.practiceFeedback(
+            Math.round((score.totalQuestions > 0 ? score.correctCount / score.totalQuestions : 0) * 100),
+            localizedTag(record.section, language, sectionLabels)
+          )
+        );
+      }
+
+      markPathItemComplete({
+        examType: mode,
+        pathItemId: pathItem.id,
+        completedItemIds: practice.questions.map(question => question.id),
+        minutesUsed: Math.min(minutesToday, Math.max(1, Math.round(durationSeconds / 60)))
+      });
+      onCheckin();
+      setSubmitted(score);
+    } catch (error) {
+      setErrorMessage(copy.submitFailed(toErrorMessage(error, 'Submission failed')));
     }
-
-    markPathItemComplete({
-      examType: mode,
-      pathItemId: pathItem.id,
-      completedItemIds: practice.questions.map(question => question.id),
-      minutesUsed: Math.min(minutesToday, Math.max(1, Math.round(durationSeconds / 60)))
-    });
-    onCheckin();
-    setSubmitted(score);
   };
 
   const renderAnswerInput = (question: PersonalizedPracticeQuestion) => {
@@ -483,7 +499,7 @@ export function PersonalizedPracticePanel({
       <div className="mt-5 flex flex-wrap gap-3">
         <button
           type="button"
-          onClick={handleGenerate}
+          onClick={() => void handleGenerate()}
           disabled={isGenerating}
           className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
@@ -497,6 +513,12 @@ export function PersonalizedPracticePanel({
           </span>
         )}
       </div>
+
+      {errorMessage && (
+        <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-700">
+          {errorMessage}
+        </div>
+      )}
 
       {fallbackUsed && (
         <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -590,7 +612,7 @@ export function PersonalizedPracticePanel({
           <div className="mt-5 flex flex-wrap gap-3">
             <button
               type="button"
-              onClick={handleSubmit}
+              onClick={() => void handleSubmit()}
               disabled={Boolean(submitted)}
               className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -605,6 +627,7 @@ export function PersonalizedPracticePanel({
                   setAnswers({});
                   setSubmitted(null);
                   setProfileMessage('');
+                  setErrorMessage('');
                 }}
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300"
               >
