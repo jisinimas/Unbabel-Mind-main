@@ -11,6 +11,24 @@ frontend/public/static/question-bank/
 └── your-question-bank.json
 ```
 
+## 兼容静态三文件题组
+
+阅读和听力的传统练习页仍兼容 `txt + _q.json + _e.json` 三文件结构，适合快速接入一套真题或自编题：
+
+```text
+frontend/public/static/
+├── reading/
+│   ├── 20_1.txt       # 原文，第一行为标题
+│   ├── 20_1_q.json    # 题目、选项和标准答案
+│   └── 20_1_e.json    # 每题证据句或预写解析
+└── listening/
+    ├── 20_1.txt       # 听力原文，第一行为标题
+    ├── 20_1_q.json
+    └── 20_1_e.json
+```
+
+建议每道题都补充 `_e.json`。它不仅用于提交后的答案解释，也能作为“还不会？”二次讲解、本地 fallback 解析和错题复盘的可信依据，避免临时让 AI 编造证据。
+
 ## 字段说明
 
 | 字段 | 说明 |

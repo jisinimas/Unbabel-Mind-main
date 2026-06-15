@@ -38,7 +38,7 @@ export default function WritingPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [essay, setEssay] = useState('');
   const [showConfirm, setShowConfirm] = useState(false);
-  const { timeFormatted } = useTimer();
+  const { timeFormatted } = useTimer({ resetKey: `${id}:${type}` });
 
   useEffect(() => {
     if (!loading && !user) {

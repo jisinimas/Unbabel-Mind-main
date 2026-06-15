@@ -1,15 +1,37 @@
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-export function useTimer() {
+type TimerResetKey = string | number | null | undefined;
+
+type UseTimerOptions = {
+  resetKey?: TimerResetKey;
+  autoStart?: boolean;
+};
+
+export function useTimer({ resetKey = 'default', autoStart = true }: UseTimerOptions = {}) {
   const [timeSeconds, setTimeSeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
   const timerStarted = useRef(false);
 
-  useEffect(() => {
+  const resetTimer = useCallback(() => {
     setTimeSeconds(0);
     setTimerRunning(false);
     timerStarted.current = false;
   }, []);
+
+  const startTimer = useCallback(() => {
+    if (!timerStarted.current) {
+      setTimerRunning(true);
+      timerStarted.current = true;
+    }
+  }, []);
+
+  const stopTimer = useCallback(() => {
+    setTimerRunning(false);
+  }, []);
+
+  useEffect(() => {
+    resetTimer();
+  }, [resetKey, resetTimer]);
 
   useEffect(() => {
     if (timerRunning) {
@@ -21,12 +43,7 @@ export function useTimer() {
   }, [timerRunning]);
 
   useEffect(() => {
-    const startTimer = () => {
-      if (!timerStarted.current) {
-        setTimerRunning(true);
-        timerStarted.current = true;
-      }
-    };
+    if (!autoStart) return;
 
     document.addEventListener('scroll', startTimer, true);
     document.addEventListener('click', startTimer);
@@ -35,9 +52,9 @@ export function useTimer() {
       document.removeEventListener('scroll', startTimer, true);
       document.removeEventListener('click', startTimer);
     };
-  }, []);
+  }, [autoStart, startTimer]);
 
   const timeFormatted = `${Math.floor(timeSeconds / 60).toString().padStart(2, '0')}:${(timeSeconds % 60).toString().padStart(2, '0')}`;
 
-  return { timeSeconds, timerRunning, timeFormatted };
+  return { timeSeconds, timerRunning, timeFormatted, startTimer, stopTimer, resetTimer };
 }

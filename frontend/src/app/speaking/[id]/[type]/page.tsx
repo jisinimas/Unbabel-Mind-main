@@ -43,7 +43,7 @@ export default function SpeakingPage() {
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<BlobPart[]>([]);
   const audioUrlRef = useRef<string | null>(null);
-  const { timeFormatted } = useTimer();
+  const { timeFormatted } = useTimer({ resetKey: `${id}:${type}` });
 
   useEffect(() => {
     if (!loading && !user) {

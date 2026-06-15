@@ -40,7 +40,7 @@ export default function ListeningPage() {
   const [answers, setAnswers] = useState<Record<number, string[]>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isInitialLoad = useRef(true);
-  const { timeSeconds, timeFormatted } = useTimer();
+  const { timeSeconds, timeFormatted } = useTimer({ resetKey: `${id}:${type}` });
 
   useEffect(() => {
     if (!loading && !user) {
