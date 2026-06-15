@@ -126,7 +126,7 @@ const getCopy = (language: 'zh' | 'en') =>
         unavailableDetail: '题目和答案暂时无法完成一一对应，请先检查 JSON 后再开始练习。',
         instructions: '说明',
         anyOrderNote: '第 1-3 题按正确选项集合判分，顺序不影响得分。',
-        submittedNote: '本篇已提交。正确答案、词汇翻译与错题标准解析现在可见。',
+        submittedNote: '本篇已提交。正确答案、词汇翻译与每题标准解析现在可见。',
         beforeSubmitNote: '提交本篇前不会显示正确答案。',
         vocabularyTitle: '重点单词翻译',
         vocabularyDescription: '提交后显示当前篇章的核心词汇，帮助复盘定位句和同义替换。',
@@ -172,7 +172,7 @@ const getCopy = (language: 'zh' | 'en') =>
         unavailableDetail: 'Questions and answers cannot be aligned yet. Please check the JSON files before practicing.',
         instructions: 'Instructions',
         anyOrderNote: 'Questions 1-3 are graded as a correct answer set, so order does not affect the score.',
-        submittedNote: 'This passage is submitted. Answers, vocabulary, and wrong-answer explanations are now visible.',
+        submittedNote: 'This passage is submitted. Answers, vocabulary, and per-question explanations are now visible.',
         beforeSubmitNote: 'Correct answers stay hidden before submitting this passage.',
         vocabularyTitle: 'Vocabulary translations',
         vocabularyDescription:
@@ -305,7 +305,6 @@ export function IeltsReadingGuidePanel({ language }: IeltsReadingGuidePanelProps
     if (!result) return null;
 
     const standardExplanation = getQuestionExplanation(questionNumber);
-    const showMistakeDetail = !result.isCorrect || result.unanswered;
     const questionText = [getQuestionIntroText(questionNumber), getQuestionPrompt(question)]
       .filter(Boolean)
       .join('\n');
@@ -335,8 +334,12 @@ export function IeltsReadingGuidePanel({ language }: IeltsReadingGuidePanelProps
           {copy.correctAnswer}: {result.correctAnswer}
         </p>
 
-        {showMistakeDetail && standardExplanation && (
-          <div className="mt-3 space-y-2 border-t border-rose-100 pt-3 text-slate-700">
+        {standardExplanation && (
+          <div
+            className={`mt-3 space-y-2 border-t pt-3 text-slate-700 ${
+              result.isCorrect ? 'border-emerald-100' : 'border-rose-100'
+            }`}
+          >
             <p className="font-semibold text-slate-900">{copy.standardExplanation}</p>
             <p>{standardExplanation.explanation}</p>
             {standardExplanation.evidenceQuote && (

@@ -1,14 +1,11 @@
 "use client";
 
 import { useParams, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { ArrowRight, BookOpen, Home, Lightbulb, Sparkles, Target } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { loadPassage, loadQuestions, loadHighlights, loadExplanations, getResultsWithCorrectAnswers } from '@/utils/reading';
 import { useTestPageTitle } from '@/utils/usePageTitle';
-import { generateAiText } from '@/utils/aiClient';
-import { checkTokenAndWarn } from '@/utils/tokenCheck';
-import { buildReviewSuggestionsPrompt } from '@/data/aiPrompts';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 interface Question {
@@ -25,6 +22,18 @@ interface Highlight {
   start: number;
   end: number;
 }
+
+type ReviewResult = {
+  questionId: number;
+  userAnswer: string[];
+  correctAnswer: string;
+  isCorrect: boolean;
+};
+
+type ReadingEvidence = {
+  number: number;
+  text: string;
+};
 
 const getReadingReviewCopy = (language: 'zh' | 'en') =>
   language === 'zh'
@@ -43,27 +52,25 @@ const getReadingReviewCopy = (language: 'zh' | 'en') =>
         examReady: '可以冲刺',
         needsPolish: '需要打磨',
         saved: '处已保存',
-        aiLoading: '正在整理你的复盘建议...',
-        aiEmpty: '选择一道题，获取即时讲解。',
+        aiLoading: '正在整理本地精讲...',
+        aiEmpty: '选择一道题，查看本地解析。',
         passage: '原文',
         yourAnswers: '你的答案',
         yourAnswer: '你的答案',
         correctAnswer: '正确答案',
-        breakdown: 'English Atlas 讲解',
+        breakdown: '还不会？',
         totalQuestions: '总题数',
         correctAnswers: '答对题数',
         suggestionsTitle: 'English Atlas 建议',
-        suggestionsDescription: '基于错题生成的个性化复盘提醒。',
-        suggestionsLoading: '正在生成个性化建议...',
+        suggestionsDescription: '基于错题和预写解析生成的本地复盘提醒。',
+        suggestionsLoading: '正在整理本地建议...',
         backToDashboard: '返回工作台',
         nextExercise: '下一组练习',
         highlight: '高亮',
         clearHighlight: '清除高亮',
-        paraphrase: '用 English Atlas 改写释义',
-        tokenMissing: '请先在画像页配置可用 AI 后再使用复盘建议。',
-        timeoutError: 'AI 请求超时，讯飞服务响应较慢；可先查看答案和本地复盘建议。',
-        emptyAi: 'AI 暂无回复',
-        apiError: 'English Atlas API 暂不可用，请稍后重试。',
+        paraphrase: '查看选中文本释义',
+        localGuideNote: '以下内容来自题库预写解析，不消耗 AI token。',
+        noEvidence: '本题暂未配置独立解析，请回到原文定位题干关键词与正确答案。',
         defaultSuggestions: [
           '复盘错题对应的题型和定位线索',
           '练习用关键词回到原文定位答案',
@@ -86,27 +93,25 @@ const getReadingReviewCopy = (language: 'zh' | 'en') =>
         examReady: 'Exam ready',
         needsPolish: 'Needs polish',
         saved: 'saved',
-        aiLoading: 'Crunching your insights...',
-        aiEmpty: 'Select a question to get instant coaching.',
+        aiLoading: 'Preparing the local guide...',
+        aiEmpty: 'Select a question to view the local explanation.',
         passage: 'Passage',
         yourAnswers: 'Your answers',
         yourAnswer: 'Your answer',
         correctAnswer: 'Correct answer',
-        breakdown: 'English Atlas breakdown',
+        breakdown: 'Still stuck?',
         totalQuestions: 'Total questions',
         correctAnswers: 'Correct answers',
         suggestionsTitle: 'English Atlas suggestions',
-        suggestionsDescription: 'Personalized nudges based on every miss.',
-        suggestionsLoading: 'Generating personalized suggestions...',
+        suggestionsDescription: 'Local review nudges based on wrong answers and stored explanations.',
+        suggestionsLoading: 'Preparing local suggestions...',
         backToDashboard: 'Back to dashboard',
         nextExercise: 'Next exercise',
         highlight: 'Highlight',
         clearHighlight: 'Clear highlight',
-        paraphrase: 'Paraphrase with English Atlas',
-        tokenMissing: 'Please configure an available AI service in your profile to use review suggestions.',
-        timeoutError: 'AI request timed out. You can review answers and local suggestions first.',
-        emptyAi: 'No response from AI',
-        apiError: 'English Atlas API is temporarily unavailable. Please try again later.',
+        paraphrase: 'Explain selected text',
+        localGuideNote: 'This uses the prewritten local explanation bank and does not spend AI tokens.',
+        noEvidence: 'No separate explanation is stored for this item yet. Locate the stem keywords and correct answer in the passage.',
         defaultSuggestions: [
           'Focus on reading comprehension strategies',
           'Practice identifying key information in passages',
@@ -114,6 +119,107 @@ const getReadingReviewCopy = (language: 'zh' | 'en') =>
           'Review question types you struggled with'
         ]
       };
+
+const getQuestionText = (question?: Question) => {
+  if (!question) return '';
+  if ('question' in question && question.question) return question.question;
+  if ('text' in question && question.text) return question.text;
+  return '';
+};
+
+const getQuestionOptions = (question?: Question) => {
+  if (!question || !('options' in question) || !question.options?.length) return '';
+  return question.options.join(' / ');
+};
+
+const buildLocalQuestionGuide = ({
+  language,
+  question,
+  questionNumber,
+  userAnswer,
+  correctAnswer,
+  evidence,
+  localGuideNote,
+  noEvidence
+}: {
+  language: 'zh' | 'en';
+  question?: Question;
+  questionNumber: number;
+  userAnswer: string;
+  correctAnswer: string;
+  evidence: ReadingEvidence[];
+  localGuideNote: string;
+  noEvidence: string;
+}) => {
+  const evidenceText = evidence.map(item => item.text).filter(Boolean).join('\n');
+  const questionText = getQuestionText(question);
+  const optionsText = getQuestionOptions(question);
+  const typeText = question?.type ?? 'reading';
+
+  if (language === 'zh') {
+    return [
+      `Q${questionNumber} 本地精讲`,
+      localGuideNote,
+      '',
+      `题型：${typeText}`,
+      questionText ? `题干：${questionText}` : '',
+      optionsText ? `选项：${optionsText}` : '',
+      `你的答案：${userAnswer || '未作答'}`,
+      `正确答案：${correctAnswer || 'N/A'}`,
+      '',
+      '预写解析：',
+      evidenceText || noEvidence,
+      '',
+      '复盘动作：先圈出题干关键词，再回到定位句核对同义替换；如果答案相反，重点检查否定词、比较关系和转折词。'
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  return [
+    `Q${questionNumber} local guide`,
+    localGuideNote,
+    '',
+    `Type: ${typeText}`,
+    questionText ? `Question: ${questionText}` : '',
+    optionsText ? `Options: ${optionsText}` : '',
+    `Your answer: ${userAnswer || 'Unanswered'}`,
+    `Correct answer: ${correctAnswer || 'N/A'}`,
+    '',
+    'Stored explanation:',
+    evidenceText || noEvidence,
+    '',
+    'Review action: underline the stem keywords, return to the evidence sentence, and check paraphrase, negation, comparison, and contrast signals.'
+  ]
+    .filter(Boolean)
+    .join('\n');
+};
+
+const buildLocalReviewSuggestions = ({
+  language,
+  wrongQuestions,
+  evidence,
+  fallback
+}: {
+  language: 'zh' | 'en';
+  wrongQuestions: Array<Question & { userAnswer: string; correctAnswer: string }>;
+  evidence: ReadingEvidence[];
+  fallback: string[];
+}) => {
+  if (wrongQuestions.length === 0) return fallback;
+
+  const suggestions = wrongQuestions.slice(0, 5).map(question => {
+    const evidenceText = evidence.find(item => item.number === question.number)?.text ?? '';
+    if (language === 'zh') {
+      const clue = evidenceText ? `定位句：${evidenceText.slice(0, 52)}${evidenceText.length > 52 ? '...' : ''}` : '回到题干关键词定位原文';
+      return `Q${question.number}：复盘 ${question.type} 题，${clue}`;
+    }
+    const clue = evidenceText ? `evidence: ${evidenceText.slice(0, 52)}${evidenceText.length > 52 ? '...' : ''}` : 'locate the stem keywords';
+    return `Q${question.number}: review this ${question.type} item, ${clue}`;
+  });
+
+  return [...suggestions, ...fallback].slice(0, 5);
+};
 
 export default function ReviewPage() {
   useTestPageTitle();
@@ -133,10 +239,10 @@ export default function ReviewPage() {
   const [contextMenuPosition, setContextMenuPosition] = useState({ x: 0, y: 0 });
   const contextMenuRef = useRef<HTMLDivElement>(null);
   const [aiResponse, setAiResponse] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const isLoading = false;
   const [evidence, setEvidence] = useState<{ number: number; text: string }[]>([]);
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
-  const [results, setResults] = useState<{ questionId: number; userAnswer: string[]; correctAnswer: string; isCorrect: boolean }[]>([]);
+  const [results, setResults] = useState<ReviewResult[]>([]);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -166,29 +272,13 @@ export default function ReviewPage() {
     (async () => setEvidence(await loadExplanations(id, type)))();
   }, [id, type, user]);
 
-  const callGptApi = useCallback(async (prompt: string, systemPrompt?: string): Promise<string> => {
-    try {
-      const hasToken = await checkTokenAndWarn();
-      if (!hasToken) return copy.tokenMissing;
-
-      return await generateAiText(prompt, {
-        task: 'reading-review',
-        systemPrompt
-      }) || copy.emptyAi;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '';
-      if (/timed out|timeout/i.test(message)) return copy.timeoutError;
-      if (/authentication|login|401|403|not configured/i.test(message)) return copy.tokenMissing;
-      return message ? `${copy.apiError}（${message.slice(0, 90)}）` : copy.apiError;
-    }
-  }, [copy]);
-
   useEffect(() => {
-    if (questions.length > 0 && results.length > 0 && evidence.length > 0) {
+    if (questions.length > 0 && results.length > 0) {
       const wrongQuestions = results
         .filter(result => !result.isCorrect)
-        .map(result => {
+        .flatMap(result => {
           const question = questions.find(q => q.number === result.questionId);
+          if (!question) return [];
           return {
             ...question,
             userAnswer: result.userAnswer[0] || '',
@@ -201,52 +291,16 @@ export default function ReviewPage() {
         return;
       }
 
-      setIsLoading(true);
-      const prompt = buildReviewSuggestionsPrompt({
-        examMode: 'IELTS',
-        skill: 'reading',
-        language,
-        wrongItems: wrongQuestions.map(q => ({
-          number: q.number,
-          type: q.type,
-          userAnswer: q.userAnswer,
-          correctAnswer: q.correctAnswer,
-          briefEvidence: evidence.filter(item => item.number === q.number).map(item => item.text).join('; ')
-        }))
-      });
-
-      callGptApi(prompt.userPrompt, prompt.systemPrompt)
-        .then(response => {
-          try {
-            if (
-              response.startsWith(copy.timeoutError) ||
-              response.startsWith(copy.tokenMissing) ||
-              response.startsWith(copy.apiError)
-            ) {
-              setAiSuggestions([response, ...copy.defaultSuggestions.slice(0, 3)]);
-              return;
-            }
-
-            const suggestions = response
-              .split('\n')
-              .map(line => line.trim())
-              .filter(line => line.length > 0)
-              .slice(0, 6);
-            
-            if (suggestions.length > 0) {
-              setAiSuggestions(suggestions);
-            } else {
-              setAiSuggestions(copy.defaultSuggestions);
-            }
-          } catch {
-            setAiSuggestions(copy.defaultSuggestions);
-          }
+      setAiSuggestions(
+        buildLocalReviewSuggestions({
+          language,
+          wrongQuestions,
+          evidence,
+          fallback: copy.defaultSuggestions
         })
-        .finally(() => {
-          setIsLoading(false);
-        });
+      );
     }
-  }, [questions, results, evidence, copy, language, callGptApi]);
+  }, [questions, results, evidence, copy, language]);
 
   const handleNavigation = (direction: 'back' | 'next') => {
     if (direction === 'back') {
@@ -327,112 +381,44 @@ export default function ReviewPage() {
     const selectedText = selection.toString().trim();
     if (!selectedText) return;
     
-    setIsLoading(true);
-    try {
-      const prompt = language === 'zh'
-        ? `你是雅思阅读辅导老师。请用简体中文解释下列英文，并给出更简单的英文改写。
-
-Text: "${selectedText}"
-
-请先给出中文释义，再给出适合 B1-B2 学习者的英文改写。`
-        : `You are an expert IELTS tutor helping students understand complex vocabulary. Your task is to paraphrase the selected text using simpler, more common words while maintaining the same meaning.
-
-Text: "${selectedText}"
-
-Please paraphrase using simpler vocabulary for B1-B2 level learners.`;
-      
-      const response = await callGptApi(prompt);
-      setAiResponse(response);
-    } finally {
-      setIsLoading(false);
-      setShowContextMenu(false);
-    }
+    setAiResponse(
+      language === 'zh'
+        ? [
+            '选中文本释义',
+            copy.localGuideNote,
+            '',
+            `原文：${selectedText}`,
+            '',
+            '理解方法：先拆主谓宾，再看修饰成分；遇到从句先判断它修饰哪个名词或补充哪件事。',
+            '复盘动作：把这段中的关键词、否定词、比较词和转折词标出来，再回到题目选项做同义替换。'
+          ].join('\n')
+        : [
+            'Selected-text guide',
+            copy.localGuideNote,
+            '',
+            `Text: ${selectedText}`,
+            '',
+            'Method: identify the main subject-verb-object first, then attach modifiers and clauses.',
+            'Review action: mark keywords, negation, comparison, and contrast signals before matching options.'
+          ].join('\n')
+    );
+    setShowContextMenu(false);
   };
 
-  const handleExplain = async (questionNumber: number, userAnswer: string, correctAnswer: string) => {
-    setIsLoading(true);
-    try {
-      const question = questions.find(q => q.number === questionNumber);
-      if (!question) return;
-      
-      const questionEvidence = evidence.filter(e => e.number === questionNumber);
-      const backgroundInfo = `This is an IELTS Reading test. The user is reviewing their performance on question ${questionNumber} of passage ${id}, type ${type}.`;
-      
-      const prompt = language === 'zh'
-        ? `你是雅思阅读复盘老师。请只根据题目、学生答案、正确答案和证据句进行讲解，不要编造原文之外的信息。
-
-背景：
-${backgroundInfo}
-
-题目分析：
-- 题号：${questionNumber}
-- 题型：${question.type}
-- 题干：${question.question}
-- 选项：${question.options?.join(', ') || 'N/A'}
-- 学生答案："${userAnswer}"
-- 正确答案："${correctAnswer}"
-
-原文证据：
-${questionEvidence.map(e => `- Evidence ${e.number}: ${e.text}`).join('\n')}
-
-请用简体中文输出：
-
-正确答案为什么对：
-[结合证据句说明]
-
-这题可能错在哪里：
-[指出干扰项或定位问题]
-
-需要提升的能力：
-[具体阅读技能]
-
-下一步建议：
-[3条可执行建议]
-
-不要使用 Markdown 表格，保持简洁。`
-        : `You are an expert IELTS tutor with deep knowledge of reading comprehension strategies and test preparation.
-
-Background Setting:
-${backgroundInfo}
-
-Question Analysis:
-- Question Number: ${questionNumber}
-- Question Type: ${question.type}
-- Question: ${question.question}
-- Available Options: ${question.options?.join(', ') || 'N/A'}
-- User's Answer: "${userAnswer}"
-- Correct Answer: "${correctAnswer}"
-
-Evidence from Reading Passage:
-${questionEvidence.map(e => `- Evidence ${e.number}: ${e.text}`).join('\n')}
-
-Your Task:
-1. Analyze why the correct answer "${correctAnswer}" is the right choice based on the evidence provided
-2. Analyze why the user might have chosen "${userAnswer}" - what could have led to this mistake?
-3. Identify the specific reading skills or strategies the user needs to improve
-4. Provide specific, actionable suggestions for improvement
-
-IMPORTANT: Respond in plain text format, NOT JSON. Structure your response as follows:
-
-**Why the correct answer is right:**
-[Your explanation here]
-
-**Why the user made this mistake:**
-[Your analysis here]
-
-**Skills to improve:**
-[Specific reading skills that need work]
-
-**Suggestions:**
-[3-4 actionable tips for improvement]
-
-Keep your response concise, clear, encouraging, and focused on helping the user improve their reading comprehension skills.`;
-      
-      const response = await callGptApi(prompt);
-      setAiResponse(response);
-    } finally {
-      setIsLoading(false);
-    }
+  const handleExplain = (questionNumber: number, userAnswer: string, correctAnswer: string) => {
+    const question = questions.find(q => q.number === questionNumber);
+    setAiResponse(
+      buildLocalQuestionGuide({
+        language,
+        question,
+        questionNumber,
+        userAnswer,
+        correctAnswer,
+        evidence: evidence.filter(item => item.number === questionNumber),
+        localGuideNote: copy.localGuideNote,
+        noEvidence: copy.noEvidence
+      })
+    );
   };
 
   useEffect(() => {
@@ -596,18 +582,14 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
                             ))}
                           </div>
                           <div className={isCorrect ? 'text-emerald-700 text-sm' : 'text-rose-600 text-sm'}>{copy.yourAnswer}: {userAns}</div>
-                          {!isCorrect && (
-                            <>
-                              <div className="text-sky-700 text-sm">{copy.correctAnswer}: {correct}</div>
-                              <button
-                                className="mt-3 inline-flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 transition hover:border-amber-400 hover:bg-amber-100"
-                                onClick={() => handleExplain(q.number!, userAns, correct)}
-                              >
-                                <Sparkles className="h-4 w-4" />
-                                {copy.breakdown}
-                              </button>
-                            </>
-                          )}
+                          <div className="text-sky-700 text-sm">{copy.correctAnswer}: {correct}</div>
+                          <button
+                            className="mt-3 inline-flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 transition hover:border-amber-400 hover:bg-amber-100"
+                            onClick={() => handleExplain(q.number!, userAns, correct)}
+                          >
+                            <Sparkles className="h-4 w-4" />
+                            {copy.breakdown}
+                          </button>
                         </li>
                       );
                     }
@@ -631,18 +613,14 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
                             </span>
                           ))}</div>
                           <div className={isCorrect ? 'text-emerald-700 text-sm' : 'text-rose-600 text-sm'}>{copy.yourAnswer}: {userAns}</div>
-                          {!isCorrect && (
-                            <>
-                              <div className="text-sky-700 text-sm">{copy.correctAnswer}: {correct}</div>
-                              <button
-                                className="mt-3 inline-flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 transition hover:border-amber-400 hover:bg-amber-100"
-                                onClick={() => handleExplain(q.number!, userAns, correct)}
-                              >
-                                <Sparkles className="h-4 w-4" />
-                                {copy.breakdown}
-                              </button>
-                            </>
-                          )}
+                          <div className="text-sky-700 text-sm">{copy.correctAnswer}: {correct}</div>
+                          <button
+                            className="mt-3 inline-flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 transition hover:border-amber-400 hover:bg-amber-100"
+                            onClick={() => handleExplain(q.number!, userAns, correct)}
+                          >
+                            <Sparkles className="h-4 w-4" />
+                            {copy.breakdown}
+                          </button>
                         </li>
                       );
                     }
@@ -658,18 +636,14 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
                         <div className={isCorrect ? 'text-emerald-700 text-sm' : 'text-rose-600 text-sm'}>
                           {copy.yourAnswer}: {userAns || '-'}
                         </div>
-                        {!isCorrect && (
-                          <>
-                            <div className="text-sky-700 text-sm">{copy.correctAnswer}: {correct || 'N/A'}</div>
-                            <button
-                              className="mt-3 inline-flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 transition hover:border-amber-400 hover:bg-amber-100"
-                              onClick={() => handleExplain(q.number!, userAns, correct || '')}
-                            >
-                              <Sparkles className="h-4 w-4" />
-                              {copy.breakdown}
-                            </button>
-                          </>
-                        )}
+                        <div className="text-sky-700 text-sm">{copy.correctAnswer}: {correct || 'N/A'}</div>
+                        <button
+                          className="mt-3 inline-flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 transition hover:border-amber-400 hover:bg-amber-100"
+                          onClick={() => handleExplain(q.number!, userAns, correct || '')}
+                        >
+                          <Sparkles className="h-4 w-4" />
+                          {copy.breakdown}
+                        </button>
                       </li>
                     );
                   })}

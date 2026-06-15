@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Loader2, MessageCircleQuestion, RotateCcw, Sparkles, Target } from 'lucide-react';
 import type { SelectedPathItem } from '@/types/dailyStudyTask';
 import type { ExamModeId, LearningProfile, StudyPathPlan } from '@/types/learning';
 import type {
@@ -63,6 +63,12 @@ const getCopy = (language: 'zh' | 'en') =>
         yourAnswer: '你的答案',
         correctAnswer: '正确答案',
         explanation: '解析',
+        stillStuck: '还不会？',
+        localGuide: '本题精讲',
+        localGuideNote: '以下内容来自题目内置解析，不会再次调用 AI。',
+        answerCompare: '答案对照',
+        nextStep: '下一步',
+        nextStepText: '回看题干关键词、正确答案和解析中的同义替换，再重做同类题 1-2 道。',
         unanswered: '未作答',
         reference: '参考答案',
         source: '模拟来源',
@@ -101,6 +107,12 @@ const getCopy = (language: 'zh' | 'en') =>
         yourAnswer: 'Your answer',
         correctAnswer: 'Correct answer',
         explanation: 'Explanation',
+        stillStuck: 'Still stuck?',
+        localGuide: 'Question guide',
+        localGuideNote: 'This uses the built-in explanation and does not call AI again.',
+        answerCompare: 'Answer check',
+        nextStep: 'Next step',
+        nextStepText: 'Review the stem keywords, correct answer, and paraphrase in the explanation, then retry 1-2 similar items.',
         unanswered: 'Unanswered',
         reference: 'Reference answer',
         source: 'Mock source',
@@ -214,6 +226,7 @@ export function PersonalizedPracticePanel({
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [profileMessage, setProfileMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [expandedHelpIds, setExpandedHelpIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setSelectedSections(selectableSections);
@@ -223,6 +236,7 @@ export function PersonalizedPracticePanel({
     setFallbackUsed(false);
     setProfileMessage('');
     setErrorMessage('');
+    setExpandedHelpIds({});
   }, [pathItem.id, mode, selectableSections]);
 
   const expectedQuestions = useMemo(() => getPersonalizedPracticeQuestionCount(minutesToday), [minutesToday]);
@@ -244,6 +258,7 @@ export function PersonalizedPracticePanel({
     setFallbackUsed(false);
     setProfileMessage('');
     setErrorMessage('');
+    setExpandedHelpIds({});
   };
 
   const handleGenerate = async () => {
@@ -252,6 +267,7 @@ export function PersonalizedPracticePanel({
     setAnswers({});
     setProfileMessage('');
     setErrorMessage('');
+    setExpandedHelpIds({});
 
     try {
       const aiAvailability = await checkAiAvailability();
@@ -278,6 +294,10 @@ export function PersonalizedPracticePanel({
 
   const setAnswer = (question: PersonalizedPracticeQuestion, value: string | string[]) => {
     setAnswers(prev => ({ ...prev, [question.id]: value }));
+  };
+
+  const toggleHelp = (questionId: string) => {
+    setExpandedHelpIds(prev => ({ ...prev, [questionId]: !prev[questionId] }));
   };
 
   const toggleMultiAnswer = (question: PersonalizedPracticeQuestion, optionId: string) => {
@@ -602,6 +622,56 @@ export function PersonalizedPracticePanel({
                         <span className="font-semibold text-slate-950">{copy.explanation}: </span>
                         {question.explanation}
                       </p>
+                      <button
+                        type="button"
+                        onClick={() => toggleHelp(question.id)}
+                        className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 transition hover:border-amber-400 hover:bg-amber-100"
+                      >
+                        <MessageCircleQuestion className="h-3.5 w-3.5" />
+                        {copy.stillStuck}
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 transition ${expandedHelpIds[question.id] ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+                      {expandedHelpIds[question.id] && (
+                        <div className="mt-3 space-y-3 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs leading-6 text-slate-800">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 font-semibold text-amber-800">
+                              <MessageCircleQuestion className="h-3.5 w-3.5" />
+                              {copy.localGuide}
+                            </span>
+                            <span className="rounded-full bg-white px-2 py-0.5 text-slate-600">
+                              {localizedTag(question.section, language, sectionLabels)}
+                            </span>
+                            <span className="rounded-full bg-white px-2 py-0.5 text-slate-600">
+                              {localizedTag(question.difficulty, language, difficultyLabels)}
+                            </span>
+                          </div>
+                          <p className="rounded-lg border border-amber-100 bg-white px-3 py-2 text-amber-900">
+                            {copy.localGuideNote}
+                          </p>
+                          <div className="rounded-lg border border-slate-100 bg-white p-3">
+                            <p className="font-semibold text-slate-950">{copy.answerCompare}</p>
+                            <p className="mt-1">
+                              {copy.yourAnswer}: {formatAnswer(answers[question.id], copy.unanswered)}
+                            </p>
+                            <p className="mt-1 text-emerald-800">
+                              {copy.correctAnswer}: {formatAnswer(question.answer, copy.reference)}
+                            </p>
+                          </div>
+                          <div className="rounded-lg border border-slate-100 bg-white p-3">
+                            <p className="font-semibold text-slate-950">{copy.explanation}</p>
+                            <p className="mt-1 text-slate-700">{question.explanation}</p>
+                          </div>
+                          <div className="rounded-lg border border-slate-100 bg-white p-3">
+                            <p className="inline-flex items-center gap-1 font-semibold text-slate-950">
+                              <Target className="h-3.5 w-3.5 text-emerald-600" />
+                              {copy.nextStep}
+                            </p>
+                            <p className="mt-1 text-slate-700">{copy.nextStepText}</p>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -628,6 +698,7 @@ export function PersonalizedPracticePanel({
                   setSubmitted(null);
                   setProfileMessage('');
                   setErrorMessage('');
+                  setExpandedHelpIds({});
                 }}
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300"
               >
