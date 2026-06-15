@@ -6,6 +6,16 @@ import { buildGlobalEnglishAssistantPrompt } from '@/data/aiPrompts';
 import { getTrackByMode } from '@/data/englishLearning';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { generateAiText } from '@/utils/aiClient';
+import {
+  cleanWritingMeta,
+  countEnglishWords,
+  describeLengthFix,
+  detectWritingTask,
+  enforceCompositionConstraints,
+  getAssistantMaxTokens,
+  isWordCountAcceptable,
+  normalizeBlock
+} from '@/utils/aiContentGuard.mjs';
 import { toErrorMessage } from '@/utils/errorMessage';
 import { loadStoredLearningProfile, summarizeProfile } from '@/utils/learningProfile';
 import { checkAiAvailability } from '@/utils/tokenCheck';
@@ -120,165 +130,6 @@ const clampAssistantPosition = (
     x: clampValue(position.x, ASSISTANT_EDGE_GAP, maxX),
     y: clampValue(position.y, ASSISTANT_EDGE_GAP, maxY)
   };
-};
-
-type WritingTask = {
-  isGeneration: boolean;
-  targetWords: number | null;
-  minWords: number | null;
-  maxWords: number | null;
-  asksLatest: boolean;
-};
-
-const clampWordCount = (value: number) => Math.max(30, Math.min(600, Math.round(value)));
-
-const detectWritingTask = (question: string): WritingTask => {
-  const normalized = question.toLowerCase();
-  const isGeneration =
-    /(作文|短文|文章|写一篇|生成一篇|写个|写一段|essay|composition|article|write|draft|generate)/i.test(question) &&
-    /(作文|短文|文章|essay|composition|article|graduation|毕业|topic|writing|write|draft|generate)/i.test(question);
-  const rangeMatch =
-    normalized.match(/(\d{2,4})\s*(?:-|–|—|~|～|至|到|－)\s*(\d{2,4})\s*(?:words?|词|字|个字)?/i) ??
-    normalized.match(/(?:from\s*)?(\d{2,4})\s+to\s+(\d{2,4})\s*(?:words?)?/i);
-  const countPatterns = [
-    /(?:around|about|approximately|approx\.?)\s*(\d{2,4})\s*(?:words?|词|字)?/i,
-    /(\d{2,4})\s*(?:words?|词|字|词左右|字左右|左右)/i
-  ];
-  let minWords: number | null = null;
-  let maxWords: number | null = null;
-  let targetWords: number | null = null;
-
-  if (rangeMatch) {
-    const first = Number(rangeMatch[1]);
-    const second = Number(rangeMatch[2]);
-    if (Number.isFinite(first) && Number.isFinite(second)) {
-      minWords = clampWordCount(Math.min(first, second));
-      maxWords = clampWordCount(Math.max(first, second));
-      targetWords = clampWordCount((minWords + maxWords) / 2);
-    }
-  } else {
-    const matchedCount = countPatterns
-      .map(pattern => normalized.match(pattern)?.[1])
-      .find(Boolean);
-    const singleTarget = matchedCount ? Number(matchedCount) : null;
-    if (singleTarget && Number.isFinite(singleTarget)) {
-      targetWords = clampWordCount(singleTarget);
-      const tolerance = Math.max(12, Math.round(targetWords * 0.15));
-      minWords = clampWordCount(targetWords - tolerance);
-      maxWords = clampWordCount(targetWords + tolerance);
-    }
-  }
-
-  return {
-    isGeneration,
-    targetWords,
-    minWords,
-    maxWords,
-    asksLatest: /(今年最新|最新|recent|latest|current|2026)/i.test(question)
-  };
-};
-
-const normalizeBlock = (value: string) =>
-  value
-    .replace(/[“”"]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
-
-const removeDuplicateBlocks = (value: string) => {
-  const seen = new Set<string>();
-  return value
-    .split(/\n{2,}/)
-    .map(block => block.trim())
-    .filter(block => {
-      if (!block) return false;
-      const normalized = normalizeBlock(block);
-      if (seen.has(normalized)) return false;
-      seen.add(normalized);
-      return true;
-    })
-    .join('\n\n');
-};
-
-const cleanWritingMeta = (value: string) => {
-  const cleaned = value
-    .replace(/\*\*/g, '')
-    .split('\n')
-    .filter(line => {
-      const trimmed = line.trim().replace(/^[-*]\s*/, '');
-      if (!trimmed) return true;
-      if (/^#{1,6}\s*/.test(trimmed)) return false;
-      if (
-        /^(yes|sure|certainly|of course|here'?s|here is|this question is related|下面|以下|当然|好的)[\s!！,，:：]/i.test(
-          trimmed
-        )
-      ) {
-        return false;
-      }
-      if (/^(yes,?\s*)?this is related to english learning/i.test(trimmed)) {
-        return false;
-      }
-      if (
-        /^(title|word count|words|english version|english|study action|english learning focus|learning focus|字数|词数|标题|英文版|学习建议|范文|作文)\s*[:：]/i.test(
-          trimmed
-        )
-      ) {
-        return false;
-      }
-      if (/^(let me know|if you need|hope this helps|would you like|feel free to ask)/i.test(trimmed)) {
-        return false;
-      }
-      if (/^(如需|如果你还需要|希望这能|你还可以继续问)/i.test(trimmed)) {
-        return false;
-      }
-      return true;
-    })
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-  return removeDuplicateBlocks(cleaned);
-};
-
-const countEnglishWords = (value: string) => {
-  const words = value.match(/[A-Za-z]+(?:[-'][A-Za-z]+)*/g);
-  return words?.length ?? 0;
-};
-
-const isWordCountAcceptable = (actual: number, writingTask: WritingTask) => {
-  if (writingTask.minWords && writingTask.maxWords) {
-    return actual >= writingTask.minWords && actual <= writingTask.maxWords;
-  }
-  if (!writingTask.targetWords) return true;
-  const tolerance = Math.max(12, Math.round(writingTask.targetWords * 0.15));
-  return Math.abs(actual - writingTask.targetWords) <= tolerance;
-};
-
-const describeWordTarget = (writingTask: WritingTask) => {
-  if (writingTask.minWords && writingTask.maxWords) return `${writingTask.minWords}-${writingTask.maxWords}`;
-  return writingTask.targetWords ? `about ${writingTask.targetWords}` : 'the requested number of';
-};
-
-const describeLengthFix = (actualWords: number, writingTask: WritingTask) => {
-  const wordTarget = describeWordTarget(writingTask);
-  if (writingTask.minWords && actualWords < writingTask.minWords) {
-    return [
-      `The current draft has only ${actualWords} English words, below the required ${wordTarget}.`,
-      `Expand it to ${wordTarget} English words by adding concrete reasons, examples, and transitions.`
-    ].join(' ');
-  }
-  if (writingTask.maxWords && actualWords > writingTask.maxWords) {
-    return [
-      `The current draft has ${actualWords} English words, above the required ${wordTarget}.`,
-      `Shorten it to ${wordTarget} English words while keeping the main idea clear.`
-    ].join(' ');
-  }
-  return `Rewrite it to ${wordTarget} English words.`;
-};
-
-const getAssistantMaxTokens = (writingTask: WritingTask) => {
-  const wordLimit = writingTask.maxWords ?? writingTask.targetWords;
-  if (!wordLimit) return 640;
-  return Math.max(900, Math.min(1400, Math.round(wordLimit * 3.4)));
 };
 
 export const GlobalEnglishAssistant = () => {
@@ -523,6 +374,8 @@ export const GlobalEnglishAssistant = () => {
           if (!cleanedRewrite || normalizeBlock(cleanedRewrite) === normalizeBlock(answer)) break;
           answer = cleanedRewrite;
         }
+
+        answer = enforceCompositionConstraints(answer, writingTask, question, language).text;
       }
 
       setMessages(current =>

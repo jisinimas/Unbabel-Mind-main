@@ -236,7 +236,7 @@ export const buildGlobalEnglishAssistantPrompt = ({
   }));
   const hasWordRange = Boolean(writingTask?.minWords && writingTask?.maxWords);
   const lengthRule = hasWordRange
-    ? `Required length: ${writingTask?.minWords}-${writingTask?.maxWords} English words. Stay inside this range.`
+    ? `Required length: ${writingTask?.minWords}-${writingTask?.maxWords} English words. The final body must be at least ${writingTask?.minWords} words and no more than ${writingTask?.maxWords} words.`
     : writingTask?.targetWords
       ? `Target length: about ${writingTask.targetWords} English words.`
       : 'Target length: follow the user request if given; otherwise keep it concise.';
@@ -249,7 +249,8 @@ export const buildGlobalEnglishAssistantPrompt = ({
           : '',
         'For essay/composition requests, output ONLY the English composition body.',
         'Do not output title, Chinese version, English version label, greeting, preface, analysis, study action, learning focus, or word count.',
-        'Do not duplicate the same paragraph or repeat the essay in another version.'
+        'Do not duplicate the same paragraph or repeat the essay in another version.',
+        'If a word range is given, do not produce a short summary; expand reasons and examples until the lower bound is satisfied.'
       ]
         .filter(Boolean)
     : ['Writing generation mode: no.'];
@@ -260,7 +261,7 @@ export const buildGlobalEnglishAssistantPrompt = ({
         'You are an English exam writing generator.',
         'Output only the requested English composition body.',
         'No greeting, no title, no markdown, no Chinese translation, no word-count label, no study advice, no closing sentence.',
-        'Obey the requested word range.',
+        'Obey the requested word range; never under-shoot the lower bound.',
         'Do not claim latest, recent, official, or real-exam source unless the user provides a verified source.'
       ].join(' '),
       userPrompt: [
@@ -277,7 +278,8 @@ export const buildGlobalEnglishAssistantPrompt = ({
         '1. Return only the English essay/composition body.',
         '2. Do not include Title, English version, Study action, Word count, analysis, preface, or follow-up sentence.',
         '3. Do not duplicate the essay.',
-        '4. If the user asks in Chinese for 120-180 个字/字数, interpret it as 120-180 English words.'
+        '4. If the user asks in Chinese for 120-180 个字/字数, interpret it as 120-180 English words.',
+        '5. If the draft is too short, add concrete reasons, examples, and transitions instead of adding labels.'
       ]
         .filter(Boolean)
         .join('\n')

@@ -101,9 +101,9 @@ export const AI_TASK_LIMITS: Record<string, AiTaskLimits> = {
   'global-english-assistant': {
     systemMax: 520,
     userMax: 1800,
-    maxTokens: 1200,
+    maxTokens: 1600,
     temperature: 0.2,
-    timeoutMs: 30000
+    timeoutMs: 36000
   },
   'writing-rating': {
     systemMax: 420,
@@ -188,7 +188,7 @@ const cleanCompositionOutput = (value: string) => {
       }
       if (/^(yes,?\s*)?this is related to english learning/i.test(trimmed)) return false;
       if (
-        /^(title|word count|words|english version|english|study action|english learning focus|learning focus|字数|词数|标题|英文版|学习建议|范文|作文)\s*[:：]/i.test(
+        /^(title|word count|words|english version|english|study action|english learning focus|learning focus|sample essay|essay sample|recent cet|latest cet|字数|词数|标题|英文版|学习建议|范文|作文)\s*[:：]/i.test(
           trimmed
         )
       ) {
