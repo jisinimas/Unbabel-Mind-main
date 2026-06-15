@@ -60,6 +60,7 @@ type SkillReviewPromptInput = {
   examMode: string;
   skill: 'reading' | 'listening';
   wrongItems: SkillReviewWrongItem[];
+  language?: 'zh' | 'en';
 };
 
 type ProfileAdjustmentPromptInput = {
@@ -1343,36 +1344,65 @@ const reviewSkillLabel: Record<SkillReviewPromptInput['skill'], string> = {
   listening: '听力'
 };
 
+const reviewSkillLabelEn: Record<SkillReviewPromptInput['skill'], string> = {
+  reading: 'reading',
+  listening: 'listening'
+};
+
 /**
  * 阅读/听力复盘建议：替换旧页面内联 prompt。
  */
 export const buildReviewSuggestionsPrompt = ({
   examMode,
   skill,
-  wrongItems
-}: SkillReviewPromptInput) => ({
-  systemPrompt: [
-    `你是${examMode}${reviewSkillLabel[skill]}复盘教练。`,
-    '只根据下方错题摘要给建议，禁止空泛套话（如 "practice more reading"）。',
-    '每条建议必须对应具体错题类型或技能点。',
-    '输出4-5条，每条≤40字，简体中文，纯文本逐行，无编号符号无 Markdown。'
-  ].join(' '),
-  userPrompt: [
-    `考试轨道: ${examMode}`,
-    '本次错题摘要:',
-    JSON.stringify(
-      wrongItems.slice(0, 5).map(item => ({
-        number: item.number,
-        type: item.type || 'unknown',
-        userAnswer: item.userAnswer || '未作答',
-        correctAnswer: item.correctAnswer || '',
-        briefEvidence: compactText(item.briefEvidence || '', 160)
-      }))
-    ),
-    '每条包含: number, type, userAnswer, correctAnswer, briefEvidence',
-    '输出4-5行建议，每行一条，直接可执行。'
-  ].join('\n')
-});
+  wrongItems,
+  language = 'zh'
+}: SkillReviewPromptInput) => {
+  const compactWrongItems = JSON.stringify(
+    wrongItems.slice(0, 5).map(item => ({
+      number: item.number,
+      type: item.type || 'unknown',
+      userAnswer: item.userAnswer || (language === 'zh' ? '未作答' : 'unanswered'),
+      correctAnswer: item.correctAnswer || '',
+      briefEvidence: compactText(item.briefEvidence || '', 160)
+    }))
+  );
+
+  if (language === 'en') {
+    return {
+      systemPrompt: [
+        `You are an ${examMode} ${reviewSkillLabelEn[skill]} review coach.`,
+        'Give advice only from the wrong-answer summary below.',
+        'Avoid vague advice such as "practice more".',
+        'Each suggestion must map to a concrete question type or skill point.',
+        'Output 4-5 plain-text lines, no numbering, no markdown, each line within 18 English words.'
+      ].join(' '),
+      userPrompt: [
+        `Exam track: ${examMode}`,
+        'Wrong-answer summary:',
+        compactWrongItems,
+        'Each item includes: number, type, userAnswer, correctAnswer, briefEvidence',
+        'Output 4-5 directly actionable lines.'
+      ].join('\n')
+    };
+  }
+
+  return {
+    systemPrompt: [
+      `你是${examMode}${reviewSkillLabel[skill]}复盘教练。`,
+      '只根据下方错题摘要给建议，禁止空泛套话（如 "practice more reading"）。',
+      '每条建议必须对应具体错题类型或技能点。',
+      '输出4-5条，每条≤40字，简体中文，纯文本逐行，无编号符号无 Markdown。'
+    ].join(' '),
+    userPrompt: [
+      `考试轨道: ${examMode}`,
+      '本次错题摘要:',
+      compactWrongItems,
+      '每条包含: number, type, userAnswer, correctAnswer, briefEvidence',
+      '输出4-5行建议，每行一条，直接可执行。'
+    ].join('\n')
+  };
+};
 
 type VocabularyCompositionPromptInput = {
   words: Array<{ word: string; meaning: string }>;

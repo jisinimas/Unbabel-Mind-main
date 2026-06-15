@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { ArrowRight, BookOpen, Home, Lightbulb, Sparkles, Target } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { loadPassage, loadQuestions, loadHighlights, loadExplanations, getResultsWithCorrectAnswers } from '@/utils/reading';
@@ -9,6 +9,7 @@ import { useTestPageTitle } from '@/utils/usePageTitle';
 import { generateAiText } from '@/utils/aiClient';
 import { checkTokenAndWarn } from '@/utils/tokenCheck';
 import { buildReviewSuggestionsPrompt } from '@/data/aiPrompts';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface Question {
   type: string;
@@ -25,12 +26,101 @@ interface Highlight {
   end: number;
 }
 
+const getReadingReviewCopy = (language: 'zh' | 'en') =>
+  language === 'zh'
+    ? {
+        loading: '加载中...',
+        backAria: '返回学习工作台',
+        cockpit: '复盘面板',
+        titlePrefix: '阅读篇章',
+        stages: { 1: '预览与扫读', 2: '定位细节', 3: '推理与匹配', 4: '收尾检查' } as Record<number, string>,
+        fallbackStage: '复盘洞察',
+        score: '得分',
+        correct: '答对',
+        accuracy: '正确率',
+        stage: '阶段',
+        highlights: '高亮',
+        examReady: '可以冲刺',
+        needsPolish: '需要打磨',
+        saved: '处已保存',
+        aiLoading: '正在整理你的复盘建议...',
+        aiEmpty: '选择一道题，获取即时讲解。',
+        passage: '原文',
+        yourAnswers: '你的答案',
+        yourAnswer: '你的答案',
+        correctAnswer: '正确答案',
+        breakdown: 'English Atlas 讲解',
+        totalQuestions: '总题数',
+        correctAnswers: '答对题数',
+        suggestionsTitle: 'English Atlas 建议',
+        suggestionsDescription: '基于错题生成的个性化复盘提醒。',
+        suggestionsLoading: '正在生成个性化建议...',
+        backToDashboard: '返回工作台',
+        nextExercise: '下一组练习',
+        highlight: '高亮',
+        clearHighlight: '清除高亮',
+        paraphrase: '用 English Atlas 改写释义',
+        tokenMissing: '请先在画像页配置可用 AI 后再使用复盘建议。',
+        emptyAi: 'AI 暂无回复',
+        apiError: 'English Atlas API 暂不可用。',
+        defaultSuggestions: [
+          '复盘错题对应的题型和定位线索',
+          '练习用关键词回到原文定位答案',
+          '整理同义替换和高频词块',
+          '把易错题型加入下一轮限时训练'
+        ]
+      }
+    : {
+        loading: 'Loading...',
+        backAria: 'Back to dashboard',
+        cockpit: 'Review cockpit',
+        titlePrefix: 'Reading Passage',
+        stages: { 1: 'Preview & skim', 2: 'Locate details', 3: 'Reason & match', 4: 'Final sweep' } as Record<number, string>,
+        fallbackStage: 'Review insights',
+        score: 'Score',
+        correct: 'Correct',
+        accuracy: 'Accuracy',
+        stage: 'Stage',
+        highlights: 'Highlights',
+        examReady: 'Exam ready',
+        needsPolish: 'Needs polish',
+        saved: 'saved',
+        aiLoading: 'Crunching your insights...',
+        aiEmpty: 'Select a question to get instant coaching.',
+        passage: 'Passage',
+        yourAnswers: 'Your answers',
+        yourAnswer: 'Your answer',
+        correctAnswer: 'Correct answer',
+        breakdown: 'English Atlas breakdown',
+        totalQuestions: 'Total questions',
+        correctAnswers: 'Correct answers',
+        suggestionsTitle: 'English Atlas suggestions',
+        suggestionsDescription: 'Personalized nudges based on every miss.',
+        suggestionsLoading: 'Generating personalized suggestions...',
+        backToDashboard: 'Back to dashboard',
+        nextExercise: 'Next exercise',
+        highlight: 'Highlight',
+        clearHighlight: 'Clear highlight',
+        paraphrase: 'Paraphrase with English Atlas',
+        tokenMissing: 'Please configure an available AI service in your profile to use review suggestions.',
+        emptyAi: 'No response from AI',
+        apiError: 'English Atlas API is temporarily unavailable.',
+        defaultSuggestions: [
+          'Focus on reading comprehension strategies',
+          'Practice identifying key information in passages',
+          'Work on vocabulary building exercises',
+          'Review question types you struggled with'
+        ]
+      };
+
 export default function ReviewPage() {
   useTestPageTitle();
   
   const router = useRouter();
   const params = useParams();
   const { user, loading } = useAuth();
+  const { language } = useLanguage();
+  const copy = useMemo(() => getReadingReviewCopy(language), [language]);
   const { id, type } = params as { id: string; type: string };
   
   const [passageTitle, setPassageTitle] = useState('');
@@ -45,12 +135,6 @@ export default function ReviewPage() {
   const [evidence, setEvidence] = useState<{ number: number; text: string }[]>([]);
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
   const [results, setResults] = useState<{ questionId: number; userAnswer: string[]; correctAnswer: string; isCorrect: boolean }[]>([]);
-  const readingStages: Record<number, string> = {
-    1: 'Preview & skim',
-    2: 'Locate details',
-    3: 'Reason & match',
-    4: 'Final sweep'
-  };
 
   useEffect(() => {
     if (!loading && !user) {
@@ -80,6 +164,20 @@ export default function ReviewPage() {
     (async () => setEvidence(await loadExplanations(id, type)))();
   }, [id, type, user]);
 
+  const callGptApi = useCallback(async (prompt: string, systemPrompt?: string): Promise<string> => {
+    try {
+      const hasToken = await checkTokenAndWarn();
+      if (!hasToken) return copy.tokenMissing;
+
+      return await generateAiText(prompt, {
+        task: 'reading-review',
+        systemPrompt
+      }) || copy.emptyAi;
+    } catch {
+      return copy.apiError;
+    }
+  }, [copy]);
+
   useEffect(() => {
     if (questions.length > 0 && results.length > 0 && evidence.length > 0) {
       const wrongQuestions = results
@@ -94,12 +192,7 @@ export default function ReviewPage() {
         });
 
       if (wrongQuestions.length === 0) {
-        setAiSuggestions([
-          "Focus on reading comprehension strategies",
-          "Practice identifying key information in passages",
-          "Work on vocabulary building exercises",
-          "Review question types you struggled with"
-        ]);
+        setAiSuggestions(copy.defaultSuggestions);
         return;
       }
 
@@ -107,6 +200,7 @@ export default function ReviewPage() {
       const prompt = buildReviewSuggestionsPrompt({
         examMode: 'IELTS',
         skill: 'reading',
+        language,
         wrongItems: wrongQuestions.map(q => ({
           number: q.number,
           type: q.type,
@@ -128,41 +222,17 @@ export default function ReviewPage() {
             if (suggestions.length > 0) {
               setAiSuggestions(suggestions);
             } else {
-              setAiSuggestions([
-                "Focus on reading comprehension strategies",
-                "Practice identifying key information in passages",
-                "Work on vocabulary building exercises",
-                "Review question types you struggled with"
-              ]);
+              setAiSuggestions(copy.defaultSuggestions);
             }
           } catch {
-            setAiSuggestions([
-              "Focus on reading comprehension strategies",
-              "Practice identifying key information in passages",
-              "Work on vocabulary building exercises",
-              "Review question types you struggled with"
-            ]);
+            setAiSuggestions(copy.defaultSuggestions);
           }
         })
         .finally(() => {
           setIsLoading(false);
         });
     }
-  }, [questions, results, evidence]);
-
-  const callGptApi = async (prompt: string, systemPrompt?: string): Promise<string> => {
-    try {
-      const hasToken = await checkTokenAndWarn();
-      if (!hasToken) return 'Please configure your OpenAI API token in your profile to use AI features.';
-      
-      return await generateAiText(prompt, {
-        task: 'reading-review',
-        systemPrompt
-      }) || 'No response from AI';
-    } catch {
-      return 'Error calling English Atlas API.';
-    }
-  };
+  }, [questions, results, evidence, copy, language, callGptApi]);
 
   const handleNavigation = (direction: 'back' | 'next') => {
     if (direction === 'back') {
@@ -245,7 +315,13 @@ export default function ReviewPage() {
     
     setIsLoading(true);
     try {
-      const prompt = `You are an expert IELTS tutor helping students understand complex vocabulary. Your task is to paraphrase the selected text using simpler, more common words while maintaining the same meaning.
+      const prompt = language === 'zh'
+        ? `你是雅思阅读辅导老师。请用简体中文解释下列英文，并给出更简单的英文改写。
+
+Text: "${selectedText}"
+
+请先给出中文释义，再给出适合 B1-B2 学习者的英文改写。`
+        : `You are an expert IELTS tutor helping students understand complex vocabulary. Your task is to paraphrase the selected text using simpler, more common words while maintaining the same meaning.
 
 Text: "${selectedText}"
 
@@ -268,7 +344,39 @@ Please paraphrase using simpler vocabulary for B1-B2 level learners.`;
       const questionEvidence = evidence.filter(e => e.number === questionNumber);
       const backgroundInfo = `This is an IELTS Reading test. The user is reviewing their performance on question ${questionNumber} of passage ${id}, type ${type}.`;
       
-      const prompt = `You are an expert IELTS tutor with deep knowledge of reading comprehension strategies and test preparation.
+      const prompt = language === 'zh'
+        ? `你是雅思阅读复盘老师。请只根据题目、学生答案、正确答案和证据句进行讲解，不要编造原文之外的信息。
+
+背景：
+${backgroundInfo}
+
+题目分析：
+- 题号：${questionNumber}
+- 题型：${question.type}
+- 题干：${question.question}
+- 选项：${question.options?.join(', ') || 'N/A'}
+- 学生答案："${userAnswer}"
+- 正确答案："${correctAnswer}"
+
+原文证据：
+${questionEvidence.map(e => `- Evidence ${e.number}: ${e.text}`).join('\n')}
+
+请用简体中文输出：
+
+正确答案为什么对：
+[结合证据句说明]
+
+这题可能错在哪里：
+[指出干扰项或定位问题]
+
+需要提升的能力：
+[具体阅读技能]
+
+下一步建议：
+[3条可执行建议]
+
+不要使用 Markdown 表格，保持简洁。`
+        : `You are an expert IELTS tutor with deep knowledge of reading comprehension strategies and test preparation.
 
 Background Setting:
 ${backgroundInfo}
@@ -327,7 +435,7 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
   if (loading) {
     return (
       <div className="app-page min-h-screen flex justify-center">
-        <div className="text-slate-600 text-sm">Loading...</div>
+        <div className="text-slate-600 text-sm">{copy.loading}</div>
       </div>
     );
   }
@@ -338,7 +446,7 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
   const correctAnswers = results.filter(r => r.isCorrect).length;
   const scorePercent = totalQuestions ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
   const highlightCount = highlights.length;
-  const stageLabel = readingStages[Number(type)] || 'Review insights';
+  const stageLabel = copy.stages[Number(type)] || copy.fallbackStage;
 
   return (
     <div className="app-page min-h-screen text-slate-900">
@@ -348,48 +456,48 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
               <button
                 onClick={() => router.push('/dashboard?tab=Reading')}
                 className="rounded-2xl interactive border border-slate-200 bg-white p-3 text-slate-600 hover:border-slate-300 hover:text-slate-950 transition"
-                aria-label="Back to dashboard"
+                aria-label={copy.backAria}
               >
                 <Home className="h-5 w-5" />
               </button>
               <div>
-                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Review cockpit</p>
-                <h1 className="text-2xl font-semibold">Reading Passage {type}</h1>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{copy.cockpit}</p>
+                <h1 className="text-2xl font-semibold">{copy.titlePrefix} {type}</h1>
                 <p className="text-sm text-slate-600">{stageLabel}</p>
               </div>
             </div>
             <div className="flex gap-4 text-sm text-slate-700 flex-wrap">
               <div className="rounded-2xl surface-muted px-4 py-3">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Score</p>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{copy.score}</p>
                 <p className="text-3xl font-semibold text-slate-950">{scorePercent}%</p>
               </div>
               <div className="rounded-2xl surface-muted px-4 py-3">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Correct</p>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{copy.correct}</p>
                 <p className="text-lg font-semibold text-slate-950">{correctAnswers}/{totalQuestions || '-'}</p>
               </div>
             </div>
           </header>
 
-          <section className="grid gap-4 rounded-[32px] surface-card p-6 backdrop-blur-xl ] md:grid-cols-3">
+          <section className="grid gap-4 rounded-[32px] surface-card p-6 backdrop-blur-xl md:grid-cols-3">
             <div className="flex items-center gap-3 rounded-2xl surface-panel px-4 py-3">
               <Target className="h-5 w-5 text-emerald-400" />
               <div>
-                <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">Accuracy</p>
-                <p className="text-base font-semibold text-slate-950">{scorePercent >= 70 ? 'Exam ready' : 'Needs polish'}</p>
+                <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">{copy.accuracy}</p>
+                <p className="text-base font-semibold text-slate-950">{scorePercent >= 70 ? copy.examReady : copy.needsPolish}</p>
               </div>
             </div>
             <div className="flex items-center gap-3 rounded-2xl surface-panel px-4 py-3">
               <BookOpen className="h-5 w-5 text-sky-400" />
               <div>
-                <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">Stage</p>
+                <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">{copy.stage}</p>
                 <p className="text-base font-semibold text-slate-950">{stageLabel}</p>
               </div>
             </div>
             <div className="flex items-center gap-3 rounded-2xl surface-panel px-4 py-3">
               <Lightbulb className="h-5 w-5 text-amber-300" />
               <div>
-                <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">Highlights</p>
-                <p className="text-base font-semibold text-slate-950">{highlightCount} saved</p>
+                <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">{copy.highlights}</p>
+                <p className="text-base font-semibold text-slate-950">{highlightCount} {copy.saved}</p>
               </div>
             </div>
           </section>
@@ -401,23 +509,23 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
                 <h2 className="text-lg font-semibold text-slate-950">English Atlas AI</h2>
               </div>
               {isLoading ? (
-                <div className="flex justify-center h-32 items-center text-slate-500 text-sm">Crunching your insights...</div>
+                <div className="flex justify-center h-32 items-center text-slate-500 text-sm">{copy.aiLoading}</div>
               ) : aiResponse ? (
                 <div className="space-y-4 text-sm text-slate-700 whitespace-pre-wrap">
                   {aiResponse}
                 </div>
               ) : (
-                <div className="text-center text-slate-500 text-sm mt-6">Select a question to get instant coaching.</div>
+                <div className="text-center text-slate-500 text-sm mt-6">{copy.aiEmpty}</div>
               )}
             </div>
             <div className="rounded-[28px] surface-panel p-6 backdrop-blur-2xl shadow-[0_25px_60px_rgba(2,6,23,0.45)] h-[80vh] overflow-y-auto">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">Passage</p>
+                  <p className="text-[11px] uppercase tracking-[0.4em] text-slate-500">{copy.passage}</p>
                   <h2 className="text-2xl font-semibold text-slate-950">{passageTitle}</h2>
                 </div>
               </div>
-              <div className="whitespace-pre-wrap text-base leading-relaxed text-slate-200 passage-content" onContextMenu={handleContextMenu}>
+              <div className="whitespace-pre-wrap text-base leading-relaxed text-slate-700 passage-content" onContextMenu={handleContextMenu}>
                 {(() => {
                   let lastIndex = 0;
                   const sortedHighlights = [...highlights].sort((a, b) => a.start - b.start);
@@ -426,7 +534,7 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
                     if (highlight.start > lastIndex) {
                       result.push(<span key={`text-${index}`}>{passageContent.slice(lastIndex, highlight.start)}</span>);
                     }
-                    result.push(<span key={`highlight-${index}`} className="bg-sky-400/30 text-white rounded-sm px-0.5">{passageContent.slice(highlight.start, highlight.end)}</span>);
+                    result.push(<span key={`highlight-${index}`} className="rounded-sm bg-amber-100 px-0.5 text-slate-950 ring-1 ring-amber-200">{passageContent.slice(highlight.start, highlight.end)}</span>);
                     lastIndex = highlight.end;
                   });
                   if (lastIndex < passageContent.length) {
@@ -438,28 +546,28 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
               {showContextMenu && (
                 <div
                   ref={contextMenuRef}
-                  className="fixed rounded-2xl border border-white/10 bg-white text-sm text-white/80 shadow-2xl backdrop-blur-xl overflow-hidden z-50"
+                  className="fixed z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white text-sm text-slate-700 shadow-2xl"
                   style={{ left: contextMenuPosition.x, top: contextMenuPosition.y }}
                 >
-                  <button className="w-full px-4 py-2 text-left hover:bg-white/5 transition" onClick={handleHighlight}>
-                    Highlight
+                  <button className="w-full px-4 py-2 text-left transition hover:bg-slate-50" onClick={handleHighlight}>
+                    {copy.highlight}
                   </button>
-                  <button className="w-full px-4 py-2 text-left hover:bg-white/5 transition" onClick={handleClearHighlight}>
-                    Clear highlight
+                  <button className="w-full px-4 py-2 text-left transition hover:bg-slate-50" onClick={handleClearHighlight}>
+                    {copy.clearHighlight}
                   </button>
-                  <button className="w-full px-4 py-2 text-left hover:bg-white/5 transition" onClick={handleParaphrase}>
-                    Paraphrase with English Atlas
+                  <button className="w-full px-4 py-2 text-left transition hover:bg-slate-50" onClick={handleParaphrase}>
+                    {copy.paraphrase}
                   </button>
                 </div>
               )}
             </div>
             <div className="space-y-6">
               <div className="rounded-[28px] surface-panel p-6 backdrop-blur-2xl shadow-[0_25px_60px_rgba(2,6,23,0.45)] h-[80vh] overflow-y-auto">
-                <h2 className="text-xl font-semibold mb-4 text-white">Your answers</h2>
+                <h2 className="text-xl font-semibold mb-4 text-slate-950">{copy.yourAnswers}</h2>
                 <ol className="space-y-4 text-sm text-slate-700">
                   {questions.map((q, i) => {
                     if (q.type === 'intro' || q.type === 'subheading') {
-                      return <div key={`${q.type}-${i}`} className="text-base font-semibold mb-3 whitespace-pre-line text-white/80">{q.text}</div>;
+                      return <div key={`${q.type}-${i}`} className="text-base font-semibold mb-3 whitespace-pre-line text-slate-900">{q.text}</div>;
                     }
                     if (q.type === 'fill-in-line') {
                       const result = results.find(r => r.questionId === q.number);
@@ -467,22 +575,22 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
                       const correct = result?.correctAnswer || 'N/A';
                       const isCorrect = result?.isCorrect || false;
                       return (
-                        <li key={`fill-${q.number}`} className="rounded-2xl border border-white/5 p-3">
+                        <li key={`fill-${q.number}`} className="rounded-2xl border border-slate-200 bg-white p-3">
                           <div className="mb-2 font-semibold text-slate-950">
                             {q.number}. {q.text?.split('____').map((part, j, arr) => (
-                              <span key={j}>{part}{j < arr.length - 1 && <span className="inline-block min-w-[120px] rounded-xl border border-white/20 bg-white/5 px-2 py-1 mx-1 text-sm text-white">{userAns}</span>}</span>
+                              <span key={j}>{part}{j < arr.length - 1 && <span className="inline-block min-w-[120px] rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 mx-1 text-sm text-slate-950">{userAns}</span>}</span>
                             ))}
                           </div>
-                          <div className={isCorrect ? 'text-emerald-400 text-sm' : 'text-rose-600 text-sm'}>Your answer: {userAns}</div>
+                          <div className={isCorrect ? 'text-emerald-700 text-sm' : 'text-rose-600 text-sm'}>{copy.yourAnswer}: {userAns}</div>
                           {!isCorrect && (
                             <>
-                              <div className="text-sky-300 text-sm">Correct answer: {correct}</div>
+                              <div className="text-sky-700 text-sm">{copy.correctAnswer}: {correct}</div>
                               <button
-                                className="mt-3 inline-flex items-center gap-2 rounded-2xl border border-amber-300/40 bg-amber-400/10 px-4 py-2 text-xs font-semibold text-amber-100 hover:border-amber-200/80 transition"
+                                className="mt-3 inline-flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 transition hover:border-amber-400 hover:bg-amber-100"
                                 onClick={() => handleExplain(q.number!, userAns, correct)}
                               >
                                 <Sparkles className="h-4 w-4" />
-                                English Atlas breakdown
+                                {copy.breakdown}
                               </button>
                             </>
                           )}
@@ -495,29 +603,29 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
                       const correct = result?.correctAnswer || 'N/A';
                       const isCorrect = result?.isCorrect || false;
                       return (
-                        <li key={`q-${q.number}`} className="rounded-2xl border border-white/5 p-3">
+                        <li key={`q-${q.number}`} className="rounded-2xl border border-slate-200 bg-white p-3">
                           <div className="mb-2 font-semibold text-slate-950">{q.number}. {q.question}</div>
                           <div className="flex flex-wrap gap-2 mb-2">{q.options?.map((o) => (
                             <span key={o} className={`px-3 py-1 rounded-full text-xs ${
                               userAns === o
-                                ? 'bg-sky-400/20 text-white border border-sky-400/40'
+                                ? 'border-sky-300 bg-sky-100 text-sky-900'
                                 : correct === o
-                                  ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-400/30'
-                                  : 'bg-white/5 text-slate-600 border border-white/10'
+                                  ? 'border-emerald-300 bg-emerald-100 text-emerald-900'
+                                  : 'border-slate-200 bg-slate-50 text-slate-700'
                             }`}>
                               {o}
                             </span>
                           ))}</div>
-                          <div className={isCorrect ? 'text-emerald-400 text-sm' : 'text-rose-600 text-sm'}>Your answer: {userAns}</div>
+                          <div className={isCorrect ? 'text-emerald-700 text-sm' : 'text-rose-600 text-sm'}>{copy.yourAnswer}: {userAns}</div>
                           {!isCorrect && (
                             <>
-                              <div className="text-sky-300 text-sm">Correct answer: {correct}</div>
+                              <div className="text-sky-700 text-sm">{copy.correctAnswer}: {correct}</div>
                               <button
-                                className="mt-3 inline-flex items-center gap-2 rounded-2xl border border-amber-300/40 bg-amber-400/10 px-4 py-2 text-xs font-semibold text-amber-100 hover:border-amber-200/80 transition"
+                                className="mt-3 inline-flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 transition hover:border-amber-400 hover:bg-amber-100"
                                 onClick={() => handleExplain(q.number!, userAns, correct)}
                               >
                                 <Sparkles className="h-4 w-4" />
-                                English Atlas breakdown
+                                {copy.breakdown}
                               </button>
                             </>
                           )}
@@ -531,20 +639,20 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
                     const correct = result.correctAnswer;
                     const isCorrect = result.isCorrect;
                     return (
-                      <li key={i} className="rounded-2xl border border-white/5 p-3">
+                      <li key={i} className="rounded-2xl border border-slate-200 bg-white p-3">
                         <div className="mb-2 font-semibold text-slate-950">{q.number}. {q.question}</div>
-                        <div className={isCorrect ? 'text-emerald-400 text-sm' : 'text-rose-600 text-sm'}>
-                          Your answer: {userAns || '-'}
+                        <div className={isCorrect ? 'text-emerald-700 text-sm' : 'text-rose-600 text-sm'}>
+                          {copy.yourAnswer}: {userAns || '-'}
                         </div>
                         {!isCorrect && (
                           <>
-                            <div className="text-sky-300 text-sm">Correct answer: {correct || 'N/A'}</div>
+                            <div className="text-sky-700 text-sm">{copy.correctAnswer}: {correct || 'N/A'}</div>
                             <button
-                              className="mt-3 inline-flex items-center gap-2 rounded-2xl border border-amber-300/40 bg-amber-400/10 px-4 py-2 text-xs font-semibold text-amber-100 hover:border-amber-200/80 transition"
+                              className="mt-3 inline-flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 transition hover:border-amber-400 hover:bg-amber-100"
                               onClick={() => handleExplain(q.number!, userAns, correct || '')}
                             >
                               <Sparkles className="h-4 w-4" />
-                              English Atlas breakdown
+                              {copy.breakdown}
                             </button>
                           </>
                         )}
@@ -552,22 +660,22 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
                     );
                   })}
                 </ol>
-                <div className="mt-8 rounded-2xl border border-white/5 p-4 text-sm text-slate-700 space-y-2">
-                  <p>Total questions: {totalQuestions}</p>
-                  <p>Correct answers: {correctAnswers}</p>
-                  <p className="font-semibold text-slate-950">Score: {scorePercent}%</p>
+                <div className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 space-y-2">
+                  <p>{copy.totalQuestions}: {totalQuestions}</p>
+                  <p>{copy.correctAnswers}: {correctAnswers}</p>
+                  <p className="font-semibold text-slate-950">{copy.score}: {scorePercent}%</p>
                 </div>
               </div>
-              <div className="rounded-[28px] border border-white/10 bg-gradient-to-br from-sky-500/10 via-transparent to-transparent p-6 backdrop-blur-2xl shadow-[0_25px_60px_rgba(2,6,23,0.45)]">
+              <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_25px_60px_rgba(15,23,42,0.12)]">
                 <div className="flex items-center gap-2 mb-3">
                   <Lightbulb className="h-5 w-5 text-amber-300" />
-                  <h3 className="text-lg font-semibold text-slate-950">English Atlas suggestions</h3>
+                  <h3 className="text-lg font-semibold text-slate-950">{copy.suggestionsTitle}</h3>
                 </div>
-                <p className="text-sm text-slate-700 mb-4">Personalized nudges based on every miss.</p>
+                <p className="text-sm text-slate-700 mb-4">{copy.suggestionsDescription}</p>
                 {isLoading ? (
-                  <div className="flex justify-center py-4 text-slate-500 text-sm">Generating personalized suggestions...</div>
+                  <div className="flex justify-center py-4 text-slate-500 text-sm">{copy.suggestionsLoading}</div>
                 ) : (
-                  <ul className="space-y-2 text-sm text-slate-100 list-disc list-inside">
+                  <ul className="space-y-2 text-sm text-slate-700 list-disc list-inside">
                     {aiSuggestions.map((suggestion, index) => (
                       <li key={index}>{suggestion}</li>
                     ))}
@@ -580,20 +688,20 @@ Keep your response concise, clear, encouraging, and focused on helping the user 
           <div className="flex flex-wrap justify-center gap-3">
             <button
               onClick={() => handleNavigation('back')}
-              className="inline-flex items-center gap-2 rounded-full surface-card px-6 py-2 text-sm font-medium text-white/80 hover:border-white/40 hover:text-white transition"
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-6 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:text-slate-950"
             >
-              Back to dashboard
+              {copy.backToDashboard}
             </button>
             <button
               onClick={() => handleNavigation('next')}
               disabled={type === '3'}
               className={`inline-flex items-center gap-2 rounded-full border px-6 py-2 text-sm font-semibold transition ${
                 type === '3'
-                  ? 'border-white/5 text-white/40 cursor-not-allowed'
+                  ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
                   : 'border-slate-200 bg-slate-950 text-white hover:bg-slate-800'
               }`}
             >
-              Next exercise
+              {copy.nextExercise}
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
