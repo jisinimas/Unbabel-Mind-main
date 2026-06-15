@@ -158,10 +158,58 @@ const escapeStringLineBreaks = (value: string) => {
   return normalized;
 };
 
+const escapeLooseStringQuotes = (value: string) => {
+  let normalized = '';
+  let inString = false;
+  let escaped = false;
+
+  for (let index = 0; index < value.length; index += 1) {
+    const char = value[index];
+
+    if (inString) {
+      if (escaped) {
+        normalized += char;
+        escaped = false;
+        continue;
+      }
+
+      if (char === '\\') {
+        normalized += char;
+        escaped = true;
+        continue;
+      }
+
+      if (char === '"') {
+        const rest = value.slice(index + 1);
+        const nextNonSpace = rest.match(/\S/)?.[0] ?? '';
+        if (nextNonSpace && ![',', '}', ']', ':'].includes(nextNonSpace)) {
+          normalized += '\\"';
+          continue;
+        }
+
+        normalized += char;
+        inString = false;
+        continue;
+      }
+
+      normalized += char;
+      continue;
+    }
+
+    normalized += char;
+    if (char === '"') {
+      inString = true;
+      escaped = false;
+    }
+  }
+
+  return normalized;
+};
+
 const repairJsonLikeText = (value: string) =>
   removeTrailingCommas(
     escapeStringLineBreaks(
-      normalizeJsonPunctuation(value)
+      escapeLooseStringQuotes(normalizeJsonPunctuation(value))
         .replace(/[“”]/g, '"')
         .replace(/[‘’]/g, "'")
         .replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, (_, content: string) => `"${content.replace(/"/g, '\\"')}"`)
@@ -174,6 +222,7 @@ const parseWithRepairs = <T>(value: string): T => {
   const candidates = [
     value,
     normalizeJsonPunctuation(value),
+    escapeLooseStringQuotes(normalizeJsonPunctuation(value)),
     repairJsonLikeText(value)
   ];
 

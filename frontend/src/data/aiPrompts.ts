@@ -96,6 +96,11 @@ type PersonalizedPracticePromptInput = {
   language: 'zh' | 'en';
 };
 
+type PersonalizedPracticeRepairPromptInput = {
+  originalPrompt: string;
+  parseError: string;
+};
+
 type PreStudyDiagnosticPromptInput = {
   modeId: ExamModeId;
   modeName: string;
@@ -755,7 +760,7 @@ const dailyTaskRecommendationJsonSchema = `{
 }`;
 
 const personalizedPracticeJsonSchema =
-  '{"title":"","examType":"cet4","minutesBudget":20,"difficulty":"mixed","focusDimensions":["reading"],"questions":[{"id":"q1","section":"reading","dimension":"reading","difficulty":"medium","questionType":"single_choice","stem":"","context":"","options":[{"id":"A","text":""},{"id":"B","text":""},{"id":"C","text":""},{"id":"D","text":""}],"answer":"A","explanation":"","estimatedMinutes":3}],"coachNote":""}';
+  '{"title":"AI personalized practice","examType":"cet4","minutesBudget":20,"difficulty":"mixed","focusDimensions":["reading"],"questions":[{"id":"q1","section":"reading","dimension":"reading","difficulty":"medium","questionType":"single_choice","stem":"Choose the best answer.","context":"target=example","options":[{"id":"A","text":"option A"},{"id":"B","text":"option B"},{"id":"C","text":"option C"},{"id":"D","text":"option D"}],"answer":"A","explanation":"Brief reason.","estimatedMinutes":3}],"coachNote":"AI-generated non-official practice."}';
 
 /**
  * 当日学习任务：按路径步骤与时长预算推荐题库套数。
@@ -853,6 +858,7 @@ export const buildPersonalizedPracticePrompt = ({
     `Hard rules: questions.length=${questionCount}; examType="${modeId}"; minutesBudget=${minutesToday}; sections only ${allowedSections.join('/')}; first char {, last char }.`,
     'Do not output placeholders such as {title}, {stem}, {{word}}, "string", or a bare section name like "vocabulary".',
     'Every question must be different: no repeated stem, no repeated target word, no repeated option set.',
+    'JSON safety: do not put ASCII double quote characters inside any string value; write target=word instead of quoting the word.',
     'Question rules: single_choice has exactly A-D options and answer is one id; multiple_choice answer is id array; fill_blank/rewrite/translation can omit options.',
     'Vocabulary rule: choose target words only from vocabularySeeds; put the exact target word in the stem or context.',
     'Keep each stem under 80 English words or 90 Chinese chars; context under 60 chars; explanation under 45 Chinese chars.',
@@ -879,6 +885,24 @@ export const buildPersonalizedPracticePrompt = ({
       records: compactPracticeRecords(recentPracticeRecords).slice(0, 2),
       trends: Array.isArray(practiceTrends) ? practiceTrends.slice(0, 2) : practiceTrends
     })
+  ].join('\n')
+});
+
+export const buildPersonalizedPracticeRepairPrompt = ({
+  originalPrompt,
+  parseError
+}: PersonalizedPracticeRepairPromptInput) => ({
+  systemPrompt: [
+    'You regenerate invalid JSON for an English exam practice task.',
+    'Return one valid JSON object only. No markdown, no comments, no text outside JSON.',
+    'Do not use ASCII double quote characters inside string values; use target=word or apostrophes.',
+    'Do not copy placeholders. Do not repeat questions.'
+  ].join(' '),
+  userPrompt: [
+    `Previous JSON parse error: ${parseError.slice(0, 180)}`,
+    'Regenerate the task from scratch using the same requirements below.',
+    'Output must start with { and end with }.',
+    originalPrompt
   ].join('\n')
 });
 

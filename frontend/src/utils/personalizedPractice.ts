@@ -1,4 +1,4 @@
-import { buildPersonalizedPracticePrompt } from '@/data/aiPrompts';
+import { buildPersonalizedPracticePrompt, buildPersonalizedPracticeRepairPrompt } from '@/data/aiPrompts';
 import { getExamSkillAvailability, getTrackByMode } from '@/data/englishLearning';
 import { getVocabularyEntries } from '@/data/vocabulary';
 import type { SelectedPathItem } from '@/types/dailyStudyTask';
@@ -854,13 +854,24 @@ export const generatePersonalizedPracticeSet = async ({
       maxTokens,
       temperature: 0.2
     });
-    const normalized = normalizePersonalizedPracticeSet(
-      parseAiJson(generatedText),
-      fallback,
-      allowedSections,
-      questionCount,
-      vocabularySeeds
-    );
+    let parsedPractice: unknown;
+    try {
+      parsedPractice = parseAiJson(generatedText);
+    } catch (parseError) {
+      const repairPrompt = buildPersonalizedPracticeRepairPrompt({
+        originalPrompt: prompt.userPrompt,
+        parseError: parseError instanceof Error ? parseError.message : 'Invalid JSON'
+      });
+      const repairedText = await generateAiText(repairPrompt.userPrompt, {
+        task: 'personalized-practice-generation',
+        systemPrompt: repairPrompt.systemPrompt,
+        responseFormat: 'json',
+        maxTokens,
+        temperature: 0.05
+      });
+      parsedPractice = parseAiJson(repairedText);
+    }
+    const normalized = normalizePersonalizedPracticeSet(parsedPractice, fallback, allowedSections, questionCount, vocabularySeeds);
     if (normalized.generatedBy === 'local') {
       return {
         ...normalized,
