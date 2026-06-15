@@ -8,7 +8,7 @@ type GenerateTextOptions = {
   temperature?: number;
   timeoutMs?: number;
   /** 阅读追问输出档位：`translation` 保留完整译文 */
-  outputProfile?: 'short' | 'translation';
+  outputProfile?: 'short' | 'translation' | 'composition';
 };
 
 export const getStoredAuthToken = () =>

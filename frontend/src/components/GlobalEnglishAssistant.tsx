@@ -145,10 +145,13 @@ const cleanWritingMeta = (value: string) => {
       if (!trimmed) return true;
       if (/^#{1,6}\s*/.test(trimmed)) return false;
       if (
-        /^(sure|certainly|of course|here'?s|here is|this question is related|下面|以下|当然|好的)[\s!！,，:：]/i.test(
+        /^(yes|sure|certainly|of course|here'?s|here is|this question is related|下面|以下|当然|好的)[\s!！,，:：]/i.test(
           trimmed
         )
       ) {
+        return false;
+      }
+      if (/^(yes,?\s*)?this is related to english learning/i.test(trimmed)) {
         return false;
       }
       if (
@@ -272,7 +275,8 @@ export const GlobalEnglishAssistant = () => {
         responseFormat: 'text',
         maxTokens,
         temperature: 0.2,
-        timeoutMs: 30000
+        timeoutMs: 30000,
+        outputProfile: writingTask.isGeneration ? 'composition' : undefined
       });
       answer = writingTask.isGeneration ? cleanWritingMeta(answer) : answer.trim();
 
@@ -298,7 +302,8 @@ export const GlobalEnglishAssistant = () => {
             responseFormat: 'text',
             maxTokens,
             temperature: 0.15,
-            timeoutMs: 30000
+            timeoutMs: 30000,
+            outputProfile: 'composition'
           });
           answer = cleanWritingMeta(rewritten);
         }

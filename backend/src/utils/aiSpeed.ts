@@ -163,6 +163,56 @@ const FOLLOWUP_OUTPUT_MAX: Record<FollowupOutputProfile, number> = {
   translation: 960
 };
 
+const normalizeEssayBlock = (value: string) =>
+  value
+    .replace(/[“”"]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+const cleanCompositionOutput = (value: string) => {
+  const seen = new Set<string>();
+  return value
+    .replace(/[#*`>|]/g, '')
+    .split('\n')
+    .filter(line => {
+      const trimmed = line.trim().replace(/^[-*]\s*/, '');
+      if (!trimmed) return true;
+      if (/^#{1,6}\s*/.test(trimmed)) return false;
+      if (
+        /^(yes|sure|certainly|of course|here'?s|here is|this question is related|下面|以下|当然|好的)[\s!！,，:：]/i.test(
+          trimmed
+        )
+      ) {
+        return false;
+      }
+      if (/^(yes,?\s*)?this is related to english learning/i.test(trimmed)) return false;
+      if (
+        /^(title|word count|words|english version|english|study action|english learning focus|learning focus|字数|词数|标题|英文版|学习建议|范文|作文)\s*[:：]/i.test(
+          trimmed
+        )
+      ) {
+        return false;
+      }
+      if (/^(let me know|if you need|hope this helps|would you like|feel free to ask)/i.test(trimmed)) return false;
+      if (/^(如需|如果你还需要|希望这能|你还可以继续问)/i.test(trimmed)) return false;
+      return true;
+    })
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .split(/\n{2,}/)
+    .map(block => block.trim())
+    .filter(block => {
+      if (!block) return false;
+      const normalized = normalizeEssayBlock(block);
+      if (seen.has(normalized)) return false;
+      seen.add(normalized);
+      return true;
+    })
+    .join('\n\n')
+    .trim();
+};
+
 /**
  * 对短回答类 task 做输出截断，防止模型啰嗦导致超时。
  * @param outputProfile - 追问场景：`translation` 保留完整译文，默认 `short`
@@ -174,6 +224,10 @@ export const postProcessAiOutput = (
 ): string => {
   const trimmed = text.trim();
   if (!trimmed) return trimmed;
+
+  if (task === 'global-english-assistant' && outputProfile === 'composition') {
+    return cleanCompositionOutput(trimmed);
+  }
 
   if (task === 'ielts-reading-followup-tutor') {
     const profile: FollowupOutputProfile =

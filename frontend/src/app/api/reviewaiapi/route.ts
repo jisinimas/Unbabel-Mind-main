@@ -16,6 +16,56 @@ const getBackendErrorMessage = async (response: Response) => {
   return errorText.trim().slice(0, 300);
 };
 
+const normalizeEssayBlock = (value: string) =>
+  value
+    .replace(/[“”"]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+const cleanCompositionOutput = (value: string) => {
+  const seen = new Set<string>();
+  return value
+    .replace(/[#*`>|]/g, '')
+    .split('\n')
+    .filter(line => {
+      const trimmed = line.trim().replace(/^[-*]\s*/, '');
+      if (!trimmed) return true;
+      if (/^#{1,6}\s*/.test(trimmed)) return false;
+      if (
+        /^(yes|sure|certainly|of course|here'?s|here is|this question is related|下面|以下|当然|好的)[\s!！,，:：]/i.test(
+          trimmed
+        )
+      ) {
+        return false;
+      }
+      if (/^(yes,?\s*)?this is related to english learning/i.test(trimmed)) return false;
+      if (
+        /^(title|word count|words|english version|english|study action|english learning focus|learning focus|字数|词数|标题|英文版|学习建议|范文|作文)\s*[:：]/i.test(
+          trimmed
+        )
+      ) {
+        return false;
+      }
+      if (/^(let me know|if you need|hope this helps|would you like|feel free to ask)/i.test(trimmed)) return false;
+      if (/^(如需|如果你还需要|希望这能|你还可以继续问)/i.test(trimmed)) return false;
+      return true;
+    })
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .split(/\n{2,}/)
+    .map(block => block.trim())
+    .filter(block => {
+      if (!block) return false;
+      const normalized = normalizeEssayBlock(block);
+      if (seen.has(normalized)) return false;
+      seen.add(normalized);
+      return true;
+    })
+    .join('\n\n')
+    .trim();
+};
+
 export async function POST(req: NextRequest) {
   try {
     const { prompt, systemPrompt, task, responseFormat, maxTokens, temperature, timeoutMs, outputProfile } =
@@ -69,6 +119,17 @@ export async function POST(req: NextRequest) {
     }
     
     const data = await response.json();
+    if (task === 'global-english-assistant' && outputProfile === 'composition') {
+      const generatedText =
+        typeof data?.generated_text === 'string'
+          ? data.generated_text
+          : typeof data?.text === 'string'
+            ? data.text
+            : '';
+      const cleaned = cleanCompositionOutput(generatedText);
+      data.generated_text = cleaned || generatedText;
+      data.text = data.generated_text;
+    }
     return NextResponse.json(data);
   } catch (error) {
     console.warn('AI proxy request failed:', error);
