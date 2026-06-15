@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Loader2, MessageCircle, Send, Trash2, X } from 'lucide-react';
 import { buildGlobalEnglishAssistantPrompt } from '@/data/aiPrompts';
 import { getTrackByMode } from '@/data/englishLearning';
@@ -15,6 +15,27 @@ type AssistantMessage = {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+};
+
+type AssistantPosition = {
+  x: number;
+  y: number;
+};
+
+type DragState = {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  originX: number;
+  originY: number;
+  moved: boolean;
+};
+
+const ASSISTANT_POSITION_KEY = 'english-atlas:global-assistant-position';
+const ASSISTANT_EDGE_GAP = 12;
+const ASSISTANT_BUTTON_FALLBACK = {
+  width: 132,
+  height: 44
 };
 
 const getCopy = (language: 'zh' | 'en') =>
@@ -57,6 +78,49 @@ const getCopy = (language: 'zh' | 'en') =>
 const makeMessageId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 const loadProfileSnapshot = (): LearningProfile => loadStoredLearningProfile();
+
+const clampValue = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+
+const getStoredAssistantPosition = () => {
+  if (typeof window === 'undefined') return null;
+
+  try {
+    const stored = window.localStorage.getItem(ASSISTANT_POSITION_KEY);
+    if (!stored) return null;
+    const parsed = JSON.parse(stored) as Partial<AssistantPosition>;
+    if (typeof parsed.x !== 'number' || typeof parsed.y !== 'number') return null;
+    if (!Number.isFinite(parsed.x) || !Number.isFinite(parsed.y)) return null;
+    return { x: parsed.x, y: parsed.y };
+  } catch {
+    return null;
+  }
+};
+
+const saveAssistantPosition = (position: AssistantPosition) => {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(ASSISTANT_POSITION_KEY, JSON.stringify(position));
+};
+
+const getDefaultAssistantPosition = (buttonWidth = ASSISTANT_BUTTON_FALLBACK.width): AssistantPosition => {
+  if (typeof window === 'undefined') return { x: ASSISTANT_EDGE_GAP, y: ASSISTANT_EDGE_GAP };
+  return {
+    x: Math.round(window.innerWidth / 2 - buttonWidth / 2),
+    y: 16
+  };
+};
+
+const clampAssistantPosition = (
+  position: AssistantPosition,
+  buttonSize = ASSISTANT_BUTTON_FALLBACK
+): AssistantPosition => {
+  if (typeof window === 'undefined') return position;
+  const maxX = Math.max(ASSISTANT_EDGE_GAP, window.innerWidth - buttonSize.width - ASSISTANT_EDGE_GAP);
+  const maxY = Math.max(ASSISTANT_EDGE_GAP, window.innerHeight - buttonSize.height - ASSISTANT_EDGE_GAP);
+  return {
+    x: clampValue(position.x, ASSISTANT_EDGE_GAP, maxX),
+    y: clampValue(position.y, ASSISTANT_EDGE_GAP, maxY)
+  };
+};
 
 type WritingTask = {
   isGeneration: boolean;
@@ -226,6 +290,13 @@ export const GlobalEnglishAssistant = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [profile, setProfile] = useState<LearningProfile | null>(null);
+  const [position, setPosition] = useState<AssistantPosition>(() => getDefaultAssistantPosition());
+  const [isPositionReady, setIsPositionReady] = useState(false);
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const dragStateRef = useRef<DragState | null>(null);
+  const suppressClickRef = useRef(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -233,9 +304,44 @@ export const GlobalEnglishAssistant = () => {
   }, []);
 
   useEffect(() => {
+    const syncPosition = () => {
+      const buttonSize = {
+        width: buttonRef.current?.offsetWidth ?? ASSISTANT_BUTTON_FALLBACK.width,
+        height: buttonRef.current?.offsetHeight ?? ASSISTANT_BUTTON_FALLBACK.height
+      };
+      setViewportWidth(window.innerWidth);
+      setViewportHeight(window.innerHeight);
+      setPosition(current => clampAssistantPosition(current, buttonSize));
+    };
+
+    const buttonSize = {
+      width: buttonRef.current?.offsetWidth ?? ASSISTANT_BUTTON_FALLBACK.width,
+      height: buttonRef.current?.offsetHeight ?? ASSISTANT_BUTTON_FALLBACK.height
+    };
+    const initialPosition = getStoredAssistantPosition() ?? getDefaultAssistantPosition(buttonSize.width);
+    setViewportWidth(window.innerWidth);
+    setViewportHeight(window.innerHeight);
+    setPosition(clampAssistantPosition(initialPosition, buttonSize));
+    setIsPositionReady(true);
+
+    window.addEventListener('resize', syncPosition);
+    return () => window.removeEventListener('resize', syncPosition);
+  }, []);
+
+  useEffect(() => {
     if (!isOpen) return;
     messagesEndRef.current?.scrollIntoView({ block: 'end' });
   }, [isOpen, messages, isLoading]);
+
+  useEffect(() => {
+    window.requestAnimationFrame(() => {
+      const buttonSize = {
+        width: buttonRef.current?.offsetWidth ?? ASSISTANT_BUTTON_FALLBACK.width,
+        height: buttonRef.current?.offsetHeight ?? ASSISTANT_BUTTON_FALLBACK.height
+      };
+      setPosition(current => clampAssistantPosition(current, buttonSize));
+    });
+  }, [language]);
 
   const examLabel = useMemo(() => {
     const mode = profile?.mode ?? 'cet4';
@@ -246,6 +352,94 @@ export const GlobalEnglishAssistant = () => {
     () => (profile ? summarizeProfile(profile, language) : language === 'zh' ? '暂未生成画像' : 'No profile yet'),
     [language, profile]
   );
+
+  const panelPositionStyle = useMemo(() => {
+    const buttonWidth = buttonRef.current?.offsetWidth ?? ASSISTANT_BUTTON_FALLBACK.width;
+    const buttonHeight = buttonRef.current?.offsetHeight ?? ASSISTANT_BUTTON_FALLBACK.height;
+    const panelWidth = viewportWidth > 0 ? Math.min(viewportWidth * 0.92, 640) : 640;
+    const desiredLeft = position.x + buttonWidth / 2 - panelWidth / 2;
+    const clampedLeft =
+      viewportWidth > 0
+        ? clampValue(desiredLeft, ASSISTANT_EDGE_GAP, Math.max(ASSISTANT_EDGE_GAP, viewportWidth - panelWidth - ASSISTANT_EDGE_GAP))
+        : desiredLeft;
+    const opensAbove = viewportHeight > 0 && position.y > viewportHeight / 2;
+
+    return {
+      left: clampedLeft - position.x,
+      top: opensAbove ? 'auto' : buttonHeight + 10,
+      bottom: opensAbove ? buttonHeight + 10 : 'auto'
+    };
+  }, [position.x, position.y, viewportHeight, viewportWidth]);
+
+  const handleButtonPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return;
+    dragStateRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: position.x,
+      originY: position.y,
+      moved: false
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleButtonPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+    const dragState = dragStateRef.current;
+    if (!dragState || dragState.pointerId !== event.pointerId) return;
+
+    const deltaX = event.clientX - dragState.startX;
+    const deltaY = event.clientY - dragState.startY;
+    if (!dragState.moved && Math.hypot(deltaX, deltaY) < 4) return;
+
+    dragState.moved = true;
+    event.preventDefault();
+    const buttonSize = {
+      width: buttonRef.current?.offsetWidth ?? ASSISTANT_BUTTON_FALLBACK.width,
+      height: buttonRef.current?.offsetHeight ?? ASSISTANT_BUTTON_FALLBACK.height
+    };
+    setPosition(
+      clampAssistantPosition(
+        {
+          x: dragState.originX + deltaX,
+          y: dragState.originY + deltaY
+        },
+        buttonSize
+      )
+    );
+  };
+
+  const finishButtonDrag = (event: PointerEvent<HTMLButtonElement>) => {
+    const dragState = dragStateRef.current;
+    if (!dragState || dragState.pointerId !== event.pointerId) return;
+
+    const buttonSize = {
+      width: buttonRef.current?.offsetWidth ?? ASSISTANT_BUTTON_FALLBACK.width,
+      height: buttonRef.current?.offsetHeight ?? ASSISTANT_BUTTON_FALLBACK.height
+    };
+    const deltaX = event.clientX - dragState.startX;
+    const deltaY = event.clientY - dragState.startY;
+    const nextPosition = clampAssistantPosition(
+      {
+        x: dragState.originX + deltaX,
+        y: dragState.originY + deltaY
+      },
+      buttonSize
+    );
+
+    if (dragState.moved) {
+      suppressClickRef.current = true;
+      setPosition(nextPosition);
+      saveAssistantPosition(nextPosition);
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+    }
+    dragStateRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
 
   const handleSend = async () => {
     const question = input.trim();
@@ -349,20 +543,44 @@ export const GlobalEnglishAssistant = () => {
   };
 
   return (
-    <div data-no-translate="true" className="fixed left-1/2 top-4 z-[70] -translate-x-1/2 print:hidden">
+    <div
+      data-no-translate="true"
+      className="fixed z-[70] print:hidden"
+      style={{
+        left: position.x,
+        top: position.y,
+        opacity: isPositionReady ? 1 : 0
+      }}
+    >
       <button
+        ref={buttonRef}
         type="button"
-        onClick={() => setIsOpen(current => !current)}
+        onPointerDown={handleButtonPointerDown}
+        onPointerMove={handleButtonPointerMove}
+        onPointerUp={finishButtonDrag}
+        onPointerCancel={finishButtonDrag}
+        onClick={event => {
+          if (suppressClickRef.current) {
+            event.preventDefault();
+            suppressClickRef.current = false;
+            return;
+          }
+          setIsOpen(current => !current);
+        }}
         aria-label={isOpen ? copy.close : copy.open}
         title={isOpen ? copy.close : copy.open}
-        className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-4 text-sm font-semibold text-slate-800 shadow-sm backdrop-blur-xl transition hover:border-emerald-200 hover:text-emerald-700"
+        draggable={false}
+        className="inline-flex h-11 touch-none select-none items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-4 text-sm font-semibold text-slate-800 shadow-sm backdrop-blur-xl transition hover:border-emerald-200 hover:text-emerald-700 active:cursor-grabbing cursor-grab"
       >
         <MessageCircle className="h-4 w-4" />
         <span>{copy.title}</span>
       </button>
 
       {isOpen && (
-        <section className="absolute left-1/2 top-14 w-[min(92vw,640px)] -translate-x-1/2 rounded-xl border border-slate-200 bg-white shadow-2xl">
+        <section
+          className="absolute w-[min(92vw,640px)] rounded-xl border border-slate-200 bg-white shadow-2xl"
+          style={panelPositionStyle}
+        >
           <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-4">
             <div>
               <h2 className="text-base font-semibold text-slate-950">{copy.title}</h2>
