@@ -113,18 +113,18 @@ export const AI_TASK_LIMITS: Record<string, AiTaskLimits> = {
     timeoutMs: 28000
   },
   'reading-review': {
-    systemMax: 320,
-    userMax: 1300,
-    maxTokens: 480,
-    temperature: 0.25,
-    timeoutMs: 28000
+    systemMax: 280,
+    userMax: 1000,
+    maxTokens: 360,
+    temperature: 0.2,
+    timeoutMs: 45000
   },
   'listening-review': {
-    systemMax: 320,
-    userMax: 1300,
-    maxTokens: 480,
-    temperature: 0.25,
-    timeoutMs: 28000
+    systemMax: 280,
+    userMax: 1000,
+    maxTokens: 360,
+    temperature: 0.2,
+    timeoutMs: 45000
   },
   general: {
     systemMax: 600,

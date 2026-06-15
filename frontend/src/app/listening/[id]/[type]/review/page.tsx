@@ -61,8 +61,9 @@ const getListeningReviewCopy = (language: 'zh' | 'en') =>
         clearHighlight: '清除高亮',
         paraphrase: '用 English Atlas 改写释义',
         tokenMissing: '请先在画像页配置可用 AI 后再使用复盘建议。',
+        timeoutError: 'AI 请求超时，讯飞服务响应较慢；可先查看答案和本地复盘建议。',
         emptyAi: 'AI 暂无回复',
-        apiError: 'English Atlas API 暂不可用。',
+        apiError: 'English Atlas API 暂不可用，请稍后重试。',
         defaultSuggestions: [
           '保持对说话人语气和态度的记录',
           '整理转折词和顺承词对应的定位线索',
@@ -103,8 +104,9 @@ const getListeningReviewCopy = (language: 'zh' | 'en') =>
         clearHighlight: 'Clear highlight',
         paraphrase: 'Paraphrase with English Atlas',
         tokenMissing: 'Please configure an available AI service in your profile to use review suggestions.',
+        timeoutError: 'AI request timed out. You can review answers and local suggestions first.',
         emptyAi: 'No response from AI',
-        apiError: 'English Atlas API is temporarily unavailable.',
+        apiError: 'English Atlas API is temporarily unavailable. Please try again later.',
         defaultSuggestions: [
           'Maintain note-taking on speaker tone',
           'Log linking words to locate transitions',
@@ -173,8 +175,11 @@ export default function ListeningReviewPage() {
         task: 'listening-review',
         systemPrompt
       }) || copy.emptyAi;
-    } catch {
-      return copy.apiError;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (/timed out|timeout/i.test(message)) return copy.timeoutError;
+      if (/authentication|login|401|403|not configured/i.test(message)) return copy.tokenMissing;
+      return message ? `${copy.apiError}（${message.slice(0, 90)}）` : copy.apiError;
     }
   }, [copy]);
 
@@ -213,6 +218,15 @@ export default function ListeningReviewPage() {
       callGptApi(prompt.userPrompt, prompt.systemPrompt)
         .then(response => {
           try {
+            if (
+              response.startsWith(copy.timeoutError) ||
+              response.startsWith(copy.tokenMissing) ||
+              response.startsWith(copy.apiError)
+            ) {
+              setAiSuggestions([response, ...copy.defaultSuggestions.slice(0, 3)]);
+              return;
+            }
+
             const suggestions = response
               .split('\n')
               .map(line => line.trim())
