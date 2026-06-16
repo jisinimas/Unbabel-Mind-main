@@ -117,6 +117,37 @@ const textFingerprint = (value: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+const containsEnglishWord = (value: string) => /[A-Za-z]{2,}/.test(value);
+
+const isMetadataOnlyVocabularyContext = (value?: string) => {
+  const trimmed = String(value ?? '').trim();
+  if (!trimmed) return false;
+  return /^(target|word|vocab|vocabulary)\s*[:=]\s*[A-Za-z][A-Za-z-]*$/i.test(trimmed);
+};
+
+const buildVocabularySentence = (word: string, seed = 0) => {
+  const templates = [
+    `The article uses ${word} to explain an academic idea.`,
+    `The report gives a clear example of ${word} in context.`,
+    `Students should understand how ${word} changes the meaning of the sentence.`,
+    `The passage connects ${word} with the writer's main argument.`,
+    `This sentence shows how ${word} is used in formal English.`
+  ];
+  return templates[Math.abs(stableHash(`${word}:${seed}`)) % templates.length];
+};
+
+const extractVocabularyTarget = (question: PersonalizedPracticeQuestion, vocabularySeeds: VocabularySeed[]) => {
+  const visibleText = [question.stem, question.context ?? ''].join(' ');
+  const seedMatch = vocabularySeeds.find(seed => hasWordBoundaryMatch(visibleText, seed.word));
+  if (seedMatch) return seedMatch.word;
+
+  const metadataMatch = String(question.context ?? '').match(/^(?:target|word|vocab|vocabulary)\s*[:=]\s*([A-Za-z][A-Za-z-]*)$/i);
+  if (metadataMatch?.[1]) return metadataMatch[1];
+
+  const englishMatch = visibleText.match(/[A-Za-z][A-Za-z-]{2,}/);
+  return englishMatch?.[0] ?? '';
+};
+
 const buildVocabularySeeds = (mode: ExamModeId, seed: number, count = 18): VocabularySeed[] =>
   getVocabularyEntries(mode)
     .map((entry, index) => ({
@@ -171,9 +202,9 @@ const buildVocabularyTemplateQuestions = (
       questionType: 'single_choice',
       stem:
         language === 'zh'
-          ? `选择 “${entry.word}” 的中文意思。`
-          : `Choose the closest Chinese meaning of "${entry.word}".`,
-      context: language === 'zh' ? `目标词：${entry.word}` : `Target word: ${entry.word}`,
+          ? `选择 ${entry.word} 在句中的中文含义。`
+          : `Choose the closest Chinese meaning of ${entry.word}.`,
+      context: buildVocabularySentence(entry.word, seed + itemIndex),
       options: choices.map((choice, index) => ({
         id: optionIds[index] ?? `O${index + 1}`,
         text: choice.meaning
@@ -697,11 +728,46 @@ const questionFingerprint = (question: PersonalizedPracticeQuestion) =>
   );
 
 const hasSeedVocabularyTarget = (question: PersonalizedPracticeQuestion, vocabularySeeds: VocabularySeed[]) => {
-  const questionText = [question.stem, question.context ?? '', question.explanation, String(question.answer)].join(' ');
+  const visibleQuestionText = [
+    question.stem,
+    isMetadataOnlyVocabularyContext(question.context) ? '' : question.context ?? ''
+  ].join(' ');
   if (vocabularySeeds.length > 0) {
-    return vocabularySeeds.some(seed => hasWordBoundaryMatch(questionText, seed.word));
+    return vocabularySeeds.some(seed => hasWordBoundaryMatch(visibleQuestionText, seed.word));
   }
-  return /[A-Za-z]{3,}/.test(questionText);
+  return /[A-Za-z]{3,}/.test(visibleQuestionText);
+};
+
+const isChineseOnlyVocabularyQuestion = (question: PersonalizedPracticeQuestion) => {
+  const visibleQuestionText = [
+    question.stem,
+    isMetadataOnlyVocabularyContext(question.context) ? '' : question.context ?? ''
+  ].join(' ');
+  const optionsText = (question.options ?? []).map(option => option.text).join(' ');
+  return !containsEnglishWord(visibleQuestionText) && !containsEnglishWord(optionsText);
+};
+
+const normalizeVocabularyQuestionDisplay = (
+  question: PersonalizedPracticeQuestion,
+  index: number,
+  vocabularySeeds: VocabularySeed[]
+): PersonalizedPracticeQuestion => {
+  if (question.section !== 'vocabulary') return question;
+
+  const target = extractVocabularyTarget(question, vocabularySeeds);
+  if (!target) return question;
+
+  const stemHasTarget = hasWordBoundaryMatch(question.stem, target);
+  const nextContext =
+    !question.context || isMetadataOnlyVocabularyContext(question.context) || !hasWordBoundaryMatch(question.context, target)
+      ? buildVocabularySentence(target, index)
+      : question.context;
+
+  return {
+    ...question,
+    stem: stemHasTarget ? question.stem : `选择 ${target} 在句中的中文含义。`,
+    context: nextContext
+  };
 };
 
 const isLowQualityQuestion = (question: PersonalizedPracticeQuestion, vocabularySeeds: VocabularySeed[]) => {
@@ -719,6 +785,7 @@ const isLowQualityQuestion = (question: PersonalizedPracticeQuestion, vocabulary
 
   if (question.section === 'vocabulary') {
     if (isGenericVocabularyStem(question.stem)) return true;
+    if (isChineseOnlyVocabularyQuestion(question)) return true;
     if (!hasSeedVocabularyTarget(question, vocabularySeeds)) return true;
   }
 
@@ -738,11 +805,15 @@ export const normalizePersonalizedPracticeSet = (
   const questions: PersonalizedPracticeQuestion[] = [];
 
   rawQuestions.slice(0, questionCount).forEach((item, index) => {
-    const question = normalizeQuestion(
-      item as Partial<PersonalizedPracticeQuestion>,
+    const question = normalizeVocabularyQuestionDisplay(
+      normalizeQuestion(
+        item as Partial<PersonalizedPracticeQuestion>,
+        index,
+        allowedSections,
+        fallback.questions[index % fallback.questions.length]
+      ),
       index,
-      allowedSections,
-      fallback.questions[index % fallback.questions.length]
+      vocabularySeeds
     );
     const fingerprint = questionFingerprint(question);
     if (!fingerprint || seen.has(fingerprint) || isLowQualityQuestion(question, vocabularySeeds)) return;

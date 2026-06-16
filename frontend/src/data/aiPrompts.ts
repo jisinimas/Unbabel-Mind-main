@@ -876,7 +876,7 @@ const dailyTaskRecommendationJsonSchema = `{
 }`;
 
 const personalizedPracticeJsonSchema =
-  '{"title":"AI personalized practice","examType":"cet4","minutesBudget":20,"difficulty":"mixed","focusDimensions":["reading"],"questions":[{"id":"q1","section":"reading","dimension":"reading","difficulty":"medium","questionType":"single_choice","stem":"Choose the best answer.","context":"target=example","options":[{"id":"A","text":"option A"},{"id":"B","text":"option B"},{"id":"C","text":"option C"},{"id":"D","text":"option D"}],"answer":"A","explanation":"Brief reason.","estimatedMinutes":3}],"coachNote":"AI-generated non-official practice."}';
+  '{"title":"AI personalized practice","examType":"cet4","minutesBudget":20,"difficulty":"mixed","focusDimensions":["reading"],"questions":[{"id":"q1","section":"reading","dimension":"reading","difficulty":"medium","questionType":"single_choice","stem":"Choose the best answer.","context":"Short English passage or sentence.","options":[{"id":"A","text":"option A"},{"id":"B","text":"option B"},{"id":"C","text":"option C"},{"id":"D","text":"option D"}],"answer":"A","explanation":"Brief reason.","estimatedMinutes":3}],"coachNote":"AI-generated non-official practice."}';
 
 /**
  * 当日学习任务：按路径步骤与时长预算推荐题库套数。
@@ -974,10 +974,12 @@ export const buildPersonalizedPracticePrompt = ({
     `Hard rules: questions.length=${questionCount}; examType="${modeId}"; minutesBudget=${minutesToday}; sections only ${allowedSections.join('/')}; first char {, last char }.`,
     'Do not output placeholders such as {title}, {stem}, {{word}}, "string", or a bare section name like "vocabulary".',
     'Every question must be different: no repeated stem, no repeated target word, no repeated option set.',
-    'JSON safety: do not put ASCII double quote characters inside any string value; write target=word instead of quoting the word.',
+    'JSON safety: do not put ASCII double quote characters inside any string value; use bare English words or apostrophes inside values.',
     'Question rules: single_choice has exactly A-D options and answer is one id; multiple_choice answer is id array; fill_blank/rewrite/translation can omit options.',
-    'Vocabulary rule: choose target words only from vocabularySeeds; put the exact target word in the stem or context.',
-    'Keep each stem under 80 English words or 90 Chinese chars; context under 60 chars; explanation under 45 Chinese chars.',
+    'Vocabulary rule: choose target words only from vocabularySeeds. The stem or context must show the English target word visibly.',
+    'Vocabulary format: do NOT create Chinese-to-Chinese questions. Bad: stem=分析 with Chinese options. Good: stem=选择 analysis 的中文含义; context=The report gives a careful analysis of the data.',
+    'For vocabulary, context must be an English sentence containing the target word. Never output metadata like target=word or word=analysis as context.',
+    'Keep each stem under 80 English words or 90 Chinese chars; vocabulary context under 120 chars; explanation under 45 Chinese chars.',
     `Language=${language === 'zh' ? 'zh-CN' : 'en'}; coachNote must say the set is AI-generated and non-official.`,
     'Context JSON:',
     JSON.stringify({
@@ -1011,7 +1013,8 @@ export const buildPersonalizedPracticeRepairPrompt = ({
   systemPrompt: [
     'You regenerate invalid JSON for an English exam practice task.',
     'Return one valid JSON object only. No markdown, no comments, no text outside JSON.',
-    'Do not use ASCII double quote characters inside string values; use target=word or apostrophes.',
+    'Do not use ASCII double quote characters inside string values; use bare English words or apostrophes.',
+    'Vocabulary questions must show the English target word in the stem and an English sentence in context; never use target=word metadata or Chinese-to-Chinese stems.',
     'Do not copy placeholders. Do not repeat questions.'
   ].join(' '),
   userPrompt: [
