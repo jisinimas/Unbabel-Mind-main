@@ -264,13 +264,6 @@ const localizeTokenError = (error: string | undefined, copy: ReturnType<typeof g
   return error;
 };
 
-const stripCodeFences = (value: string) =>
-  value
-    .trim()
-    .replace(/^```json\s*/i, '')
-    .replace(/^```\s*/i, '')
-    .replace(/\s*```$/i, '');
-
 const getPlanningModeLabel = (mode: StudyPathPlan['mode'], copy: ReturnType<typeof getProfileCopy>) => {
   if (mode === 'short_sprint') return copy.shortSprint;
   if (mode === 'compressed_plan') return copy.compressedPlan;
@@ -521,12 +514,12 @@ export default function ProfilePage() {
 
         const generatedText = await generateAiText(studyPathPrompt.userPrompt, {
           task: 'study-path-planning',
-          responseFormat: 'text',
+          responseFormat: 'json',
           systemPrompt: studyPathPrompt.systemPrompt
         });
 
         if (generatedText.trim()) {
-          nextPlan = normalizeStudyPathPlan(JSON.parse(stripCodeFences(generatedText)), fallbackPlan);
+          nextPlan = normalizeStudyPathPlan(parseAiJson(generatedText), fallbackPlan);
         } else {
           usedFallback = true;
         }

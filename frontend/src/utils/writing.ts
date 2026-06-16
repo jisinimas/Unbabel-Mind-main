@@ -2,6 +2,7 @@ import { WritingSubmission, WritingRating, WritingRatingResponse, calculateWriti
 import { generateAiText } from '@/utils/aiClient';
 import { getSafeExerciseResourceUrl } from '@/utils/staticResources';
 import { buildWritingRatingPrompt } from '@/data/aiPrompts';
+import { parseAiJson } from '@/utils/parseAiJson';
 
 export const loadWritingPrompt = async (id: string, type: string): Promise<{ title: string; content: string }> => {
   try {
@@ -66,13 +67,7 @@ export const getWritingRating = async (
       maxTokens: 640,
       temperature: 0.2
     });
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    
-    if (!jsonMatch) {
-      throw new Error('Invalid response format from AI');
-    }
-
-    const rating = JSON.parse(jsonMatch[0]) as WritingRating;
+    const rating = parseAiJson<WritingRating>(text);
     const { taskAchievement, coherenceCohesion, lexicalResource, grammaticalRangeAccuracy, feedback } = rating;
 
     const validRating = {

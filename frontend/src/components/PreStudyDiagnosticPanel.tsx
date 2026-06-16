@@ -23,6 +23,7 @@ import type { ExamModeId, LearningProfile } from '@/types/learning';
 import type { DiagnosticChoices, PreStudyDiagnosticResult } from '@/types/preStudyDiagnostic';
 import { generateAiText } from '@/utils/aiClient';
 import { saveStoredLearningProfile } from '@/utils/learningProfile';
+import { parseAiJson } from '@/utils/parseAiJson';
 import { checkTokenAndWarn } from '@/utils/tokenCheck';
 
 type PreStudyDiagnosticPanelProps = {
@@ -85,24 +86,6 @@ const getCopy = (language: 'zh' | 'en') =>
         emptyResult: 'Complete the diagnostic to see the initial profile here.',
         hiddenNote: 'Irrelevant modules are hidden for the current exam.'
       };
-
-const stripCodeFences = (value: string) =>
-  value
-    .trim()
-    .replace(/^```(?:json)?/i, '')
-    .replace(/```$/i, '')
-    .trim();
-
-const parseAiJson = (value: string) => {
-  const stripped = stripCodeFences(value);
-  try {
-    return JSON.parse(stripped);
-  } catch {
-    const match = stripped.match(/\{[\s\S]*\}/);
-    if (!match) throw new Error('Invalid AI JSON');
-    return JSON.parse(match[0]);
-  }
-};
 
 export function PreStudyDiagnosticPanel({
   language,

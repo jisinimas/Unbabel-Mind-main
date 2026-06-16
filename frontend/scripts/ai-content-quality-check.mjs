@@ -6,6 +6,7 @@ import {
   enforceCompositionConstraints,
   isWordCountAcceptable
 } from '../src/utils/aiContentGuard.mjs';
+import { parseAiJson } from '../src/utils/parseAiJson.mjs';
 
 const bannedOutputPatterns = [
   /^title\s*[:：]/im,
@@ -69,6 +70,21 @@ assertCleanComposition(enforcedLong, longTask, 'Technology 80-100 trim request')
 const nonWritingTask = detectWritingTask('四级阅读长难句怎么分析？');
 assert.equal(nonWritingTask.isGeneration, false, 'Non-writing learning question should not be treated as composition');
 
+const assertJsonTitle = (raw, expected, label) => {
+  const parsed = parseAiJson(raw);
+  assert.equal(parsed.title, expected, label);
+};
+
+assertJsonTitle(
+  'Here is JSON:\\n{"title":"AI drill","questions":[{"id":"q1","stem":"A"}]}\\nDone.',
+  'AI drill',
+  'parse JSON wrapped by assistant text'
+);
+assertJsonTitle('```json\n{"title":"AI drill","questions":[],}\n```', 'AI drill', 'parse fenced JSON with trailing comma');
+assertJsonTitle('{title："AI drill"， questions：[]}', 'AI drill', 'parse Chinese punctuation and unquoted keys');
+assertJsonTitle('{"title" "AI drill","questions":[]}', 'AI drill', 'repair missing colon after property name');
+assertJsonTitle('{"title":"AI drill" "questions":[]}', 'AI drill', 'repair missing comma after property value');
+
 console.log(
   JSON.stringify(
     {
@@ -78,7 +94,8 @@ console.log(
         'remove assistant meta labels',
         'expand short composition into requested range',
         'trim long composition into requested range',
-        'avoid misclassifying non-writing questions'
+        'avoid misclassifying non-writing questions',
+        'repair common AI JSON formatting errors'
       ]
     },
     null,
