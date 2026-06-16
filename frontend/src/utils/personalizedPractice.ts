@@ -750,7 +750,27 @@ export const normalizePersonalizedPracticeSet = (
     questions.push(question);
   });
 
+  if (questions.length === 0) return fallback;
+
+  let fallbackIndex = 0;
+  while (questions.length < questionCount && fallbackIndex < fallback.questions.length * 2) {
+    const fallbackQuestion = fallback.questions[fallbackIndex % fallback.questions.length];
+    fallbackIndex += 1;
+    const fingerprint = questionFingerprint(fallbackQuestion);
+    if (fingerprint && seen.has(fingerprint)) continue;
+    if (fingerprint) seen.add(fingerprint);
+    questions.push({
+      ...fallbackQuestion,
+      id: `q${questions.length + 1}`
+    });
+  }
+
   if (questions.length !== questionCount) return fallback;
+
+  const normalizedQuestions = questions.map((question, index) => ({
+    ...question,
+    id: `q${index + 1}`
+  }));
   const title = normalizeString(data.title, fallback.title);
   const coachNote = normalizeString(data.coachNote, fallback.coachNote);
 
@@ -769,10 +789,18 @@ export const normalizePersonalizedPracticeSet = (
           )
           .slice(0, 4)
       : fallback.focusDimensions,
-    questions,
+    questions: normalizedQuestions,
     coachNote: isPlaceholderText(coachNote) ? fallback.coachNote : coachNote,
     generatedBy: 'ai'
   };
+};
+
+const localizeAiFailureReason = (reason: string, language: 'zh' | 'en') => {
+  if (language !== 'zh') return reason;
+  if (/timed out|timeout|headers timeout/i.test(reason)) return 'AI 请求超时';
+  if (/temporarily unavailable|fetch failed|network/i.test(reason)) return 'AI 服务暂不可用或网络响应过慢';
+  if (/invalid response|parse|json/i.test(reason)) return 'AI 返回格式不完整';
+  return reason;
 };
 
 export const generatePersonalizedPracticeSet = async ({
@@ -821,6 +849,7 @@ export const generatePersonalizedPracticeSet = async ({
 
   const allowedSections = resolveRequestedSections(mode, requestedSections);
   const questionCount = questionCountByMinutes(minutesToday);
+  const aiQuestionCount = Math.min(questionCount, 4);
   const vocabularySeeds = allowedSections.includes('vocabulary') ? buildVocabularySeeds(mode, generationSeed, 20) : [];
   const track = getTrackByMode(mode);
   const weakDimensions = [
@@ -837,7 +866,7 @@ export const generatePersonalizedPracticeSet = async ({
     practiceTrends: buildPracticeTrendPromptContext(mode, recentPracticeRecords, profile, 3),
     currentStudyPathPhase: pathItem ?? null,
     minutesToday,
-    questionCount,
+    questionCount: aiQuestionCount,
     allowedSections,
     fallbackSet: fallback,
     vocabularySeeds,
@@ -846,13 +875,14 @@ export const generatePersonalizedPracticeSet = async ({
   });
 
   try {
-    const maxTokens = Math.min(1700, Math.max(900, 520 + questionCount * 95));
+    const maxTokens = Math.min(1100, Math.max(640, 460 + aiQuestionCount * 120));
     const generatedText = await generateAiText(prompt.userPrompt, {
       task: 'personalized-practice-generation',
       systemPrompt: prompt.systemPrompt,
       responseFormat: 'json',
       maxTokens,
-      temperature: 0.2
+      temperature: 0.2,
+      timeoutMs: 65000
     });
     let parsedPractice: unknown;
     try {
@@ -867,7 +897,8 @@ export const generatePersonalizedPracticeSet = async ({
         systemPrompt: repairPrompt.systemPrompt,
         responseFormat: 'json',
         maxTokens,
-        temperature: 0.05
+        temperature: 0.05,
+        timeoutMs: 65000
       });
       parsedPractice = parseAiJson(repairedText);
     }
@@ -883,7 +914,7 @@ export const generatePersonalizedPracticeSet = async ({
     }
     return normalized;
   } catch (error) {
-    const reason = error instanceof Error ? error.message : 'AI request failed';
+    const reason = localizeAiFailureReason(error instanceof Error ? error.message : 'AI request failed', language);
     console.warn('Personalized practice AI fallback:', reason);
     return {
       ...fallback,

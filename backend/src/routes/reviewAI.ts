@@ -66,8 +66,13 @@ const getProviderErrorMessage = (responseText: string) => {
 const getClientErrorMessage = (error: unknown) => {
   if (!(error instanceof Error)) return 'AI service is temporarily unavailable';
 
+  const cause = (error as Error & { cause?: unknown }).cause as { code?: unknown; message?: unknown } | undefined;
+  const causeCode = typeof cause?.code === 'string' ? cause.code : '';
+  const causeMessage = typeof cause?.message === 'string' ? cause.message : '';
+  const combinedMessage = `${error.message} ${causeCode} ${causeMessage}`;
+
   if (/not configured/i.test(error.message)) return error.message;
-  if (/timed out/i.test(error.message)) return 'AI service request timed out';
+  if (/timed out|headers timeout|UND_ERR_HEADERS_TIMEOUT/i.test(combinedMessage)) return 'AI service request timed out';
   if (/LLM API error|Xunfei API error|WebSocket/i.test(error.message)) return error.message;
   if (/Failed to parse/i.test(error.message)) return 'AI service returned an invalid response';
 
