@@ -50,7 +50,7 @@ const getCopy = (language: 'zh' | 'en') =>
         questionAmountHint: '可选择 1-10 题，系统会按题量控制生成内容。',
         questionType: '题目类型',
         questionTypeHint: (maxCount: number) => `题目类型至少选择 1 项，当前最多选择 ${maxCount} 项。`,
-        selectedTypeCount: (count: number, maxCount: number) => `已选 ${count}/${maxCount} 项`,
+        selectedTypeCount: (count: number, maxCount: number) => `已选 ${count} 项，最多 ${maxCount} 项`,
         generate: '生成加练题',
         regenerate: '重新生成',
         generating: '正在生成个性化题目…',
@@ -97,7 +97,7 @@ const getCopy = (language: 'zh' | 'en') =>
         questionType: 'Question type',
         questionTypeHint: (maxCount: number) =>
           `Choose at least 1 type, up to ${maxCount} type${maxCount > 1 ? 's' : ''}.`,
-        selectedTypeCount: (count: number, maxCount: number) => `${count}/${maxCount} selected`,
+        selectedTypeCount: (count: number, maxCount: number) => `${count} selected, max ${maxCount}`,
         generate: 'Generate drill',
         regenerate: 'Regenerate',
         generating: 'Generating personalized questions…',

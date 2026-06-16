@@ -876,7 +876,7 @@ const dailyTaskRecommendationJsonSchema = `{
 }`;
 
 const personalizedPracticeJsonSchema =
-  '{"title":"AI personalized practice","examType":"cet4","minutesBudget":20,"difficulty":"mixed","focusDimensions":["reading"],"questions":[{"id":"q1","section":"reading","dimension":"reading","difficulty":"medium","questionType":"single_choice","stem":"Choose the best answer.","context":"Short English passage or sentence.","options":[{"id":"A","text":"option A"},{"id":"B","text":"option B"},{"id":"C","text":"option C"},{"id":"D","text":"option D"}],"answer":"A","explanation":"Brief reason.","estimatedMinutes":3}],"coachNote":"AI-generated non-official practice."}';
+  '{"title":"AI personalized practice","examType":"cet4","minutesBudget":20,"difficulty":"mixed","focusDimensions":["vocabulary"],"questions":[{"id":"q1","section":"vocabulary","dimension":"vocabulary","difficulty":"medium","questionType":"single_choice","stem":"选择 analysis 在句中的中文含义。","context":"The report gives a careful analysis of the data.","options":[{"id":"A","text":"分析"},{"id":"B","text":"代理"},{"id":"C","text":"责任"},{"id":"D","text":"温度"}],"answer":"A","explanation":"analysis 表示分析。","estimatedMinutes":2}],"coachNote":"AI-generated non-official practice."}';
 
 /**
  * 当日学习任务：按路径步骤与时长预算推荐题库套数。
@@ -956,55 +956,85 @@ export const buildPersonalizedPracticePrompt = ({
   minutesToday,
   questionCount,
   allowedSections,
+  fallbackSet,
   vocabularySeeds,
   generationNonce,
   language
-}: PersonalizedPracticePromptInput) => ({
-  systemPrompt: [
-    'You generate short English exam practice.',
-    'Use only provided profile/path data; never claim official sources, official scores, or guarantees.',
-    'Respect modules: CET/postgrad no speaking; postgrad no listening.',
-    'Return one strict JSON object only. Quote every key and string. No markdown, comments, trailing commas, or text outside JSON.',
-    'Every question needs answer and explanation for post-submit grading.',
-    'Never copy placeholders from the schema.'
-  ].join(' '),
-  userPrompt: [
-    `Return JSON matching this shape:`,
-    personalizedPracticeJsonSchema,
-    `Hard rules: questions.length=${questionCount}; examType="${modeId}"; minutesBudget=${minutesToday}; sections only ${allowedSections.join('/')}; first char {, last char }.`,
-    'Do not output placeholders such as {title}, {stem}, {{word}}, "string", or a bare section name like "vocabulary".',
-    'Every question must be different: no repeated stem, no repeated target word, no repeated option set.',
-    'JSON safety: do not put ASCII double quote characters inside any string value; use bare English words or apostrophes inside values.',
-    'Question rules: single_choice has exactly A-D options and answer is one id; multiple_choice answer is id array; fill_blank/rewrite/translation can omit options.',
-    'Vocabulary rule: choose target words only from vocabularySeeds. The stem or context must show the English target word visibly.',
-    'Vocabulary format: do NOT create Chinese-to-Chinese questions. Bad: stem=分析 with Chinese options. Good: stem=选择 analysis 的中文含义; context=The report gives a careful analysis of the data.',
-    'For vocabulary, context must be an English sentence containing the target word. Never output metadata like target=word or word=analysis as context.',
-    'Keep each stem under 80 English words or 90 Chinese chars; vocabulary context under 120 chars; explanation under 45 Chinese chars.',
-    `Language=${language === 'zh' ? 'zh-CN' : 'en'}; coachNote must say the set is AI-generated and non-official.`,
-    'Context JSON:',
-    JSON.stringify({
-      exam: { id: modeId, name: modeName, constraints: examConstraintByMode[modeId], target: targetScore },
-      request: { count: questionCount, minutes: minutesToday, allowedSections, nonce: generationNonce ?? 0 },
-      vocabularySeeds: vocabularySeeds?.slice(0, Math.max(6, Math.min(18, questionCount * 2))) ?? [],
-      profile: {
-        level: profile.currentLevel,
-        dimensions: profile.dimensions,
-        strengths: profile.strengths.slice(0, 2),
-        weaknesses: profile.weaknesses.slice(0, 2)
-      },
-      weakDimensions: weakDimensions.slice(0, 4),
-      path: currentStudyPathPhase
-        ? {
-            title: currentStudyPathPhase.title,
-            goal: currentStudyPathPhase.goal,
-            keywords: currentStudyPathPhase.keywords.slice(0, 4)
-          }
-        : null,
-      records: compactPracticeRecords(recentPracticeRecords).slice(0, 2),
-      trends: Array.isArray(practiceTrends) ? practiceTrends.slice(0, 2) : practiceTrends
-    })
-  ].join('\n')
-});
+}: PersonalizedPracticePromptInput) => {
+  const fallbackQuestions = Array.isArray((fallbackSet as { questions?: unknown[] }).questions)
+    ? (fallbackSet as { questions: unknown[] }).questions
+    : [];
+  const exampleQuestions = fallbackQuestions.slice(0, Math.min(3, questionCount)).map(item => {
+    const question = item as {
+      section?: unknown;
+      questionType?: unknown;
+      stem?: unknown;
+      context?: unknown;
+      options?: unknown;
+      answer?: unknown;
+      explanation?: unknown;
+    };
+    return {
+      section: question.section,
+      questionType: question.questionType,
+      stem: question.stem,
+      context: question.context,
+      options: Array.isArray(question.options) ? question.options.slice(0, 4) : undefined,
+      answer: question.answer,
+      explanation: question.explanation
+    };
+  });
+
+  return {
+    systemPrompt: [
+      'You generate short English exam practice.',
+      'Use only provided profile/path data; never claim official sources, official scores, or guarantees.',
+      'Respect modules: CET/postgrad no speaking; postgrad no listening.',
+      'Return one strict JSON object only. Quote every key and string. No markdown, comments, trailing commas, or text outside JSON.',
+      'Every question needs answer and explanation for post-submit grading.',
+      'Never copy placeholders or example values from the schema.'
+    ].join(' '),
+    userPrompt: [
+      `Return JSON matching this shape:`,
+      personalizedPracticeJsonSchema,
+      `Hard rules: questions.length=${questionCount}; examType="${modeId}"; minutesBudget=${minutesToday}; sections only ${allowedSections.join('/')}; first char {, last char }.`,
+      'Do not output placeholders such as {title}, {stem}, {{word}}, "string", "option A", or a bare section name like "vocabulary".',
+      'Every question must be different: no repeated stem, no repeated target word, no repeated option set.',
+      'JSON safety: do not put ASCII double quote characters inside any string value; use bare English words or apostrophes inside values.',
+      'Question rules: single_choice has exactly A-D options and answer is one id; multiple_choice answer is id array; fill_blank/rewrite/translation can omit options.',
+      'If one section is selected, ALL questions must use that section. If multiple sections are selected, distribute questions across selected sections only.',
+      'Vocabulary rule: prefer vocabularySeeds. The stem or context must show the English target word visibly.',
+      'Vocabulary format: do NOT create Chinese-to-Chinese questions. Bad: stem=分析 with Chinese options. Good: stem=选择 analysis 的中文含义; context=The report gives a careful analysis of the data.',
+      'For vocabulary, context must be an English sentence containing the target word. Never output metadata like target=word or word=analysis as context.',
+      'Reading questions need a short English passage in context plus a concrete question. Translation questions must translate Chinese into English.',
+      'Keep each stem under 80 English words or 90 Chinese chars; vocabulary context under 120 chars; explanation under 45 Chinese chars.',
+      `Language=${language === 'zh' ? 'zh-CN' : 'en'}; coachNote must say the set is AI-generated and non-official.`,
+      'Context JSON:',
+      JSON.stringify({
+        exam: { id: modeId, name: modeName, constraints: examConstraintByMode[modeId], target: targetScore },
+        request: { count: questionCount, minutes: minutesToday, allowedSections, nonce: generationNonce ?? 0 },
+        vocabularySeeds: vocabularySeeds?.slice(0, Math.max(6, Math.min(18, questionCount * 2))) ?? [],
+        validExamples: exampleQuestions,
+        profile: {
+          level: profile.currentLevel,
+          dimensions: profile.dimensions,
+          strengths: profile.strengths.slice(0, 2),
+          weaknesses: profile.weaknesses.slice(0, 2)
+        },
+        weakDimensions: weakDimensions.slice(0, 4),
+        path: currentStudyPathPhase
+          ? {
+              title: currentStudyPathPhase.title,
+              goal: currentStudyPathPhase.goal,
+              keywords: currentStudyPathPhase.keywords.slice(0, 4)
+            }
+          : null,
+        records: compactPracticeRecords(recentPracticeRecords).slice(0, 2),
+        trends: Array.isArray(practiceTrends) ? practiceTrends.slice(0, 2) : practiceTrends
+      })
+    ].join('\n')
+  };
+};
 
 export const buildPersonalizedPracticeRepairPrompt = ({
   originalPrompt,

@@ -688,6 +688,13 @@ const normalizeQuestion = (
     : fallback.options;
   const difficulty = toDifficulty(raw.difficulty, fallback.difficulty);
   const answer = normalizeAnswer(raw.answer ?? fallback.answer);
+  const answerText = typeof answer === 'string' ? answer.trim() : '';
+  const optionIdAnswer = answerText.match(/^[（(]?\s*([A-D])(?:\s*[).、:：]|$)/i)?.[1]?.toUpperCase();
+  const optionTextAnswer =
+    questionType === 'single_choice' && answerText
+      ? (options ?? []).find(option => textFingerprint(option.text) === textFingerprint(answerText))?.id
+      : undefined;
+  const normalizedSingleChoiceAnswer = optionIdAnswer || optionTextAnswer || answerText.toUpperCase();
 
   return {
     id: normalizeString(raw.id, `q${index + 1}`),
@@ -699,7 +706,7 @@ const normalizeQuestion = (
     context: normalizeString(raw.context, fallback.context || ''),
     sourceFile: normalizeString(raw.sourceFile, fallback.sourceFile || simulatedSource(section, difficulty)),
     options,
-    answer: questionType === 'single_choice' && typeof answer === 'string' ? answer.toUpperCase() : answer,
+    answer: questionType === 'single_choice' && typeof answer === 'string' ? normalizedSingleChoiceAnswer : answer,
     explanation: normalizeString(raw.explanation, fallback.explanation),
     estimatedMinutes: Math.max(1, Math.min(8, Math.round(Number(raw.estimatedMinutes ?? fallback.estimatedMinutes))))
   };
@@ -741,8 +748,8 @@ const hasSeedVocabularyTarget = (question: PersonalizedPracticeQuestion, vocabul
     question.stem,
     isMetadataOnlyVocabularyContext(question.context) ? '' : question.context ?? ''
   ].join(' ');
-  if (vocabularySeeds.length > 0) {
-    return vocabularySeeds.some(seed => hasWordBoundaryMatch(visibleQuestionText, seed.word));
+  if (vocabularySeeds.some(seed => hasWordBoundaryMatch(visibleQuestionText, seed.word))) {
+    return true;
   }
   return /[A-Za-z]{3,}/.test(visibleQuestionText);
 };
