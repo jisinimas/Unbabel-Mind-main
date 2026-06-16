@@ -5,6 +5,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { AppShellControls } from "@/components/AppShellControls";
 import { GlobalEnglishAssistant } from "@/components/GlobalEnglishAssistant";
+import { UnhandledEventGuard } from "@/components/UnhandledEventGuard";
 
 const geist = Geist({
   variable: "--font-geist-sans",
@@ -31,6 +32,7 @@ export default function RootLayout({
       <body className={`${geist.variable} ${geistMono.variable} antialiased`}>
         <LanguageProvider>
           <AuthProvider>
+            <UnhandledEventGuard />
             {children}
             <GlobalEnglishAssistant />
             <AppShellControls />

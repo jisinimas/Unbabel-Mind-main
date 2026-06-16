@@ -231,15 +231,20 @@ export default function SpeakingCoachPage() {
   const speakCoachText = (text: string) => {
     if (!autoSpeak || !ttsSupported || !text.trim()) return;
 
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-US';
-    utterance.rate = 0.92;
-    utterance.pitch = 1;
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    window.speechSynthesis.speak(utterance);
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.92;
+      utterance.pitch = 1;
+      utterance.onstart = () => setIsSpeaking(true);
+      utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      setIsSpeaking(false);
+      setError(copy.ttsUnsupported);
+    }
   };
 
   const appendCoachMessage = (content: string, shouldSpeak = true) => {
@@ -328,8 +333,16 @@ export default function SpeakingCoachPage() {
       return;
     }
 
-    recognitionRef.current?.abort();
-    window.speechSynthesis?.cancel();
+    try {
+      recognitionRef.current?.abort();
+    } catch {
+      // Some browser speech engines throw when aborting an inactive recognizer.
+    }
+    try {
+      window.speechSynthesis?.cancel();
+    } catch {
+      // Speech synthesis cleanup is best-effort only.
+    }
     setIsSpeaking(false);
     setLiveTranscript('');
     finalTranscriptRef.current = '';
@@ -377,8 +390,18 @@ export default function SpeakingCoachPage() {
     };
 
     recognitionRef.current = recognition;
-    recognition.start();
-    setIsListening(true);
+    try {
+      recognition.start();
+      setIsListening(true);
+    } catch (startError) {
+      recognitionRef.current = null;
+      setIsListening(false);
+      setError(
+        startError instanceof Error
+          ? `${copy.errorPrefix}${startError.message}`
+          : copy.voiceUnsupported
+      );
+    }
   };
 
   const stopVoiceInput = () => {
