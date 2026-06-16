@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown, Loader2, MessageCircleQuestion, RotateCcw, Sparkles, Target } from 'lucide-react';
 import type { SelectedPathItem } from '@/types/dailyStudyTask';
 import type { ExamModeId, LearningProfile, StudyPathPlan } from '@/types/learning';
@@ -49,7 +49,8 @@ const getCopy = (language: 'zh' | 'en') =>
         questionAmount: '题目数量',
         questionAmountHint: '可选择 1-10 题，系统会按题量控制生成内容。',
         questionType: '题目类型',
-        questionTypeHint: '可多选；AI 和本地题池都会按所选类型生成。',
+        questionTypeHint: (count: number) => `题目类型会按题量限制：当前需要选择 ${count} 项。`,
+        selectedTypeCount: (count: number) => `已选 ${count} 项`,
         generate: '生成加练题',
         regenerate: '重新生成',
         generating: '正在生成个性化题目…',
@@ -94,7 +95,8 @@ const getCopy = (language: 'zh' | 'en') =>
         questionAmount: 'Question count',
         questionAmountHint: 'Choose 1-10 questions. The generator will follow this count.',
         questionType: 'Question type',
-        questionTypeHint: 'Multiple types allowed; AI and local fallback follow this selection.',
+        questionTypeHint: (count: number) => `Question types follow the count: choose ${count} type${count > 1 ? 's' : ''}.`,
+        selectedTypeCount: (count: number) => `${count} selected`,
         generate: 'Generate drill',
         regenerate: 'Regenerate',
         generating: 'Generating personalized questions…',
@@ -170,6 +172,25 @@ const difficultyLabels: Record<string, { zh: string; en: string }> = {
 const localizedTag = (value: string, language: 'zh' | 'en', labels: Record<string, { zh: string; en: string }>) =>
   labels[value]?.[language] ?? value;
 
+const getRequiredSectionCount = (questionCount: number, availableCount: number) =>
+  Math.min(questionCount >= 3 ? 3 : questionCount, availableCount);
+
+const normalizeSectionSelection = (
+  selected: PersonalizedPracticeSection[],
+  selectable: PersonalizedPracticeSection[],
+  requiredCount: number
+) => {
+  const uniqueSelected = Array.from(new Set(selected)).filter(section => selectable.includes(section));
+  const normalized = uniqueSelected.slice(0, requiredCount);
+
+  for (const section of selectable) {
+    if (normalized.length >= requiredCount) break;
+    if (!normalized.includes(section)) normalized.push(section);
+  }
+
+  return normalized;
+};
+
 const getOptionClassName = ({
   isSubmitted,
   isSelected,
@@ -223,8 +244,7 @@ export function PersonalizedPracticePanel({
   const [errorMessage, setErrorMessage] = useState('');
   const [expandedHelpIds, setExpandedHelpIds] = useState<Record<string, boolean>>({});
 
-  useEffect(() => {
-    setSelectedSections(selectableSections);
+  const resetGeneratedPractice = useCallback(() => {
     setPractice(null);
     setAnswers({});
     setSubmitted(null);
@@ -232,32 +252,56 @@ export function PersonalizedPracticePanel({
     setProfileMessage('');
     setErrorMessage('');
     setExpandedHelpIds({});
-  }, [pathItem.id, mode, selectableSections]);
+  }, []);
 
   const expectedQuestions = useMemo(() => getPersonalizedPracticeQuestionCount(questionCount), [questionCount]);
-  const activeSections = selectedSections.length > 0 ? selectedSections : selectableSections;
+  const requiredSectionCount = useMemo(
+    () => getRequiredSectionCount(expectedQuestions, selectableSections.length),
+    [expectedQuestions, selectableSections.length]
+  );
+  const activeSections = useMemo(
+    () => normalizeSectionSelection(selectedSections, selectableSections, requiredSectionCount),
+    [requiredSectionCount, selectableSections, selectedSections]
+  );
   const estimatedMinutes = useMemo(
     () => Math.max(1, practice?.questions.reduce((sum, question) => sum + question.estimatedMinutes, 0) ?? expectedQuestions * 3),
     [expectedQuestions, practice?.questions]
   );
 
+  useEffect(() => {
+    setSelectedSections(normalizeSectionSelection(selectableSections, selectableSections, requiredSectionCount));
+    resetGeneratedPractice();
+  }, [pathItem.id, mode, requiredSectionCount, resetGeneratedPractice, selectableSections]);
+
+  const handleQuestionCountChange = (count: number) => {
+    if (isGenerating || count === questionCount) return;
+    const nextRequiredCount = getRequiredSectionCount(count, selectableSections.length);
+    setQuestionCount(count);
+    setSelectedSections(prev => normalizeSectionSelection(prev, selectableSections, nextRequiredCount));
+    resetGeneratedPractice();
+  };
+
   const toggleSection = (section: PersonalizedPracticeSection) => {
     if (isGenerating) return;
 
     setSelectedSections(prev => {
-      const current = prev.length > 0 ? prev : selectableSections;
-      if (current.includes(section) && current.length === 1) return current;
-      return current.includes(section)
-        ? current.filter(item => item !== section)
-        : selectableSections.filter(item => item === section || current.includes(item));
+      const current = normalizeSectionSelection(prev, selectableSections, requiredSectionCount);
+
+      if (current.includes(section)) {
+        if (selectableSections.length <= requiredSectionCount) return current;
+
+        const withoutClicked = current.filter(item => item !== section);
+        const replacement = selectableSections.find(item => item !== section && !withoutClicked.includes(item));
+        return replacement ? [...withoutClicked, replacement] : current;
+      }
+
+      if (current.length < requiredSectionCount) {
+        return [...current, section];
+      }
+
+      return [...current.slice(0, Math.max(0, requiredSectionCount - 1)), section];
     });
-    setPractice(null);
-    setAnswers({});
-    setSubmitted(null);
-    setFallbackUsed(false);
-    setProfileMessage('');
-    setErrorMessage('');
-    setExpandedHelpIds({});
+    resetGeneratedPractice();
   };
 
   const handleGenerate = async () => {
@@ -468,7 +512,7 @@ export function PersonalizedPracticePanel({
             <button
               key={count}
               type="button"
-              onClick={() => setQuestionCount(count)}
+              onClick={() => handleQuestionCountChange(count)}
               disabled={isGenerating}
               className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg border-2 px-4 py-2 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 ${
                 questionCount === count
@@ -488,7 +532,7 @@ export function PersonalizedPracticePanel({
         <div className="mb-3 flex items-center justify-between gap-3">
           <span className="text-sm font-semibold text-slate-700">{copy.questionType}</span>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-            {language === 'zh' ? `已选 ${activeSections.length} 项` : `${activeSections.length} selected`}
+            {copy.selectedTypeCount(activeSections.length)}
           </span>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -513,7 +557,7 @@ export function PersonalizedPracticePanel({
             );
           })}
         </div>
-        <p className="mt-2 text-xs leading-6 text-slate-500">{copy.questionTypeHint}</p>
+        <p className="mt-2 text-xs leading-6 text-slate-500">{copy.questionTypeHint(requiredSectionCount)}</p>
       </div>
 
       <div className="mt-5 flex flex-wrap gap-3">
