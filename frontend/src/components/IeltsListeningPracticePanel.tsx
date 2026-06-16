@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Download, Headphones, RotateCcw } from 'lucide-react';
 import {
   formatIeltsMiniDuration,
@@ -116,9 +116,12 @@ export function IeltsListeningPracticePanel({ language }: IeltsListeningPractice
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [sectionResults, setSectionResults] = useState<Record<string, SectionSubmitResult>>({});
   const [profileMessages, setProfileMessages] = useState<Record<string, string>>({});
-  const [sectionStartedAt, setSectionStartedAt] = useState<Record<string, number>>(() =>
-    Object.fromEntries(ieltsListeningPractices.map(practice => [practice.id, Date.now()]))
-  );
+  const [sectionStartedAt, setSectionStartedAt] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    const startedAt = Date.now();
+    setSectionStartedAt(Object.fromEntries(ieltsListeningPractices.map(practice => [practice.id, startedAt])));
+  }, []);
 
   const trackById = useMemo(() => {
     const book = ieltsMiniManifest.books.find(item => item.id === 'cambridge-4');

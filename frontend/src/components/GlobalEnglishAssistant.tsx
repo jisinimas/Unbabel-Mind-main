@@ -141,7 +141,10 @@ export const GlobalEnglishAssistant = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [profile, setProfile] = useState<LearningProfile | null>(null);
-  const [position, setPosition] = useState<AssistantPosition>(() => getDefaultAssistantPosition());
+  const [position, setPosition] = useState<AssistantPosition>({
+    x: ASSISTANT_EDGE_GAP,
+    y: ASSISTANT_EDGE_GAP
+  });
   const [isPositionReady, setIsPositionReady] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(0);
