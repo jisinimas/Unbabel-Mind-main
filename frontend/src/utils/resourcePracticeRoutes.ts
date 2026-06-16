@@ -63,7 +63,7 @@ const practiceRouteTable: Record<ExamModeId, Partial<Record<string, PracticeRout
     reading: ready('/ielts/reading-guide', '进入雅思阅读导引', 'Open IELTS reading guide'),
     listening: ready('/ielts/listening-breakdown', '进入听力拆解', 'Open listening breakdown'),
     writing: ready('/writing/30/1', '进入写作练习', 'Open writing practice'),
-    speaking: ready('/speaking/30/1', '进入口语练习', 'Open speaking practice'),
+    speaking: ready('/speaking/coach?mode=ielts', '进入 AI 口语陪练', 'Open AI speaking coach'),
     quiz: ready('/ielts/reading-guide', '进入阶段测试', 'Open stage quiz')
   },
   toefl: {
@@ -71,7 +71,7 @@ const practiceRouteTable: Record<ExamModeId, Partial<Record<string, PracticeRout
     reading: ready('/reading/30/1', '进入阅读练习', 'Open reading practice'),
     listening: ready('/listening/30/1', '进入听力练习', 'Open listening practice'),
     writing: ready('/writing/30/1', '进入综合写作', 'Open integrated writing'),
-    speaking: ready('/speaking/30/1', '进入口语练习', 'Open speaking practice'),
+    speaking: ready('/speaking/coach?mode=toefl', '进入 AI 口语陪练', 'Open AI speaking coach'),
     quiz: ready('/reading/30/1', '进入模拟练习', 'Open mock practice')
   }
 };
