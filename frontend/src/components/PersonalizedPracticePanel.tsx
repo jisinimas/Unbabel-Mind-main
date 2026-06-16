@@ -18,11 +18,12 @@ import { adjustProfileWithPractice } from '@/utils/profileAdjustment';
 import { toErrorMessage } from '@/utils/errorMessage';
 import {
   generatePersonalizedPracticeSet,
+  getDefaultPersonalizedPracticeQuestionCount,
   getPersonalizedPracticeQuestionCount,
   getPrimaryPracticeSection,
   getSelectablePersonalizedSections,
   isPersonalizedAnswerCorrect,
-  PERSONALIZED_PRACTICE_MINUTE_OPTIONS,
+  PERSONALIZED_PRACTICE_QUESTION_OPTIONS,
   scorePersonalizedPractice
 } from '@/utils/personalizedPractice';
 import { checkAiAvailability } from '@/utils/tokenCheck';
@@ -44,8 +45,9 @@ const getCopy = (language: 'zh' | 'en') =>
     ? {
         eyebrow: 'AI 个性化加练',
         title: '按画像生成今日加练题',
-        description: '系统会结合画像、路径步骤、最近错题和今日可用时间生成小题组。提交前不会显示答案。',
-        minutes: '今日学习时间',
+        description: '系统会结合画像、路径步骤、最近错题和所选题量生成小题组。提交前不会显示答案。',
+        questionAmount: '题目数量',
+        questionAmountHint: '可选择 1-10 题，系统会按题量控制生成内容。',
         questionType: '题目类型',
         questionTypeHint: '可多选；AI 和本地题池都会按所选类型生成。',
         generate: '生成加练题',
@@ -88,8 +90,9 @@ const getCopy = (language: 'zh' | 'en') =>
         eyebrow: 'AI personalized practice',
         title: 'Generate today’s targeted drill',
         description:
-          'The system uses your profile, path step, recent mistakes, and available time to generate a short drill. Answers stay hidden before submission.',
-        minutes: 'Available minutes',
+          'The system uses your profile, path step, recent mistakes, and selected question count to generate a short drill. Answers stay hidden before submission.',
+        questionAmount: 'Question count',
+        questionAmountHint: 'Choose 1-10 questions. The generator will follow this count.',
         questionType: 'Question type',
         questionTypeHint: 'Multiple types allowed; AI and local fallback follow this selection.',
         generate: 'Generate drill',
@@ -128,14 +131,6 @@ const getCopy = (language: 'zh' | 'en') =>
         generationFailed: (reason: string) => `Generation was interrupted: ${reason}`,
         submitFailed: (reason: string) => `Submission was interrupted: ${reason}`
       };
-
-const normalizeDefaultMinutes = (minutes: number) => {
-  if (minutes <= 10) return 10;
-  if (minutes <= 20) return 20;
-  if (minutes <= 30) return 30;
-  if (minutes <= 45) return 45;
-  return 60;
-};
 
 const toRecordDifficulty = (difficulty: PersonalizedPracticeSet['difficulty']) => {
   if (difficulty === 'easy') return 'foundation' as const;
@@ -211,7 +206,7 @@ export function PersonalizedPracticePanel({
   onCheckin
 }: PersonalizedPracticePanelProps) {
   const copy = getCopy(language);
-  const [minutesToday, setMinutesToday] = useState(normalizeDefaultMinutes(defaultMinutes));
+  const [questionCount, setQuestionCount] = useState(getDefaultPersonalizedPracticeQuestionCount(defaultMinutes));
   const selectableSections = useMemo(() => getSelectablePersonalizedSections(mode), [mode]);
   const [selectedSections, setSelectedSections] = useState<PersonalizedPracticeSection[]>(selectableSections);
   const [practice, setPractice] = useState<PersonalizedPracticeSet | null>(null);
@@ -239,8 +234,12 @@ export function PersonalizedPracticePanel({
     setExpandedHelpIds({});
   }, [pathItem.id, mode, selectableSections]);
 
-  const expectedQuestions = useMemo(() => getPersonalizedPracticeQuestionCount(minutesToday), [minutesToday]);
+  const expectedQuestions = useMemo(() => getPersonalizedPracticeQuestionCount(questionCount), [questionCount]);
   const activeSections = selectedSections.length > 0 ? selectedSections : selectableSections;
+  const estimatedMinutes = useMemo(
+    () => Math.max(1, practice?.questions.reduce((sum, question) => sum + question.estimatedMinutes, 0) ?? expectedQuestions * 3),
+    [expectedQuestions, practice?.questions]
+  );
 
   const toggleSection = (section: PersonalizedPracticeSection) => {
     if (isGenerating) return;
@@ -274,7 +273,7 @@ export function PersonalizedPracticePanel({
       const nextPractice = await generatePersonalizedPracticeSet({
         mode,
         profile,
-        minutesToday,
+        questionCount: expectedQuestions,
         pathItem,
         plan,
         language,
@@ -314,7 +313,7 @@ export function PersonalizedPracticePanel({
 
     try {
       const score = scorePersonalizedPractice(practice, answers);
-      const durationSeconds = startedAt ? Math.max(1, Math.round((Date.now() - startedAt) / 1000)) : minutesToday * 60;
+      const durationSeconds = startedAt ? Math.max(1, Math.round((Date.now() - startedAt) / 1000)) : estimatedMinutes * 60;
       const record = addPracticeRecord({
         examType: mode,
         section: getPrimaryPracticeSection(practice.questions),
@@ -351,7 +350,7 @@ export function PersonalizedPracticePanel({
         examType: mode,
         pathItemId: pathItem.id,
         completedItemIds: practice.questions.map(question => question.id),
-        minutesUsed: Math.min(minutesToday, Math.max(1, Math.round(durationSeconds / 60)))
+        minutesUsed: Math.max(1, Math.round(durationSeconds / 60))
       });
       onCheckin();
       setSubmitted(score);
@@ -459,29 +458,30 @@ export function PersonalizedPracticePanel({
 
       <div className="mt-5 rounded-lg border border-emerald-100 bg-white/75 p-3 shadow-sm">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <span className="text-sm font-semibold text-slate-700">{copy.minutes}</span>
+          <span className="text-sm font-semibold text-slate-700">{copy.questionAmount}</span>
           <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
             {copy.questionCount(expectedQuestions)}
           </span>
         </div>
-        <div className="flex flex-wrap gap-3">
-          {PERSONALIZED_PRACTICE_MINUTE_OPTIONS.map(minute => (
+        <div className="grid grid-cols-5 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+          {PERSONALIZED_PRACTICE_QUESTION_OPTIONS.map(count => (
             <button
-              key={minute}
+              key={count}
               type="button"
-              onClick={() => setMinutesToday(minute)}
+              onClick={() => setQuestionCount(count)}
               disabled={isGenerating}
-              className={`inline-flex min-h-12 min-w-24 items-center justify-center gap-2 rounded-lg border-2 px-5 py-2 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 ${
-                minutesToday === minute
+              className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg border-2 px-4 py-2 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 ${
+                questionCount === count
                   ? 'border-emerald-700 bg-emerald-600 text-white shadow-md shadow-emerald-100 ring-4 ring-emerald-100'
                   : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800'
               }`}
             >
-              {minutesToday === minute && <CheckCircle2 className="h-4 w-4" />}
-              {language === 'zh' ? `${minute} 分钟` : `${minute} min`}
+              {questionCount === count && <CheckCircle2 className="h-4 w-4" />}
+              {language === 'zh' ? `${count}题` : `${count}`}
             </button>
           ))}
         </div>
+        <p className="mt-2 text-xs leading-6 text-slate-500">{copy.questionAmountHint}</p>
       </div>
 
       <div className="mt-4 rounded-lg border border-emerald-100 bg-white/75 p-3 shadow-sm">

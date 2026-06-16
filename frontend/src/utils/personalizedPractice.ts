@@ -18,17 +18,24 @@ import { analyzePracticeTrend, buildPracticeTrendPromptContext } from '@/utils/p
 import { getRecentPracticeRecords } from '@/utils/practiceRecords';
 import { getWeakDimensions } from '@/utils/studyPlanning';
 
-export const PERSONALIZED_PRACTICE_MINUTE_OPTIONS = [10, 20, 30, 45, 60] as const;
+export const PERSONALIZED_PRACTICE_QUESTION_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
-const questionCountByMinutes = (minutes: number) => {
+const clampQuestionCount = (count: number) => Math.max(1, Math.min(10, Math.round(count)));
+
+const defaultQuestionCountByMinutes = (minutes: number) => {
   if (minutes <= 10) return 4;
   if (minutes <= 20) return 6;
   if (minutes <= 30) return 8;
-  if (minutes <= 45) return 10;
-  return 14;
+  return 10;
 };
 
-export const getPersonalizedPracticeQuestionCount = questionCountByMinutes;
+export const getPersonalizedPracticeQuestionCount = clampQuestionCount;
+
+export const getDefaultPersonalizedPracticeQuestionCount = (minutes: number) =>
+  clampQuestionCount(defaultQuestionCountByMinutes(minutes));
+
+const estimateMinutesFromQuestionCount = (questionCount: number) =>
+  Math.max(5, Math.min(60, clampQuestionCount(questionCount) * 3));
 
 export const getAllowedPersonalizedSections = (mode: ExamModeId): PersonalizedPracticeSection[] => {
   const availability = getExamSkillAvailability(mode);
@@ -551,6 +558,7 @@ export const buildLocalPersonalizedPracticeSet = ({
   mode,
   profile,
   minutesToday,
+  questionCount,
   pathItem,
   language,
   records = [],
@@ -561,6 +569,7 @@ export const buildLocalPersonalizedPracticeSet = ({
   mode: ExamModeId;
   profile: LearningProfile;
   minutesToday: number;
+  questionCount: number;
   pathItem?: SelectedPathItem | null;
   language: 'zh' | 'en';
   records?: PracticeRecord[];
@@ -569,7 +578,7 @@ export const buildLocalPersonalizedPracticeSet = ({
   requestedSections?: PersonalizedPracticeSection[];
 }): PersonalizedPracticeSet => {
   const allowedSections = resolveRequestedSections(mode, requestedSections);
-  const questionCount = questionCountByMinutes(minutesToday);
+  const normalizedQuestionCount = clampQuestionCount(questionCount);
   const weak = getWeakDimensions(profile, 3);
   const weakText = weak.map(item => item.label).join(' / ');
   const trendBySection = new Map(
@@ -588,7 +597,7 @@ export const buildLocalPersonalizedPracticeSet = ({
       )
   );
   const dynamicVocabularyTemplates = allowedSections.includes('vocabulary')
-    ? buildVocabularyTemplateQuestions(mode, seed, language, Math.max(questionCount * 3, 18))
+    ? buildVocabularyTemplateQuestions(mode, seed, language, Math.max(normalizedQuestionCount * 3, 18))
     : [];
   const usable = [...dynamicVocabularyTemplates, ...templatePool].filter(item => allowedSections.includes(item.section));
   const sorted = usable
@@ -615,7 +624,7 @@ export const buildLocalPersonalizedPracticeSet = ({
     ? stableHash(`${seed}:${mode}:${pathItem?.id ?? 'free'}:${minutesToday}`) % sorted.length
     : 0;
   const rotated = sorted.slice(rotation).concat(sorted.slice(0, rotation));
-  const questions: PersonalizedPracticeQuestion[] = Array.from({ length: questionCount }, (_, index) => {
+  const questions: PersonalizedPracticeQuestion[] = Array.from({ length: normalizedQuestionCount }, (_, index) => {
     const template = rotated[index % rotated.length];
     const difficulty = toDifficulty(template.difficulty, 'medium');
     const variant = (stableHash(`${template.section}:${template.stem}:${index}:${seed}`) % 97) + 1;
@@ -877,7 +886,7 @@ const localizeAiFailureReason = (reason: string, language: 'zh' | 'en') => {
 export const generatePersonalizedPracticeSet = async ({
   mode,
   profile,
-  minutesToday,
+  questionCount,
   pathItem,
   plan,
   language,
@@ -887,7 +896,7 @@ export const generatePersonalizedPracticeSet = async ({
 }: {
   mode: ExamModeId;
   profile: LearningProfile;
-  minutesToday: number;
+  questionCount: number;
   pathItem?: SelectedPathItem | null;
   plan?: StudyPathPlan | null;
   language: 'zh' | 'en';
@@ -897,10 +906,13 @@ export const generatePersonalizedPracticeSet = async ({
 }): Promise<PersonalizedPracticeSet> => {
   const recentPracticeRecords = getRecentPracticeRecords(mode, 5);
   const generationSeed = Date.now();
+  const normalizedQuestionCount = clampQuestionCount(questionCount);
+  const minutesToday = estimateMinutesFromQuestionCount(normalizedQuestionCount);
   const fallback = buildLocalPersonalizedPracticeSet({
     mode,
     profile,
     minutesToday,
+    questionCount: normalizedQuestionCount,
     pathItem,
     language,
     records: recentPracticeRecords,
@@ -919,8 +931,7 @@ export const generatePersonalizedPracticeSet = async ({
   }
 
   const allowedSections = resolveRequestedSections(mode, requestedSections);
-  const questionCount = questionCountByMinutes(minutesToday);
-  const aiQuestionCount = Math.min(questionCount, 4);
+  const aiQuestionCount = Math.min(normalizedQuestionCount, 4);
   const vocabularySeeds = allowedSections.includes('vocabulary') ? buildVocabularySeeds(mode, generationSeed, 20) : [];
   const track = getTrackByMode(mode);
   const weakDimensions = [
@@ -973,7 +984,7 @@ export const generatePersonalizedPracticeSet = async ({
       });
       parsedPractice = parseAiJson(repairedText);
     }
-    const normalized = normalizePersonalizedPracticeSet(parsedPractice, fallback, allowedSections, questionCount, vocabularySeeds);
+    const normalized = normalizePersonalizedPracticeSet(parsedPractice, fallback, allowedSections, normalizedQuestionCount, vocabularySeeds);
     if (normalized.generatedBy === 'local') {
       return {
         ...normalized,
