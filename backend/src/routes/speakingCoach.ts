@@ -91,12 +91,13 @@ const roleConfigs: Record<CharacterRoleId, CharacterRoleConfig> = {
 };
 
 const getCharacterConfig = (): CharacterConfig => {
-  const appId = process.env.XUNFEI_CHARACTER_APP_ID || process.env.XUNFEI_APP_ID || '';
-  const apiKey = process.env.XUNFEI_CHARACTER_API_KEY || process.env.XUNFEI_API_KEY || '';
-  const apiSecret = process.env.XUNFEI_CHARACTER_API_SECRET || process.env.XUNFEI_API_SECRET || '';
-  const baseUrl = (process.env.XUNFEI_CHARACTER_BASE_URL || 'https://ai-character-v2.xfyun.cn').replace(/\/$/, '');
-  const wsBaseUrl = (process.env.XUNFEI_CHARACTER_WS_URL || baseUrl.replace(/^http/i, 'ws')).replace(/\/$/, '');
-  const timeoutMs = Number(process.env.XUNFEI_CHARACTER_TIMEOUT_MS || 45000);
+  const readEnv = (key: string) => (process.env[key] || '').trim();
+  const appId = readEnv('XUNFEI_CHARACTER_APP_ID') || readEnv('XUNFEI_APP_ID');
+  const apiKey = readEnv('XUNFEI_CHARACTER_API_KEY') || readEnv('XUNFEI_API_KEY');
+  const apiSecret = readEnv('XUNFEI_CHARACTER_API_SECRET') || readEnv('XUNFEI_API_SECRET');
+  const baseUrl = (readEnv('XUNFEI_CHARACTER_BASE_URL') || 'https://ai-character-v2.xfyun.cn').replace(/\/$/, '');
+  const wsBaseUrl = (readEnv('XUNFEI_CHARACTER_WS_URL') || baseUrl.replace(/^http/i, 'ws')).replace(/\/$/, '');
+  const timeoutMs = Number(readEnv('XUNFEI_CHARACTER_TIMEOUT_MS') || 45000);
 
   return {
     appId,
@@ -154,6 +155,11 @@ const callCharacterHttp = async <T>(
 
   if (!response.ok || parsed.code !== 0 || parsed.success === false) {
     const message = parsed.description || parsed.message || `Character API error ${parsed.code ?? response.status}`;
+    if (parsed.code === 100402 || /signature|签名/i.test(message)) {
+      throw new Error(
+        '签名校验失败：请确认 backend/.env 中 XUNFEI_CHARACTER_APP_ID 和 XUNFEI_CHARACTER_API_SECRET 来自讯飞 AI 数字人格/角色模拟服务，并重启后端。'
+      );
+    }
     throw new Error(message);
   }
 
@@ -231,13 +237,11 @@ const getOrCreateSession = async (userId: number, mode: SpeakingCoachMode, roleI
 const buildWebSocketUrl = (config: CharacterConfig, session: CharacterSession) => {
   const timestamp = Date.now().toString();
   const signature = createSignature(config.appId, timestamp, config.apiSecret);
-  const url = new URL(
-    `${config.wsBaseUrl}/personality/open/chat/${encodeURIComponent(session.chatId)}/${encodeURIComponent(session.playerId)}/${encodeURIComponent(session.agentId)}`
-  );
-  url.searchParams.set('appId', config.appId);
-  url.searchParams.set('timestamp', timestamp);
-  url.searchParams.set('signature', signature);
-  return url.toString();
+  const endpoint = `${config.wsBaseUrl}/personality/open/chat/${session.chatId}/${session.playerId}/${session.agentId}`;
+
+  // The Xunfei character WebSocket service rejects URLSearchParams-encoded
+  // signatures. Keep the Base64 signature in the raw query string.
+  return `${endpoint}?appId=${config.appId}&timestamp=${timestamp}&signature=${signature}`;
 };
 
 const sendCharacterMessage = (

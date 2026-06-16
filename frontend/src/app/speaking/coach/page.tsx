@@ -1,7 +1,19 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { Bot, Loader2, MessageSquare, Mic, RefreshCw, Send, ShieldCheck, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bot,
+  Loader2,
+  MessageSquare,
+  Mic,
+  MicOff,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Volume2,
+  VolumeX
+} from 'lucide-react';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { getTrackByMode } from '@/data/englishLearning';
 import {
@@ -19,7 +31,48 @@ type CoachMessage = {
   id: string;
   role: 'learner' | 'coach';
   content: string;
+  source?: 'voice' | 'text';
 };
+
+type SpeechRecognitionResultItem = {
+  transcript: string;
+};
+
+type SpeechRecognitionAlternativeList = {
+  [index: number]: SpeechRecognitionResultItem;
+};
+
+type SpeechRecognitionResultListLike = {
+  length: number;
+  [index: number]: SpeechRecognitionAlternativeList & { isFinal?: boolean };
+};
+
+type SpeechRecognitionEventLike = {
+  resultIndex: number;
+  results: SpeechRecognitionResultListLike;
+};
+
+type SpeechRecognitionInstance = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+};
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
+
+declare global {
+  interface Window {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  }
+}
 
 const makeMessageId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -33,9 +86,9 @@ const getCopy = (language: 'zh' | 'en') =>
   language === 'zh'
     ? {
         pageTitle: 'English Atlas · 口语陪练',
-        eyebrow: 'AI Speaking Coach',
+        eyebrow: 'AI 语音口语陪练',
         title: '雅思 / 托福 AI 口语陪练',
-        description: '使用讯飞数字人格角色模拟进行文本级口语陪练。当前版本先练对话与表达，后续可接入麦克风语音识别。',
+        description: '先说英文，系统会生成你的发言字幕；AI 回复后会自动朗读，并同步显示字幕。',
         apiReady: '数字人格 API 已配置',
         apiUnavailable: '数字人格 API 暂不可用',
         qps: 'QPS',
@@ -44,23 +97,30 @@ const getCopy = (language: 'zh' | 'en') =>
         start: '开始陪练',
         restarting: '正在创建会话…',
         reanswer: '重新生成上一轮',
-        inputLabel: '输入你的英文回答',
-        placeholder: '用英文回答角色问题，或要求开始 IELTS Part 2 / TOEFL independent 训练…',
+        inputLabel: '你的英文回答字幕',
+        placeholder: '可以直接说英文，也可以在这里修改字幕后发送…',
         send: '发送',
+        speak: '开始说话',
+        stopSpeaking: '结束说话',
+        replay: '重播 AI 语音',
+        stopAudio: '停止朗读',
+        voiceUnsupported: '当前浏览器不支持语音识别，请使用 Chrome 或先手动输入。',
+        ttsUnsupported: '当前浏览器不支持语音朗读，仍可查看字幕。',
+        listening: '正在听你说话…',
+        transcript: '实时字幕',
+        autoVoice: 'AI 自动朗读',
         learner: '你',
         coach: '陪练角色',
-        empty: '选择角色后点击“开始陪练”，角色会先提出一个口语问题。',
-        fallback:
-          '当前是文本级陪练：请先打字回答。接入 ASR 后可把麦克风录音自动转成文字。',
+        empty: '选择角色后点击“开始陪练”，AI 会先用语音提出一个口语问题。',
+        fallback: '语音识别和朗读使用浏览器能力完成；讯飞数字人格负责生成口语陪练回复。',
         errorPrefix: '口语陪练暂不可用：',
         roleHint: '每轮建议回答 3-6 句，角色会继续追问并给简短反馈。'
       }
     : {
         pageTitle: 'English Atlas · Speaking Coach',
-        eyebrow: 'AI Speaking Coach',
+        eyebrow: 'AI Voice Speaking Coach',
         title: 'IELTS / TOEFL AI speaking coach',
-        description:
-          'Practice with Xunfei digital-persona role simulation. This version uses text first; microphone ASR can be added next.',
+        description: 'Speak first. Your speech becomes subtitles; the AI replies with voice and subtitles.',
         apiReady: 'Character API configured',
         apiUnavailable: 'Character API unavailable',
         qps: 'QPS',
@@ -69,14 +129,22 @@ const getCopy = (language: 'zh' | 'en') =>
         start: 'Start practice',
         restarting: 'Creating session…',
         reanswer: 'Regenerate last reply',
-        inputLabel: 'Type your English response',
-        placeholder: 'Answer in English, or ask for IELTS Part 2 / TOEFL independent practice…',
+        inputLabel: 'Your English subtitle',
+        placeholder: 'Speak in English, or edit the subtitle here before sending…',
         send: 'Send',
+        speak: 'Start speaking',
+        stopSpeaking: 'Stop speaking',
+        replay: 'Replay AI voice',
+        stopAudio: 'Stop audio',
+        voiceUnsupported: 'Speech recognition is unavailable. Please use Chrome or type your answer.',
+        ttsUnsupported: 'Speech playback is unavailable, but subtitles still work.',
+        listening: 'Listening…',
+        transcript: 'Live subtitle',
+        autoVoice: 'AI auto voice',
         learner: 'You',
         coach: 'Coach',
-        empty: 'Choose a role and start. The coach will ask the first speaking question.',
-        fallback:
-          'This is text-based speaking practice. After ASR is connected, microphone recordings can be converted to text.',
+        empty: 'Choose a role and start. The AI will ask the first speaking question aloud.',
+        fallback: 'Voice recognition and playback use browser capabilities; Xunfei digital persona generates the coach reply.',
         errorPrefix: 'Speaking coach unavailable: ',
         roleHint: 'Try 3-6 sentences each turn. The coach will follow up and correct briefly.'
       };
@@ -96,6 +164,16 @@ export default function SpeakingCoachPage() {
   const [error, setError] = useState('');
   const [apiAvailable, setApiAvailable] = useState<boolean | null>(null);
   const [qpsHint, setQpsHint] = useState<number | null>(null);
+  const [voiceSupported, setVoiceSupported] = useState(false);
+  const [ttsSupported, setTtsSupported] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [liveTranscript, setLiveTranscript] = useState('');
+  const [autoSpeak, setAutoSpeak] = useState(true);
+  const lastCoachTextRef = useRef('');
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const finalTranscriptRef = useRef('');
+  const latestTranscriptRef = useRef('');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -104,6 +182,16 @@ export default function SpeakingCoachPage() {
     setMode(nextMode);
     const roles = getSpeakingCoachRolesForMode(nextMode);
     setSelectedRoleId(roles[0]?.id ?? 'ielts-examiner');
+  }, []);
+
+  useEffect(() => {
+    setVoiceSupported(Boolean(window.SpeechRecognition || window.webkitSpeechRecognition));
+    setTtsSupported('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window);
+
+    return () => {
+      recognitionRef.current?.abort();
+      window.speechSynthesis?.cancel();
+    };
   }, []);
 
   useEffect(() => {
@@ -126,6 +214,7 @@ export default function SpeakingCoachPage() {
   const roles = useMemo(() => getSpeakingCoachRolesForMode(mode), [mode]);
   const selectedRole = roles.find(role => role.id === selectedRoleId) ?? roles[0];
   const isBusy = isStarting || isSending;
+  const canUseVoice = voiceSupported && !isBusy;
 
   const switchMode = (nextMode: SpeakingCoachMode) => {
     setMode(nextMode);
@@ -134,9 +223,27 @@ export default function SpeakingCoachPage() {
     setSession(null);
     setMessages([]);
     setError('');
+    setLiveTranscript('');
+    latestTranscriptRef.current = '';
+    window.speechSynthesis?.cancel();
   };
 
-  const appendCoachMessage = (content: string) => {
+  const speakCoachText = (text: string) => {
+    if (!autoSpeak || !ttsSupported || !text.trim()) return;
+
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.92;
+    utterance.pitch = 1;
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const appendCoachMessage = (content: string, shouldSpeak = true) => {
+    lastCoachTextRef.current = content;
     setMessages(current => [
       ...current,
       {
@@ -145,6 +252,7 @@ export default function SpeakingCoachPage() {
         content
       }
     ]);
+    if (shouldSpeak) speakCoachText(content);
   };
 
   const createSession = async (role: SpeakingCoachRole) => {
@@ -161,6 +269,7 @@ export default function SpeakingCoachPage() {
     setIsStarting(true);
     setError('');
     setMessages([]);
+    setLiveTranscript('');
     try {
       const nextSession = await createSession(selectedRole);
       const response = await speakingCoachAPI.sendMessage({
@@ -175,15 +284,16 @@ export default function SpeakingCoachPage() {
     }
   };
 
-  const handleSend = async () => {
-    const content = input.trim();
+  const sendContent = async (content: string, source: 'voice' | 'text' = 'text') => {
     if (!content || isBusy || !selectedRole) return;
     setInput('');
+    setLiveTranscript('');
     setError('');
     const learnerMessage: CoachMessage = {
       id: makeMessageId(),
       role: 'learner',
-      content
+      content,
+      source
     };
     setMessages(current => [...current, learnerMessage]);
     setIsSending(true);
@@ -200,6 +310,89 @@ export default function SpeakingCoachPage() {
     } finally {
       setIsSending(false);
     }
+  };
+
+  const handleSend = async () => {
+    await sendContent(input.trim(), 'text');
+  };
+
+  const startVoiceInput = () => {
+    if (!canUseVoice) {
+      setError(voiceSupported ? '' : copy.voiceUnsupported);
+      return;
+    }
+
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+      setError(copy.voiceUnsupported);
+      return;
+    }
+
+    recognitionRef.current?.abort();
+    window.speechSynthesis?.cancel();
+    setIsSpeaking(false);
+    setLiveTranscript('');
+    finalTranscriptRef.current = '';
+    latestTranscriptRef.current = '';
+    setError('');
+
+    const recognition = new Recognition();
+    recognition.lang = 'en-US';
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = event => {
+      let finalText = finalTranscriptRef.current;
+      let interimText = '';
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const result = event.results[index];
+        const transcript = result?.[0]?.transcript?.trim() ?? '';
+        if (!transcript) continue;
+        if (result.isFinal) {
+          finalText = `${finalText} ${transcript}`.trim();
+          finalTranscriptRef.current = finalText;
+        } else {
+          interimText = transcript;
+        }
+      }
+
+      const nextTranscript = `${finalText} ${interimText}`.trim();
+      setLiveTranscript(nextTranscript);
+      latestTranscriptRef.current = nextTranscript;
+      setInput(nextTranscript);
+    };
+
+    recognition.onerror = event => {
+      setIsListening(false);
+      setError(event.error ? `${copy.errorPrefix}${event.error}` : copy.voiceUnsupported);
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      const finalText = (finalTranscriptRef.current || latestTranscriptRef.current).trim();
+      if (finalText) {
+        void sendContent(finalText, 'voice');
+      }
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+    setIsListening(true);
+  };
+
+  const stopVoiceInput = () => {
+    recognitionRef.current?.stop();
+    setIsListening(false);
+  };
+
+  const replayCoachVoice = () => {
+    speakCoachText(lastCoachTextRef.current);
+  };
+
+  const stopCoachVoice = () => {
+    window.speechSynthesis?.cancel();
+    setIsSpeaking(false);
   };
 
   const handleReanswer = async () => {
@@ -239,6 +432,18 @@ export default function SpeakingCoachPage() {
                   <ShieldCheck className="h-4 w-4" />
                   {apiAvailable ? copy.apiReady : copy.apiUnavailable}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setAutoSpeak(value => !value)}
+                  className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                    autoSpeak
+                      ? 'border-sky-200 bg-sky-50 text-sky-700'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  {autoSpeak ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                  {copy.autoVoice}
+                </button>
                 {qpsHint ? (
                   <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700">
                     {copy.qps} {qpsHint}
@@ -319,9 +524,49 @@ export default function SpeakingCoachPage() {
                 {isStarting ? copy.restarting : copy.start}
               </button>
 
+              <button
+                type="button"
+                onClick={isListening ? stopVoiceInput : startVoiceInput}
+                disabled={!canUseVoice && !isListening}
+                className={`mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  isListening
+                    ? 'bg-rose-600 text-white hover:bg-rose-700'
+                    : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                }`}
+              >
+                {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                {isListening ? copy.stopSpeaking : copy.speak}
+              </button>
+
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={replayCoachVoice}
+                  disabled={!lastCoachTextRef.current || !ttsSupported}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  {copy.replay}
+                </button>
+                <button
+                  type="button"
+                  onClick={stopCoachVoice}
+                  disabled={!isSpeaking}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <VolumeX className="h-3.5 w-3.5" />
+                  {copy.stopAudio}
+                </button>
+              </div>
+
               <p className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-6 text-slate-600">
                 {copy.fallback}
               </p>
+              {!voiceSupported || !ttsSupported ? (
+                <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-800">
+                  {!voiceSupported ? copy.voiceUnsupported : copy.ttsUnsupported}
+                </p>
+              ) : null}
             </aside>
 
             <section className="flex min-h-[680px] flex-col rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -367,6 +612,7 @@ export default function SpeakingCoachPage() {
                       >
                         <p className="text-[11px] font-semibold uppercase tracking-normal text-slate-500">
                           {message.role === 'learner' ? copy.learner : copy.coach}
+                          {message.source === 'voice' ? ` · ${copy.transcript}` : ''}
                         </p>
                         <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-slate-800">{message.content}</p>
                       </article>
@@ -387,11 +633,35 @@ export default function SpeakingCoachPage() {
                 </div>
               ) : null}
 
+              {isListening || liveTranscript ? (
+                <div className="mx-5 mb-4 rounded-lg border border-sky-200 bg-sky-50 px-3 py-3 text-sm leading-7 text-slate-800">
+                  <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-sky-700">
+                    <Mic className="h-3.5 w-3.5" />
+                    {isListening ? copy.listening : copy.transcript}
+                  </div>
+                  {liveTranscript || (language === 'zh' ? '等待识别你的英文发言…' : 'Waiting for your English speech…')}
+                </div>
+              ) : null}
+
               <div className="border-t border-slate-100 p-5">
                 <label htmlFor="speaking-coach-input" className="sr-only">
                   {copy.inputLabel}
                 </label>
                 <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={isListening ? stopVoiceInput : startVoiceInput}
+                    disabled={!canUseVoice && !isListening}
+                    aria-label={isListening ? copy.stopSpeaking : copy.speak}
+                    title={isListening ? copy.stopSpeaking : copy.speak}
+                    className={`inline-flex h-20 w-14 shrink-0 items-center justify-center rounded-lg transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                      isListening
+                        ? 'bg-rose-600 text-white hover:bg-rose-700'
+                        : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                    }`}
+                  >
+                    {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                  </button>
                   <textarea
                     id="speaking-coach-input"
                     value={input}
