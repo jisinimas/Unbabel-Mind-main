@@ -118,6 +118,13 @@ export const AI_TASK_LIMITS: Record<string, AiTaskLimits> = {
     temperature: 0.2,
     timeoutMs: 28000
   },
+  'translation-rating': {
+    systemMax: 480,
+    userMax: 2400,
+    maxTokens: 640,
+    temperature: 0.15,
+    timeoutMs: 28000
+  },
   'reading-review': {
     systemMax: 280,
     userMax: 1000,

@@ -1499,6 +1499,32 @@ export const buildWritingRatingPrompt = ({ writingPrompt, essay, language }: Wri
   };
 };
 
+/**
+ * 四六级/考研翻译点评：沿用前端四项字段，但语义映射为翻译评分维度。
+ */
+export const buildTranslationRatingPrompt = ({ writingPrompt, essay, language }: WritingRatingPromptInput) => {
+  const feedbackLanguage = language === 'zh' ? 'Simplified Chinese' : 'English';
+
+  return {
+    systemPrompt: [
+      'You are a CET and postgraduate English translation reviewer.',
+      'Evaluate Chinese-to-English translation practice, not IELTS writing.',
+      'Score four criteria from 0 to 10 in 0.5 steps: fidelity, completeness, natural expression, grammar accuracy.',
+      'Use only the given source text and student translation; do not claim an official exam score.',
+      `Write feedback in ${feedbackLanguage}.`,
+      'Return strict JSON only, no markdown.'
+    ].join(' '),
+    userPrompt: [
+      `Source task and Chinese text: ${compactText(writingPrompt, 900)}`,
+      `Student translation: ${compactText(essay, 1200)}`,
+      'Map scores to JSON fields: taskAchievement=fidelity, coherenceCohesion=completeness, lexicalResource=natural expression, grammaticalRangeAccuracy=grammar accuracy.',
+      'If the translation is missing, unrelated, or mostly not English, give 0-2 and explain briefly.',
+      'Respond ONLY:',
+      '{"taskAchievement":X.X,"coherenceCohesion":X.X,"lexicalResource":X.X,"grammaticalRangeAccuracy":X.X,"feedback":"..."}'
+    ].join('\n\n')
+  };
+};
+
 const reviewSkillLabel: Record<SkillReviewPromptInput['skill'], string> = {
   reading: '阅读',
   listening: '听力'

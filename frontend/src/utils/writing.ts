@@ -1,7 +1,7 @@
 import { WritingSubmission, WritingRating, WritingRatingResponse, calculateWritingScore } from '@/types/writing';
 import { generateAiText } from '@/utils/aiClient';
 import { getSafeExerciseResourceUrl } from '@/utils/staticResources';
-import { buildWritingRatingPrompt } from '@/data/aiPrompts';
+import { buildTranslationRatingPrompt, buildWritingRatingPrompt } from '@/data/aiPrompts';
 import { parseAiJson } from '@/utils/parseAiJson';
 
 export const loadWritingPrompt = async (id: string, type: string): Promise<{ title: string; content: string }> => {
@@ -48,6 +48,33 @@ export const wordCount = (text: string): number => {
   return text.split(' ').filter(word => word.length > 0).length;
 };
 
+const normalizeScore = (value: unknown, maxScore: number): number => {
+  const score = Number(value);
+  if (!Number.isFinite(score)) return 0;
+  return Math.max(0, Math.min(maxScore, Math.round(score * 2) / 2));
+};
+
+const normalizeRatingResponse = (
+  rating: WritingRating,
+  maxScore: number,
+  fallbackFeedback: string
+): WritingRatingResponse => {
+  const validRating = {
+    taskAchievement: normalizeScore(rating.taskAchievement, maxScore),
+    coherenceCohesion: normalizeScore(rating.coherenceCohesion, maxScore),
+    lexicalResource: normalizeScore(rating.lexicalResource, maxScore),
+    grammaticalRangeAccuracy: normalizeScore(rating.grammaticalRangeAccuracy, maxScore)
+  };
+  const { averageScore, finalScore } = calculateWritingScore(validRating);
+
+  return {
+    rating: validRating,
+    averageScore,
+    finalScore,
+    feedback: rating.feedback || fallbackFeedback
+  };
+};
+
 export const getWritingRating = async (
   essay: string,
   prompt: string,
@@ -68,23 +95,7 @@ export const getWritingRating = async (
       temperature: 0.2
     });
     const rating = parseAiJson<WritingRating>(text);
-    const { taskAchievement, coherenceCohesion, lexicalResource, grammaticalRangeAccuracy, feedback } = rating;
-
-    const validRating = {
-      taskAchievement: Math.max(0, Math.min(9, Math.round(taskAchievement * 2) / 2)),
-      coherenceCohesion: Math.max(0, Math.min(9, Math.round(coherenceCohesion * 2) / 2)),
-      lexicalResource: Math.max(0, Math.min(9, Math.round(lexicalResource * 2) / 2)),
-      grammaticalRangeAccuracy: Math.max(0, Math.min(9, Math.round(grammaticalRangeAccuracy * 2) / 2))
-    };
-
-    const { averageScore, finalScore } = calculateWritingScore(validRating);
-
-    return {
-      rating: validRating,
-      averageScore,
-      finalScore,
-      feedback: feedback || 'No feedback provided.'
-    };
+    return normalizeRatingResponse(rating, 9, 'No feedback provided.');
   } catch (error) {
     console.warn('Writing rating used fallback:', error);
     return {
@@ -99,4 +110,44 @@ export const getWritingRating = async (
       feedback: `Error getting rating: ${error instanceof Error ? error.message : 'Unknown error'}`
     };
   }
-}; 
+};
+
+export const getTranslationRating = async (
+  translation: string,
+  prompt: string,
+  language: 'zh' | 'en' = 'zh'
+): Promise<WritingRatingResponse> => {
+  try {
+    const ratingPrompt = buildTranslationRatingPrompt({
+      writingPrompt: prompt,
+      essay: translation,
+      language
+    });
+
+    const text = await generateAiText(ratingPrompt.userPrompt, {
+      task: 'translation-rating',
+      systemPrompt: ratingPrompt.systemPrompt,
+      responseFormat: 'json',
+      maxTokens: 640,
+      temperature: 0.15
+    });
+    const rating = parseAiJson<WritingRating>(text);
+    return normalizeRatingResponse(rating, 10, language === 'zh' ? '暂无翻译反馈。' : 'No translation feedback provided.');
+  } catch (error) {
+    console.warn('Translation rating used fallback:', error);
+    return {
+      rating: {
+        taskAchievement: 0,
+        coherenceCohesion: 0,
+        lexicalResource: 0,
+        grammaticalRangeAccuracy: 0
+      },
+      averageScore: 0,
+      finalScore: 0,
+      feedback:
+        language === 'zh'
+          ? `翻译点评暂不可用：${error instanceof Error ? error.message : '未知错误'}`
+          : `Translation review unavailable: ${error instanceof Error ? error.message : 'Unknown error'}`
+    };
+  }
+};
