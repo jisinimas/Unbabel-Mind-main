@@ -2,7 +2,13 @@
 
 import { useEffect } from 'react';
 
-const describeEventReason = (reason: Event) => {
+const isEventLikeReason = (reason: unknown): reason is Event & { type?: string } => {
+  if (!reason || typeof reason !== 'object') return false;
+  if (typeof Event !== 'undefined' && reason instanceof Event) return true;
+  return Object.prototype.toString.call(reason) === '[object Event]' || 'type' in reason;
+};
+
+const describeEventReason = (reason: Event & { type?: string }) => {
   const targetName =
     reason.target && 'constructor' in reason.target
       ? reason.target.constructor.name
@@ -13,7 +19,7 @@ const describeEventReason = (reason: Event) => {
 export const UnhandledEventGuard = () => {
   useEffect(() => {
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      if (!(event.reason instanceof Event)) return;
+      if (!isEventLikeReason(event.reason)) return;
 
       event.preventDefault();
       console.warn('Suppressed non-fatal browser event rejection:', describeEventReason(event.reason), event.reason);

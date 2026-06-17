@@ -1,21 +1,10 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { AppShellControls } from "@/components/AppShellControls";
 import { GlobalEnglishAssistant } from "@/components/GlobalEnglishAssistant";
 import { UnhandledEventGuard } from "@/components/UnhandledEventGuard";
-
-const geist = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"]
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"]
-});
 
 export const metadata: Metadata = {
   title: "English Atlas",
@@ -29,7 +18,27 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-CN">
-      <body className={`${geist.variable} ${geistMono.variable} antialiased`}>
+      <body className="antialiased">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (() => {
+                if (window.__englishAtlasEventGuardInstalled) return;
+                window.__englishAtlasEventGuardInstalled = true;
+                const isEventLike = (reason) =>
+                  reason &&
+                  typeof reason === 'object' &&
+                  (reason instanceof Event || Object.prototype.toString.call(reason) === '[object Event]' || 'type' in reason);
+                window.addEventListener('unhandledrejection', (event) => {
+                  if (!isEventLike(event.reason)) return;
+                  event.preventDefault();
+                  const type = event.reason && event.reason.type ? event.reason.type : 'browser event';
+                  console.warn('Suppressed non-fatal browser event rejection:', type, event.reason);
+                });
+              })();
+            `
+          }}
+        />
         <LanguageProvider>
           <AuthProvider>
             <UnhandledEventGuard />
