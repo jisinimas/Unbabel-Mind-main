@@ -26,16 +26,35 @@ router.get('/configs', authenticateToken, (req, res) => {
       process.env.XUNFEI_API_KEY &&
       process.env.XUNFEI_API_SECRET
     );
-    const tokenConfigured = llmProvider === 'xunfei-ws'
-      ? xunfeiConfigured
-      : configuredToken.length > 0;
+    const sparkXConfigured = Boolean(
+      (process.env.SPARK_X_APP_ID || process.env.XUNFEI_APP_ID) &&
+      (process.env.SPARK_X_API_KEY || process.env.XUNFEI_API_KEY) &&
+      (process.env.SPARK_X_API_SECRET || process.env.XUNFEI_API_SECRET)
+    );
+    const tokenConfigured = llmProvider === 'spark-x'
+      ? sparkXConfigured
+      : llmProvider === 'xunfei-ws'
+        ? xunfeiConfigured
+        : configuredToken.length > 0;
+    const llmModel = llmProvider === 'spark-x'
+      ? 'Spark X1.5 + Spark X2'
+      : process.env.LLM_MODEL || process.env.OPENAI_MODEL || 'gpt-3.5-turbo';
+    const llmBaseUrl = llmProvider === 'spark-x'
+      ? `${process.env.SPARK_X_SHORT_WS_URL || 'wss://spark-api.xf-yun.com/v1/x1'} / ${
+          process.env.SPARK_X_LONG_WS_URL || 'wss://spark-api.xf-yun.com/x2'
+        }`
+      : process.env.LLM_API_BASE_URL || process.env.OPENAI_API_BASE_URL || 'https://api.openai.com';
 
     res.json({
       tokenConfigured,
-      tokenPreview: llmProvider === 'xunfei-ws' ? 'Xunfei WebSocket configured' : maskToken(configuredToken),
+      tokenPreview: llmProvider === 'spark-x'
+        ? 'Spark X1.5/X2 configured'
+        : llmProvider === 'xunfei-ws'
+          ? 'Xunfei WebSocket configured'
+          : maskToken(configuredToken),
       llmProvider,
-      llmModel: process.env.LLM_MODEL || process.env.OPENAI_MODEL || 'gpt-3.5-turbo',
-      llmBaseUrl: process.env.LLM_API_BASE_URL || process.env.OPENAI_API_BASE_URL || 'https://api.openai.com'
+      llmModel,
+      llmBaseUrl
     });
   } catch (error) {
     console.error('Get configs error:', error);

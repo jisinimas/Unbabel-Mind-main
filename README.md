@@ -16,7 +16,7 @@ English Atlas 是一个面向大学生英语备考的个性化学习资源生成
 - 多智能体真实流水线：Dashboard 调用诊断→规划→资源→辅导→批改→安全六阶段，资源与安全由 LLM 生成并审核，支持分段进度展示。
 - 学习路径打卡：点击路径步骤 → 选择今日学习时长 → 题库智能推荐 → 完成打卡（路径打勾 + 连续天数）。
 - 对话式画像 + 安全审核 + 做题画像回写：Profile 自然语言描述、安全智能体风险标记、练习记录触发画像校准。
-- AI 接入：前端统一走 `aiClient`，后端 `reviewAI` 支持 OpenAI-compatible 与讯飞 WebSocket（`LLM_PROVIDER=xunfei-ws`）。
+- AI 接入：前端统一走 `aiClient`，后端 `reviewAI` 支持 Spark X 动态路由、OpenAI-compatible 与讯飞 WebSocket（推荐 `LLM_PROVIDER=spark-x`）。
 
 ## 赛题对应关系
 
@@ -94,13 +94,16 @@ python3 scripts/prepare-ielts-mini.py
 在 `backend/.env`（或 Docker 环境变量）中配置：
 
 ```env
-LLM_PROVIDER=xunfei-ws
-XUNFEI_APP_ID=你的应用ID
-XUNFEI_API_KEY=你的APIKey
-XUNFEI_API_SECRET=你的APISecret
-XUNFEI_WS_URL=wss://maas-api.cn-huabei-1.xf-yun.com/v1.1/chat
-LLM_MODEL=generalv3.5
+LLM_PROVIDER=spark-x
+SPARK_X_APP_ID=你的应用ID
+SPARK_X_API_KEY=你的APIKey
+SPARK_X_API_SECRET=你的APISecret
+SPARK_X_SHORT_WS_URL=wss://spark-api.xf-yun.com/v1/x1
+SPARK_X_LONG_WS_URL=wss://spark-api.xf-yun.com/x2
+SPARK_X_DOMAIN=spark-x
 ```
+
+`spark-x` 会将画像、短答疑、错题复盘等短任务路由到 Spark X1.5，将完整阅读生成、学习路径、资源包、全局 AI 助手等长任务路由到 Spark X2。口语陪练使用单独的数字人格/语音链路，不受这里切换影响。
 
 也可使用 OpenAI-compatible 网关调试：`LLM_PROVIDER=openai-compatible` + `LLM_API_KEY` + `LLM_API_BASE_URL`。
 
@@ -111,4 +114,4 @@ LLM_MODEL=generalv3.5
 
 ## 提交前注意
 
-本仓库由 IELTS 练习模板改造而来，工作台资源卡已统一跳转至现有阅读/听力/写作/口语练习页。赛题要求使用科大讯飞相关工具时，请将 `LLM_PROVIDER` 切换为 `xunfei-ws` 并在文档中标明工具名称、来源与协议。
+本仓库由 IELTS 练习模板改造而来，工作台资源卡已统一跳转至现有阅读/听力/写作/口语练习页。赛题要求使用科大讯飞相关工具时，请将 `LLM_PROVIDER` 切换为 `spark-x` 或 `xunfei-ws` 并在文档中标明工具名称、来源与协议。
