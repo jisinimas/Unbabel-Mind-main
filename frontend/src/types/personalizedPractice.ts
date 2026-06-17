@@ -10,18 +10,9 @@ export type PersonalizedPracticeQuestionType =
   | 'rewrite'
   | 'translation';
 
-export type PersonalizedPracticeDimension =
-  | 'vocabulary'
-  | 'grammar'
-  | 'reading'
-  | 'listening'
-  | 'writing'
-  | 'strategy';
+export type PersonalizedPracticeDimension = 'vocabulary' | 'grammar' | 'reading' | 'listening' | 'writing' | 'strategy';
 
-export type PersonalizedPracticeSection =
-  | PracticeSection
-  | 'translation'
-  | 'speaking';
+export type PersonalizedPracticeSection = PracticeSection | 'translation' | 'speaking';
 
 export type PersonalizedPracticeOption = {
   id: string;
@@ -36,6 +27,10 @@ export type PersonalizedPracticeQuestion = {
   questionType: PersonalizedPracticeQuestionType;
   stem: string;
   context?: string;
+  contextTranslation?: string;
+  stemTranslation?: string;
+  optionTranslations?: PersonalizedPracticeOption[];
+  evidenceQuote?: string;
   sourceFile?: string;
   options?: PersonalizedPracticeOption[];
   answer: string | string[];

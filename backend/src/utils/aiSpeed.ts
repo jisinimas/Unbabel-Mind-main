@@ -9,8 +9,7 @@ export type AiTaskLimits = {
   timeoutMs: number;
 };
 
-export const compactText = (value: string, maxLength: number) =>
-  value.replace(/\s+/g, ' ').trim().slice(0, maxLength);
+export const compactText = (value: string, maxLength: number) => value.replace(/\s+/g, ' ').trim().slice(0, maxLength);
 
 /** 各 task 的输入/输出上限（偏保守，优先速度） */
 export const AI_TASK_LIMITS: Record<string, AiTaskLimits> = {
@@ -98,6 +97,13 @@ export const AI_TASK_LIMITS: Record<string, AiTaskLimits> = {
     temperature: 0.2,
     timeoutMs: 42000
   },
+  'ai-reading-drill-generation': {
+    systemMax: 620,
+    userMax: 5200,
+    maxTokens: 4200,
+    temperature: 0.2,
+    timeoutMs: 85000
+  },
   'global-english-assistant': {
     systemMax: 520,
     userMax: 1800,
@@ -163,19 +169,14 @@ const FOLLOWUP_OUTPUT_MAX: Record<FollowupOutputProfile, number> = {
   translation: 960
 };
 
-const normalizeEssayBlock = (value: string) =>
-  value
-    .replace(/[“”"]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
+const normalizeEssayBlock = (value: string) => value.replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 const cleanCompositionOutput = (value: string) => {
   const seen = new Set<string>();
   return value
     .replace(/[#*`>|]/g, '')
     .split('\n')
-    .filter(line => {
+    .filter((line) => {
       const trimmed = line.trim().replace(/^[-*]\s*/, '');
       if (!trimmed) return true;
       if (/^#{1,6}\s*/.test(trimmed)) return false;
@@ -201,8 +202,8 @@ const cleanCompositionOutput = (value: string) => {
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .split(/\n{2,}/)
-    .map(block => block.trim())
-    .filter(block => {
+    .map((block) => block.trim())
+    .filter((block) => {
       if (!block) return false;
       const normalized = normalizeEssayBlock(block);
       if (seen.has(normalized)) return false;
@@ -217,11 +218,7 @@ const cleanCompositionOutput = (value: string) => {
  * 对短回答类 task 做输出截断，防止模型啰嗦导致超时。
  * @param outputProfile - 追问场景：`translation` 保留完整译文，默认 `short`
  */
-export const postProcessAiOutput = (
-  task: unknown,
-  text: string,
-  outputProfile?: string
-): string => {
+export const postProcessAiOutput = (task: unknown, text: string, outputProfile?: string): string => {
   const trimmed = text.trim();
   if (!trimmed) return trimmed;
 
@@ -230,8 +227,7 @@ export const postProcessAiOutput = (
   }
 
   if (task === 'ielts-reading-followup-tutor') {
-    const profile: FollowupOutputProfile =
-      outputProfile === 'translation' ? 'translation' : 'short';
+    const profile: FollowupOutputProfile = outputProfile === 'translation' ? 'translation' : 'short';
     const maxChars = FOLLOWUP_OUTPUT_MAX[profile];
     const cleaned =
       profile === 'translation'

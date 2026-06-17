@@ -1,7 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ChevronDown, Loader2, MessageCircleQuestion, RotateCcw, SendHorizontal, Sparkles } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronDown,
+  Loader2,
+  MessageCircleQuestion,
+  RotateCcw,
+  SendHorizontal,
+  Sparkles
+} from 'lucide-react';
 import { buildPersonalizedPracticeFollowupPrompt } from '@/data/aiPrompts';
 import type { SelectedPathItem } from '@/types/dailyStudyTask';
 import type { ExamModeId, LearningProfile, StudyPathPlan } from '@/types/learning';
@@ -68,6 +76,11 @@ const getCopy = (language: 'zh' | 'en') =>
         yourAnswer: '你的答案',
         correctAnswer: '正确答案',
         explanation: '解析',
+        chineseReference: '中文参考',
+        passageChinese: '原文中文',
+        questionChinese: '题干中文',
+        optionsChinese: '选项中文',
+        evidenceQuote: '定位句',
         stillStuck: '还不会？',
         followupTitle: '向 AI 追问这道题',
         followupHint: '输入你的具体疑问，例如“为什么不是 B？”“这个词在句中怎么理解？”',
@@ -121,6 +134,11 @@ const getCopy = (language: 'zh' | 'en') =>
         yourAnswer: 'Your answer',
         correctAnswer: 'Correct answer',
         explanation: 'Explanation',
+        chineseReference: 'Chinese reference',
+        passageChinese: 'Passage in Chinese',
+        questionChinese: 'Question in Chinese',
+        optionsChinese: 'Options in Chinese',
+        evidenceQuote: 'Evidence quote',
         stillStuck: 'Still stuck?',
         followupTitle: 'Ask AI about this question',
         followupHint: 'Type your exact confusion, such as “Why not B?” or “How is this word used here?”',
@@ -132,7 +150,8 @@ const getCopy = (language: 'zh' | 'en') =>
         followupFailed: (reason: string) => `AI follow-up is unavailable: ${reason}`,
         answerCompare: 'Answer check',
         nextStep: 'Next step',
-        nextStepText: 'Review the stem keywords, correct answer, and paraphrase in the explanation, then retry 1-2 similar items.',
+        nextStepText:
+          'Review the stem keywords, correct answer, and paraphrase in the explanation, then retry 1-2 similar items.',
         unanswered: 'Unanswered',
         reference: 'Reference answer',
         source: 'Mock source',
@@ -162,9 +181,7 @@ const formatAnswer = (answer: string | string[] | undefined, fallback: string) =
 };
 
 const normalizeAnswerIds = (answer: string | string[] | undefined) =>
-  (Array.isArray(answer) ? answer : answer ? [answer] : [])
-    .map(item => String(item).trim())
-    .filter(Boolean);
+  (Array.isArray(answer) ? answer : answer ? [answer] : []).map((item) => String(item).trim()).filter(Boolean);
 
 const sectionLabels: Record<string, { zh: string; en: string }> = {
   vocabulary: { zh: '词汇', en: 'vocabulary' },
@@ -195,7 +212,7 @@ const normalizeSectionSelection = (
   selectable: PersonalizedPracticeSection[],
   maxCount: number
 ) => {
-  const uniqueSelected = Array.from(new Set(selected)).filter(section => selectable.includes(section));
+  const uniqueSelected = Array.from(new Set(selected)).filter((section) => selectable.includes(section));
   const normalized = uniqueSelected.slice(0, maxCount);
 
   if (normalized.length === 0 && selectable[0]) {
@@ -286,7 +303,11 @@ export function PersonalizedPracticePanel({
     [maxSectionCount, selectableSections, selectedSections]
   );
   const estimatedMinutes = useMemo(
-    () => Math.max(1, practice?.questions.reduce((sum, question) => sum + question.estimatedMinutes, 0) ?? expectedQuestions * 3),
+    () =>
+      Math.max(
+        1,
+        practice?.questions.reduce((sum, question) => sum + question.estimatedMinutes, 0) ?? expectedQuestions * 3
+      ),
     [expectedQuestions, practice?.questions]
   );
 
@@ -297,22 +318,25 @@ export function PersonalizedPracticePanel({
 
   const handleQuestionCountChange = (count: number) => {
     if (isGenerating || count === questionCount) return;
-    const nextMaxSectionCount = getMaxSectionCount(getPersonalizedPracticeQuestionCount(count), selectableSections.length);
+    const nextMaxSectionCount = getMaxSectionCount(
+      getPersonalizedPracticeQuestionCount(count),
+      selectableSections.length
+    );
     setQuestionCount(count);
-    setSelectedSections(prev => normalizeSectionSelection(prev, selectableSections, nextMaxSectionCount));
+    setSelectedSections((prev) => normalizeSectionSelection(prev, selectableSections, nextMaxSectionCount));
     resetGeneratedPractice();
   };
 
   const toggleSection = (section: PersonalizedPracticeSection) => {
     if (isGenerating) return;
 
-    setSelectedSections(prev => {
+    setSelectedSections((prev) => {
       const current = normalizeSectionSelection(prev, selectableSections, maxSectionCount);
 
       if (current.includes(section)) {
         if (current.length <= 1) return current;
 
-        return current.filter(item => item !== section);
+        return current.filter((item) => item !== section);
       }
 
       if (maxSectionCount <= 1) {
@@ -364,16 +388,19 @@ export function PersonalizedPracticePanel({
   };
 
   const setAnswer = (question: PersonalizedPracticeQuestion, value: string | string[]) => {
-    setAnswers(prev => ({ ...prev, [question.id]: value }));
+    setAnswers((prev) => ({ ...prev, [question.id]: value }));
   };
 
   const toggleHelp = (questionId: string) => {
-    setExpandedHelpIds(prev => ({ ...prev, [questionId]: !prev[questionId] }));
+    setExpandedHelpIds((prev) => ({
+      ...prev,
+      [questionId]: !prev[questionId]
+    }));
   };
 
   const updateFollowupInput = (questionId: string, value: string) => {
-    setFollowupInputs(prev => ({ ...prev, [questionId]: value }));
-    setFollowupErrors(prev => {
+    setFollowupInputs((prev) => ({ ...prev, [questionId]: value }));
+    setFollowupErrors((prev) => {
       if (!prev[questionId]) return prev;
       const next = { ...prev };
       delete next[questionId];
@@ -384,12 +411,15 @@ export function PersonalizedPracticePanel({
   const handleFollowupSubmit = async (question: PersonalizedPracticeQuestion) => {
     const userMessage = (followupInputs[question.id] ?? '').trim();
     if (!userMessage) {
-      setFollowupErrors(prev => ({ ...prev, [question.id]: copy.followupEmpty }));
+      setFollowupErrors((prev) => ({
+        ...prev,
+        [question.id]: copy.followupEmpty
+      }));
       return;
     }
 
-    setFollowupLoadingIds(prev => ({ ...prev, [question.id]: true }));
-    setFollowupErrors(prev => {
+    setFollowupLoadingIds((prev) => ({ ...prev, [question.id]: true }));
+    setFollowupErrors((prev) => {
       const next = { ...prev };
       delete next[question.id];
       return next;
@@ -412,14 +442,14 @@ export function PersonalizedPracticePanel({
         timeoutMs: 30000,
         outputProfile: 'short'
       });
-      setFollowupReplies(prev => ({ ...prev, [question.id]: reply.trim() }));
+      setFollowupReplies((prev) => ({ ...prev, [question.id]: reply.trim() }));
     } catch (error) {
-      setFollowupErrors(prev => ({
+      setFollowupErrors((prev) => ({
         ...prev,
         [question.id]: copy.followupFailed(toErrorMessage(error, 'AI request failed'))
       }));
     } finally {
-      setFollowupLoadingIds(prev => {
+      setFollowupLoadingIds((prev) => {
         const next = { ...prev };
         delete next[question.id];
         return next;
@@ -429,9 +459,7 @@ export function PersonalizedPracticePanel({
 
   const toggleMultiAnswer = (question: PersonalizedPracticeQuestion, optionId: string) => {
     const current = Array.isArray(answers[question.id]) ? (answers[question.id] as string[]) : [];
-    const next = current.includes(optionId)
-      ? current.filter(item => item !== optionId)
-      : [...current, optionId];
+    const next = current.includes(optionId) ? current.filter((item) => item !== optionId) : [...current, optionId];
     setAnswer(question, next);
   };
 
@@ -441,7 +469,9 @@ export function PersonalizedPracticePanel({
 
     try {
       const score = scorePersonalizedPractice(practice, answers);
-      const durationSeconds = startedAt ? Math.max(1, Math.round((Date.now() - startedAt) / 1000)) : estimatedMinutes * 60;
+      const durationSeconds = startedAt
+        ? Math.max(1, Math.round((Date.now() - startedAt) / 1000))
+        : estimatedMinutes * 60;
       const record = addPracticeRecord({
         examType: mode,
         section: getPrimaryPracticeSection(practice.questions),
@@ -459,10 +489,7 @@ export function PersonalizedPracticePanel({
       });
 
       if (record) {
-        const recentRecords = [
-          record,
-          ...getRecentPracticeRecords(mode, 5).filter(item => item.id !== record.id)
-        ];
+        const recentRecords = [record, ...getRecentPracticeRecords(mode, 5).filter((item) => item.id !== record.id)];
         const adjusted = await adjustProfileWithPractice(profile, recentRecords, { useAi: false });
         saveStoredLearningProfile(adjusted.profile);
         onProfileChange(adjusted.profile);
@@ -477,7 +504,7 @@ export function PersonalizedPracticePanel({
       markPathItemComplete({
         examType: mode,
         pathItemId: pathItem.id,
-        completedItemIds: practice.questions.map(question => question.id),
+        completedItemIds: practice.questions.map((question) => question.id),
         minutesUsed: Math.max(1, Math.round(durationSeconds / 60))
       });
       onCheckin();
@@ -494,7 +521,7 @@ export function PersonalizedPracticePanel({
     if (question.questionType === 'single_choice' && question.options?.length) {
       return (
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {question.options.map(option => {
+          {question.options.map((option) => {
             const active = answers[question.id] === option.id;
             const isCorrectOption = correctOptionIds.includes(option.id);
             return (
@@ -523,7 +550,7 @@ export function PersonalizedPracticePanel({
         <div className="mt-3">
           <p className="text-xs text-slate-500">{copy.multiHint}</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {question.options.map(option => {
+            {question.options.map((option) => {
               const current = Array.isArray(answers[question.id]) ? (answers[question.id] as string[]) : [];
               const active = current.includes(option.id);
               const isCorrectOption = correctOptionIds.includes(option.id);
@@ -549,14 +576,19 @@ export function PersonalizedPracticePanel({
       );
     }
 
-    const isLong = question.questionType === 'short_answer' || question.questionType === 'rewrite' || question.questionType === 'translation';
-    const value = Array.isArray(answers[question.id]) ? (answers[question.id] as string[]).join(', ') : answers[question.id] ?? '';
+    const isLong =
+      question.questionType === 'short_answer' ||
+      question.questionType === 'rewrite' ||
+      question.questionType === 'translation';
+    const value = Array.isArray(answers[question.id])
+      ? (answers[question.id] as string[]).join(', ')
+      : (answers[question.id] ?? '');
 
     return isLong ? (
       <textarea
         disabled={Boolean(submitted)}
         value={value}
-        onChange={event => setAnswer(question, event.target.value)}
+        onChange={(event) => setAnswer(question, event.target.value)}
         placeholder={copy.fill}
         className="mt-3 min-h-24 w-full rounded-lg border border-slate-200 bg-white px-3 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
       />
@@ -564,7 +596,7 @@ export function PersonalizedPracticePanel({
       <input
         disabled={Boolean(submitted)}
         value={value}
-        onChange={event => setAnswer(question, event.target.value)}
+        onChange={(event) => setAnswer(question, event.target.value)}
         placeholder={copy.fill}
         className="mt-3 w-full rounded-lg border border-slate-200 bg-white px-3 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-300"
       />
@@ -592,7 +624,7 @@ export function PersonalizedPracticePanel({
           </span>
         </div>
         <div className="grid grid-cols-5 gap-2 sm:flex sm:flex-wrap sm:gap-3">
-          {PERSONALIZED_PRACTICE_QUESTION_OPTIONS.map(count => (
+          {PERSONALIZED_PRACTICE_QUESTION_OPTIONS.map((count) => (
             <button
               key={count}
               type="button"
@@ -620,7 +652,7 @@ export function PersonalizedPracticePanel({
           </span>
         </div>
         <div className="flex flex-wrap gap-3">
-          {selectableSections.map(section => {
+          {selectableSections.map((section) => {
             const isActive = activeSections.includes(section);
             return (
               <button
@@ -628,7 +660,9 @@ export function PersonalizedPracticePanel({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => toggleSection(section)}
-                disabled={isGenerating || (!isActive && activeSections.length >= maxSectionCount && maxSectionCount > 1)}
+                disabled={
+                  isGenerating || (!isActive && activeSections.length >= maxSectionCount && maxSectionCount > 1)
+                }
                 className={`inline-flex min-h-12 min-w-24 items-center justify-center gap-2 rounded-lg border-2 px-5 py-2 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 ${
                   isActive
                     ? 'border-emerald-700 bg-emerald-600 text-white shadow-md shadow-emerald-100 ring-4 ring-emerald-100'
@@ -671,7 +705,9 @@ export function PersonalizedPracticePanel({
       {fallbackUsed && (
         <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           <p>{copy.fallback}</p>
-          {practice?.fallbackReason && <p className="mt-1 text-xs leading-6">{copy.fallbackReason(practice.fallbackReason)}</p>}
+          {practice?.fallbackReason && (
+            <p className="mt-1 text-xs leading-6">{copy.fallbackReason(practice.fallbackReason)}</p>
+          )}
         </div>
       )}
 
@@ -750,6 +786,46 @@ export function PersonalizedPracticePanel({
                         <span className="font-semibold text-slate-950">{copy.explanation}: </span>
                         {question.explanation}
                       </p>
+                      {question.section === 'reading' &&
+                        (question.contextTranslation ||
+                          question.stemTranslation ||
+                          question.optionTranslations?.length ||
+                          question.evidenceQuote) && (
+                          <div className="mt-3 rounded-lg border border-sky-100 bg-sky-50 p-3 text-xs leading-6 text-slate-700">
+                            <p className="font-semibold text-sky-900">{copy.chineseReference}</p>
+                            {index === 0 && question.contextTranslation && (
+                              <p className="mt-2">
+                                <span className="font-semibold text-slate-950">{copy.passageChinese}: </span>
+                                {question.contextTranslation}
+                              </p>
+                            )}
+                            {question.stemTranslation && (
+                              <p className="mt-2">
+                                <span className="font-semibold text-slate-950">{copy.questionChinese}: </span>
+                                {question.stemTranslation}
+                              </p>
+                            )}
+                            {question.optionTranslations?.length ? (
+                              <div className="mt-2">
+                                <p className="font-semibold text-slate-950">{copy.optionsChinese}</p>
+                                <div className="mt-1 grid gap-1 sm:grid-cols-2">
+                                  {question.optionTranslations.map((option) => (
+                                    <p key={`${question.id}-translation-${option.id}`}>
+                                      <span className="font-semibold">{option.id}. </span>
+                                      {option.text}
+                                    </p>
+                                  ))}
+                                </div>
+                              </div>
+                            ) : null}
+                            {question.evidenceQuote && (
+                              <p className="mt-2">
+                                <span className="font-semibold text-slate-950">{copy.evidenceQuote}: </span>
+                                {question.evidenceQuote}
+                              </p>
+                            )}
+                          </div>
+                        )}
                       <button
                         type="button"
                         onClick={() => toggleHelp(question.id)}
@@ -778,7 +854,7 @@ export function PersonalizedPracticePanel({
 
                           <textarea
                             value={followupInputs[question.id] ?? ''}
-                            onChange={event => updateFollowupInput(question.id, event.target.value)}
+                            onChange={(event) => updateFollowupInput(question.id, event.target.value)}
                             placeholder={copy.followupPlaceholder}
                             className="mt-3 min-h-20 w-full resize-none rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm leading-6 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-amber-400 focus:ring-2 focus:ring-amber-100"
                           />

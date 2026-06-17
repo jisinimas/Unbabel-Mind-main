@@ -31,10 +31,8 @@ const getTaskSettings = (
   requestedTimeoutMs: unknown
 ): AiTaskSettings => {
   const limits = getAiTaskLimits(task);
-  const jsonCap =
-    responseFormat === 'json' && task !== 'personalized-practice-generation'
-      ? Math.min(limits.maxTokens, 900)
-      : limits.maxTokens;
+  const allowLargeJson = task === 'personalized-practice-generation' || task === 'ai-reading-drill-generation';
+  const jsonCap = responseFormat === 'json' && !allowLargeJson ? Math.min(limits.maxTokens, 900) : limits.maxTokens;
 
   return {
     maxTokens: clampNumber(requestedMaxTokens, 64, jsonCap, limits.maxTokens),
@@ -82,7 +80,10 @@ const getClientErrorMessage = (error: unknown) => {
 const getLlmConfig = () => {
   const provider = process.env.LLM_PROVIDER || 'openai-compatible';
   const apiKey = process.env.LLM_API_KEY || process.env.OPENAI_API_KEY;
-  const baseUrl = (process.env.LLM_API_BASE_URL || process.env.OPENAI_API_BASE_URL || 'https://api.openai.com').replace(/\/$/, '');
+  const baseUrl = (process.env.LLM_API_BASE_URL || process.env.OPENAI_API_BASE_URL || 'https://api.openai.com').replace(
+    /\/$/,
+    ''
+  );
   const model = process.env.LLM_MODEL || process.env.OPENAI_MODEL || 'gpt-3.5-turbo';
   const maxTokens = Number(process.env.LLM_MAX_TOKENS || 1000);
   const resourceId = process.env.LLM_RESOURCE_ID || process.env.LLM_LORA_ID || '';
@@ -109,7 +110,7 @@ const getLlmConfig = () => {
       uid: process.env.XUNFEI_UID || 'english-atlas',
       patchIds: (process.env.XUNFEI_PATCH_IDS || '')
         .split(',')
-        .map(item => item.trim())
+        .map((item) => item.trim())
         .filter(Boolean)
     }
   };
@@ -119,12 +120,8 @@ const createXunfeiAuthorizedUrl = (wsUrl: string, apiKey: string, apiSecret: str
   const parsedUrl = new URL(wsUrl);
   const date = new Date().toUTCString();
   const signatureOrigin = `host: ${parsedUrl.host}\ndate: ${date}\nGET ${parsedUrl.pathname} HTTP/1.1`;
-  const signature = crypto
-    .createHmac('sha256', apiSecret)
-    .update(signatureOrigin)
-    .digest('base64');
-  const authorizationOrigin =
-    `api_key="${apiKey}", algorithm="hmac-sha256", headers="host date request-line", signature="${signature}"`;
+  const signature = crypto.createHmac('sha256', apiSecret).update(signatureOrigin).digest('base64');
+  const authorizationOrigin = `api_key="${apiKey}", algorithm="hmac-sha256", headers="host date request-line", signature="${signature}"`;
 
   parsedUrl.searchParams.set('authorization', Buffer.from(authorizationOrigin).toString('base64'));
   parsedUrl.searchParams.set('date', date);
@@ -170,28 +167,30 @@ const callXunfeiWebSocket = (
     }, settings.timeoutMs);
 
     socket.on('open', () => {
-      socket.send(JSON.stringify({
-        header: {
-          app_id: appId,
-          uid,
-          ...(patchIds.length > 0 ? { patch_id: patchIds } : {})
-        },
-        parameter: {
-          chat: {
-            domain: config.model,
-            temperature: settings.temperature,
-            max_tokens: settings.maxTokens
+      socket.send(
+        JSON.stringify({
+          header: {
+            app_id: appId,
+            uid,
+            ...(patchIds.length > 0 ? { patch_id: patchIds } : {})
+          },
+          parameter: {
+            chat: {
+              domain: config.model,
+              temperature: settings.temperature,
+              max_tokens: settings.maxTokens
+            }
+          },
+          payload: {
+            message: {
+              text: messages
+            }
           }
-        },
-        payload: {
-          message: {
-            text: messages
-          }
-        }
-      }));
+        })
+      );
     });
 
-    socket.on('message', data => {
+    socket.on('message', (data) => {
       try {
         const parsed = JSON.parse(data.toString());
         const code = parsed.header?.code;
@@ -214,7 +213,7 @@ const callXunfeiWebSocket = (
       }
     });
 
-    socket.on('error', error => {
+    socket.on('error', (error) => {
       finish(error);
     });
 
@@ -281,9 +280,7 @@ const callOpenAiCompatible = async (
   const responseText = await response.text();
   if (!response.ok) {
     const providerMessage = getProviderErrorMessage(responseText);
-    throw new Error(
-      redactSecrets(`LLM API error: ${response.status} ${providerMessage}`, [config.apiKey])
-    );
+    throw new Error(redactSecrets(`LLM API error: ${response.status} ${providerMessage}`, [config.apiKey]));
   }
 
   let jsonData: any;
@@ -298,28 +295,19 @@ const callOpenAiCompatible = async (
 
 router.post('/', authenticateToken, async (req, res) => {
   try {
-    const {
-      prompt,
-      systemPrompt,
-      task,
-      responseFormat,
-      maxTokens,
-      temperature,
-      timeoutMs,
-      outputProfile
-    } = req.body;
-    
+    const { prompt, systemPrompt, task, responseFormat, maxTokens, temperature, timeoutMs, outputProfile } = req.body;
+
     if (!prompt) {
       res.status(400).json({ error: 'Prompt is required' });
       return;
     }
-    
+
     const llmConfig = getLlmConfig();
     if (llmConfig.provider !== 'xunfei-ws' && !llmConfig.apiKey) {
       res.status(400).json({ error: 'LLM API key not configured' });
       return;
     }
-    
+
     const prepared = prepareAiPrompts(
       task,
       typeof systemPrompt === 'string' && systemPrompt.trim()
@@ -336,9 +324,10 @@ router.post('/', authenticateToken, async (req, res) => {
       { role: 'user', content: prepared.userPrompt }
     ];
     const settings = getTaskSettings(task, responseFormat, maxTokens, temperature, timeoutMs);
-    const rawText = llmConfig.provider === 'xunfei-ws'
-      ? await callXunfeiWebSocket(llmConfig, messages, settings)
-      : await callOpenAiCompatible(llmConfig, messages, settings, responseFormat);
+    const rawText =
+      llmConfig.provider === 'xunfei-ws'
+        ? await callXunfeiWebSocket(llmConfig, messages, settings)
+        : await callOpenAiCompatible(llmConfig, messages, settings, responseFormat);
     const generatedText = postProcessAiOutput(
       task,
       rawText,

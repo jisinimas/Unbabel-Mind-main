@@ -37,6 +37,19 @@ export const getDefaultPersonalizedPracticeQuestionCount = (minutes: number) =>
 const estimateMinutesFromQuestionCount = (questionCount: number) =>
   Math.max(5, Math.min(60, clampQuestionCount(questionCount) * 3));
 
+const inferPostgradReadingTrack = (profile: LearningProfile) =>
+  /英二|英语二|english\s*ii|english2/i.test(`${profile.note} ${profile.currentLevel} ${profile.studyPace}`)
+    ? 'english2'
+    : 'english1';
+
+const getReadingDrillMaxTokens = (mode: ExamModeId, profile: LearningProfile) => {
+  if (mode === 'cet4') return 2300;
+  if (mode === 'cet6') return 2700;
+  if (mode === 'postgrad') return inferPostgradReadingTrack(profile) === 'english2' ? 2600 : 2900;
+  if (mode === 'toefl') return 3400;
+  return 4200;
+};
+
 export const getAllowedPersonalizedSections = (mode: ExamModeId): PersonalizedPracticeSection[] => {
   const availability = getExamSkillAvailability(mode);
   const sections: PersonalizedPracticeSection[] = ['vocabulary', 'grammar', 'reading', 'writing'];
@@ -58,7 +71,7 @@ const resolveRequestedSections = (
   requestedSections?: PersonalizedPracticeSection[]
 ): PersonalizedPracticeSection[] => {
   const selectable = getSelectablePersonalizedSections(mode);
-  const requested = requestedSections?.filter(section => selectable.includes(section)) ?? [];
+  const requested = requestedSections?.filter((section) => selectable.includes(section)) ?? [];
   return requested.length > 0 ? Array.from(new Set(requested)) : selectable;
 };
 
@@ -81,7 +94,7 @@ const normalizeString = (value: unknown, fallback = '') =>
 
 const normalizeAnswer = (answer: unknown): string | string[] => {
   if (Array.isArray(answer)) {
-    return answer.map(item => String(item).trim()).filter(Boolean);
+    return answer.map((item) => String(item).trim()).filter(Boolean);
   }
   return String(answer ?? '').trim();
 };
@@ -145,10 +158,12 @@ const buildVocabularySentence = (word: string, seed = 0) => {
 
 const extractVocabularyTarget = (question: PersonalizedPracticeQuestion, vocabularySeeds: VocabularySeed[]) => {
   const visibleText = [question.stem, question.context ?? ''].join(' ');
-  const seedMatch = vocabularySeeds.find(seed => hasWordBoundaryMatch(visibleText, seed.word));
+  const seedMatch = vocabularySeeds.find((seed) => hasWordBoundaryMatch(visibleText, seed.word));
   if (seedMatch) return seedMatch.word;
 
-  const metadataMatch = String(question.context ?? '').match(/^(?:target|word|vocab|vocabulary)\s*[:=]\s*([A-Za-z][A-Za-z-]*)$/i);
+  const metadataMatch = String(question.context ?? '').match(
+    /^(?:target|word|vocab|vocabulary)\s*[:=]\s*([A-Za-z][A-Za-z-]*)$/i
+  );
   if (metadataMatch?.[1]) return metadataMatch[1];
 
   const englishMatch = visibleText.match(/[A-Za-z][A-Za-z-]{2,}/);
@@ -184,22 +199,25 @@ const buildVocabularyTemplateQuestions = (
 
   return rankedEntries.map(({ entry }, itemIndex) => {
     const distractors = entries
-      .filter(candidate => candidate.word !== entry.word)
+      .filter((candidate) => candidate.word !== entry.word)
       .map((candidate, index) => ({
         entry: candidate,
         rank: stableHash(`${seed}:${entry.word}:distractor:${candidate.word}:${index}`)
       }))
       .sort((a, b) => a.rank - b.rank)
       .slice(0, 3)
-      .map(item => item.entry);
+      .map((item) => item.entry);
     const choices = [entry, ...distractors]
-      .map(candidate => ({
+      .map((candidate) => ({
         word: candidate.word,
         meaning: candidate.meaning,
         rank: stableHash(`${seed}:${entry.word}:choice:${candidate.word}`)
       }))
       .sort((a, b) => a.rank - b.rank);
-    const answerIndex = Math.max(0, choices.findIndex(choice => choice.word === entry.word));
+    const answerIndex = Math.max(
+      0,
+      choices.findIndex((choice) => choice.word === entry.word)
+    );
     const difficulty: Exclude<PersonalizedPracticeDifficulty, 'mixed'> =
       itemIndex % 5 === 0 ? 'hard' : itemIndex % 2 === 0 ? 'medium' : 'easy';
 
@@ -218,9 +236,7 @@ const buildVocabularyTemplateQuestions = (
       })),
       answer: optionIds[answerIndex] ?? 'A',
       explanation:
-        language === 'zh'
-          ? `${entry.word} 的核心含义是：${entry.meaning}。`
-          : `${entry.word} means: ${entry.meaning}.`,
+        language === 'zh' ? `${entry.word} 的核心含义是：${entry.meaning}。` : `${entry.word} means: ${entry.meaning}.`,
       estimatedMinutes: 2
     };
   });
@@ -530,7 +546,8 @@ const templatePool: TemplateQuestion[] = [
     difficulty: 'medium',
     questionType: 'short_answer',
     stem: '用 2 句英文回答：Describe a study habit that helps you learn efficiently.',
-    answer: 'I review my mistakes every evening. This habit helps me notice patterns and avoid repeating the same errors.',
+    answer:
+      'I review my mistakes every evening. This habit helps me notice patterns and avoid repeating the same errors.',
     explanation: '口语回答应包含具体习惯和作用，避免只给抽象评价。',
     estimatedMinutes: 4
   },
@@ -548,7 +565,8 @@ const templatePool: TemplateQuestion[] = [
     difficulty: 'hard',
     questionType: 'short_answer',
     stem: '用 3 句英文回答：Describe a challenge you met while preparing for an exam.',
-    answer: 'I struggled to manage my time when several tasks came together. I solved it by setting a fixed review schedule. This helped me stay calm and make steady progress.',
+    answer:
+      'I struggled to manage my time when several tasks came together. I solved it by setting a fixed review schedule. This helped me stay calm and make steady progress.',
     explanation: '高阶口语回答应包含问题、解决方式和结果，结构清楚。',
     estimatedMinutes: 5
   }
@@ -580,10 +598,10 @@ export const buildLocalPersonalizedPracticeSet = ({
   const allowedSections = resolveRequestedSections(mode, requestedSections);
   const normalizedQuestionCount = clampQuestionCount(questionCount);
   const weak = getWeakDimensions(profile, 3);
-  const weakText = weak.map(item => item.label).join(' / ');
+  const weakText = weak.map((item) => item.label).join(' / ');
   const trendBySection = new Map(
     allowedSections
-      .map(section => {
+      .map((section) => {
         const trend = analyzePracticeTrend({
           examType: mode,
           section: section as PracticeSection,
@@ -599,16 +617,19 @@ export const buildLocalPersonalizedPracticeSet = ({
   const dynamicVocabularyTemplates = allowedSections.includes('vocabulary')
     ? buildVocabularyTemplateQuestions(mode, seed, language, Math.max(normalizedQuestionCount * 3, 18))
     : [];
-  const usable = [...dynamicVocabularyTemplates, ...templatePool].filter(item => allowedSections.includes(item.section));
+  const usable = [...dynamicVocabularyTemplates, ...templatePool].filter((item) =>
+    allowedSections.includes(item.section)
+  );
   const sorted = usable
     .map((item, index) => {
-      const searchable = `${item.section} ${sectionToDimension(item.section)} ${item.difficulty} ${item.stem}`.toLowerCase();
-      const keywordHit = pathItem?.keywords.some(keyword => searchable.includes(String(keyword).toLowerCase())) ? 1 : 0;
+      const searchable =
+        `${item.section} ${sectionToDimension(item.section)} ${item.difficulty} ${item.stem}`.toLowerCase();
+      const keywordHit = pathItem?.keywords.some((keyword) => searchable.includes(String(keyword).toLowerCase()))
+        ? 1
+        : 0;
       const trend = trendBySection.get(item.section);
       const difficultyHit = trend?.recommendedDifficulty === item.difficulty ? 1 : 0;
-      const weakHit = weak.some(weakItem =>
-        searchable.includes(String(weakItem.key ?? weakItem.label).toLowerCase())
-      )
+      const weakHit = weak.some((weakItem) => searchable.includes(String(weakItem.key ?? weakItem.label).toLowerCase()))
         ? 1
         : 0;
 
@@ -619,7 +640,7 @@ export const buildLocalPersonalizedPracticeSet = ({
       };
     })
     .sort((a, b) => b.score - a.score || a.tieBreaker - b.tieBreaker)
-    .map(entry => entry.item);
+    .map((entry) => entry.item);
   const rotation = sorted.length
     ? stableHash(`${seed}:${mode}:${pathItem?.id ?? 'free'}:${minutesToday}`) % sorted.length
     : 0;
@@ -635,7 +656,8 @@ export const buildLocalPersonalizedPracticeSet = ({
       dimension: sectionToDimension(template.section),
       difficulty,
       sourceFile: simulatedSource(template.section, difficulty, variant),
-      context: template.context || `模拟题源：${simulatedSource(template.section, difficulty, variant)} · 难度：${difficulty}`
+      context:
+        template.context || `模拟题源：${simulatedSource(template.section, difficulty, variant)} · 难度：${difficulty}`
     };
   });
 
@@ -647,7 +669,7 @@ export const buildLocalPersonalizedPracticeSet = ({
     examType: mode,
     minutesBudget: minutesToday,
     difficulty: 'mixed',
-    focusDimensions: Array.from(new Set(questions.map(item => item.dimension))).slice(0, 3),
+    focusDimensions: Array.from(new Set(questions.map((item) => item.dimension))).slice(0, 3),
     questions,
     coachNote:
       language === 'zh'
@@ -679,20 +701,29 @@ const normalizeQuestion = (
     : fallback.questionType;
   const options = Array.isArray(raw.options)
     ? raw.options
-        .map(option => ({
+        .map((option) => ({
           id: normalizeString(option?.id),
           text: normalizeString(option?.text)
         }))
-        .filter(option => option.id && option.text)
+        .filter((option) => option.id && option.text)
         .slice(0, 4)
     : fallback.options;
+  const optionTranslations = Array.isArray(raw.optionTranslations)
+    ? raw.optionTranslations
+        .map((option) => ({
+          id: normalizeString(option?.id),
+          text: normalizeString(option?.text)
+        }))
+        .filter((option) => option.id && option.text)
+        .slice(0, 4)
+    : fallback.optionTranslations;
   const difficulty = toDifficulty(raw.difficulty, fallback.difficulty);
   const answer = normalizeAnswer(raw.answer ?? fallback.answer);
   const answerText = typeof answer === 'string' ? answer.trim() : '';
   const optionIdAnswer = answerText.match(/^[（(]?\s*([A-D])(?:\s*[).、:：]|$)/i)?.[1]?.toUpperCase();
   const optionTextAnswer =
     questionType === 'single_choice' && answerText
-      ? (options ?? []).find(option => textFingerprint(option.text) === textFingerprint(answerText))?.id
+      ? (options ?? []).find((option) => textFingerprint(option.text) === textFingerprint(answerText))?.id
       : undefined;
   const normalizedSingleChoiceAnswer = optionIdAnswer || optionTextAnswer || answerText.toUpperCase();
 
@@ -704,6 +735,10 @@ const normalizeQuestion = (
     questionType,
     stem: normalizeString(raw.stem, fallback.stem),
     context: normalizeString(raw.context, fallback.context || ''),
+    contextTranslation: normalizeString(raw.contextTranslation, fallback.contextTranslation || ''),
+    stemTranslation: normalizeString(raw.stemTranslation, fallback.stemTranslation || ''),
+    optionTranslations,
+    evidenceQuote: normalizeString(raw.evidenceQuote, fallback.evidenceQuote || ''),
     sourceFile: normalizeString(raw.sourceFile, fallback.sourceFile || simulatedSource(section, difficulty)),
     options,
     answer: questionType === 'single_choice' && typeof answer === 'string' ? normalizedSingleChoiceAnswer : answer,
@@ -739,16 +774,16 @@ const questionFingerprint = (question: PersonalizedPracticeQuestion) =>
       question.section,
       question.questionType,
       question.stem,
-      ...(question.options ?? []).map(option => option.text)
+      ...(question.options ?? []).map((option) => option.text)
     ].join(' ')
   );
 
 const hasSeedVocabularyTarget = (question: PersonalizedPracticeQuestion, vocabularySeeds: VocabularySeed[]) => {
   const visibleQuestionText = [
     question.stem,
-    isMetadataOnlyVocabularyContext(question.context) ? '' : question.context ?? ''
+    isMetadataOnlyVocabularyContext(question.context) ? '' : (question.context ?? '')
   ].join(' ');
-  if (vocabularySeeds.some(seed => hasWordBoundaryMatch(visibleQuestionText, seed.word))) {
+  if (vocabularySeeds.some((seed) => hasWordBoundaryMatch(visibleQuestionText, seed.word))) {
     return true;
   }
   return /[A-Za-z]{3,}/.test(visibleQuestionText);
@@ -757,9 +792,9 @@ const hasSeedVocabularyTarget = (question: PersonalizedPracticeQuestion, vocabul
 const isChineseOnlyVocabularyQuestion = (question: PersonalizedPracticeQuestion) => {
   const visibleQuestionText = [
     question.stem,
-    isMetadataOnlyVocabularyContext(question.context) ? '' : question.context ?? ''
+    isMetadataOnlyVocabularyContext(question.context) ? '' : (question.context ?? '')
   ].join(' ');
-  const optionsText = (question.options ?? []).map(option => option.text).join(' ');
+  const optionsText = (question.options ?? []).map((option) => option.text).join(' ');
   return !containsEnglishWord(visibleQuestionText) && !containsEnglishWord(optionsText);
 };
 
@@ -775,7 +810,9 @@ const normalizeVocabularyQuestionDisplay = (
 
   const stemHasTarget = hasWordBoundaryMatch(question.stem, target);
   const nextContext =
-    !question.context || isMetadataOnlyVocabularyContext(question.context) || !hasWordBoundaryMatch(question.context, target)
+    !question.context ||
+    isMetadataOnlyVocabularyContext(question.context) ||
+    !hasWordBoundaryMatch(question.context, target)
       ? buildVocabularySentence(target, index)
       : question.context;
 
@@ -793,7 +830,7 @@ const isLowQualityQuestion = (question: PersonalizedPracticeQuestion, vocabulary
   if (isPlaceholderText(question.explanation)) return true;
 
   if (question.questionType === 'single_choice') {
-    const optionTexts = question.options?.map(option => textFingerprint(option.text)).filter(Boolean) ?? [];
+    const optionTexts = question.options?.map((option) => textFingerprint(option.text)).filter(Boolean) ?? [];
     if (optionTexts.length !== 4) return true;
     if (new Set(optionTexts).size !== optionTexts.length) return true;
     if (!optionTexts.some((_, index) => optionIds[index] === question.answer)) return true;
@@ -803,6 +840,16 @@ const isLowQualityQuestion = (question: PersonalizedPracticeQuestion, vocabulary
     if (isGenericVocabularyStem(question.stem)) return true;
     if (isChineseOnlyVocabularyQuestion(question)) return true;
     if (!hasSeedVocabularyTarget(question, vocabularySeeds)) return true;
+  }
+
+  if (question.section === 'reading') {
+    const readingText = [
+      question.context ?? '',
+      question.stem,
+      ...(question.options ?? []).map((option) => option.text)
+    ].join(' ');
+    if (!containsEnglishWord(question.context ?? '')) return true;
+    if (!containsEnglishWord(readingText)) return true;
   }
 
   return false;
@@ -866,7 +913,10 @@ export const normalizePersonalizedPracticeSet = (
     examType: data.examType === fallback.examType ? data.examType : fallback.examType,
     minutesBudget: Number(data.minutesBudget) || fallback.minutesBudget,
     difficulty:
-      data.difficulty === 'easy' || data.difficulty === 'medium' || data.difficulty === 'hard' || data.difficulty === 'mixed'
+      data.difficulty === 'easy' ||
+      data.difficulty === 'medium' ||
+      data.difficulty === 'hard' ||
+      data.difficulty === 'mixed'
         ? data.difficulty
         : fallback.difficulty,
     focusDimensions: Array.isArray(data.focusDimensions)
@@ -938,12 +988,13 @@ export const generatePersonalizedPracticeSet = async ({
   }
 
   const allowedSections = resolveRequestedSections(mode, requestedSections);
-  const aiQuestionCount = Math.min(normalizedQuestionCount, 4);
+  const isFullReadingDrill = allowedSections.length === 1 && allowedSections[0] === 'reading';
+  const aiQuestionCount = isFullReadingDrill ? normalizedQuestionCount : Math.min(normalizedQuestionCount, 4);
   const vocabularySeeds = allowedSections.includes('vocabulary') ? buildVocabularySeeds(mode, generationSeed, 20) : [];
   const track = getTrackByMode(mode);
   const weakDimensions = [
-    ...getWeakDimensions(profile, 3).map(item => `${item.label}:${item.value}`),
-    ...(plan?.weakPriorities ?? []).map(item => `${item.dimension}:${item.priority}`)
+    ...getWeakDimensions(profile, 3).map((item) => `${item.label}:${item.value}`),
+    ...(plan?.weakPriorities ?? []).map((item) => `${item.dimension}:${item.priority}`)
   ].slice(0, 6);
   const prompt = buildPersonalizedPracticePrompt({
     modeId: mode,
@@ -964,14 +1015,18 @@ export const generatePersonalizedPracticeSet = async ({
   });
 
   try {
-    const maxTokens = Math.min(1100, Math.max(640, 460 + aiQuestionCount * 120));
+    const aiTask = isFullReadingDrill ? 'ai-reading-drill-generation' : 'personalized-practice-generation';
+    const maxTokens = isFullReadingDrill
+      ? getReadingDrillMaxTokens(mode, profile)
+      : Math.min(1100, Math.max(640, 460 + aiQuestionCount * 120));
+    const timeoutMs = isFullReadingDrill ? 85000 : 65000;
     const generatedText = await generateAiText(prompt.userPrompt, {
-      task: 'personalized-practice-generation',
+      task: aiTask,
       systemPrompt: prompt.systemPrompt,
       responseFormat: 'json',
       maxTokens,
       temperature: 0.2,
-      timeoutMs: 65000
+      timeoutMs
     });
     let parsedPractice: unknown;
     try {
@@ -982,16 +1037,22 @@ export const generatePersonalizedPracticeSet = async ({
         parseError: parseError instanceof Error ? parseError.message : 'Invalid JSON'
       });
       const repairedText = await generateAiText(repairPrompt.userPrompt, {
-        task: 'personalized-practice-generation',
+        task: aiTask,
         systemPrompt: repairPrompt.systemPrompt,
         responseFormat: 'json',
         maxTokens,
         temperature: 0.05,
-        timeoutMs: 65000
+        timeoutMs
       });
       parsedPractice = parseAiJson(repairedText);
     }
-    const normalized = normalizePersonalizedPracticeSet(parsedPractice, fallback, allowedSections, normalizedQuestionCount, vocabularySeeds);
+    const normalized = normalizePersonalizedPracticeSet(
+      parsedPractice,
+      fallback,
+      allowedSections,
+      normalizedQuestionCount,
+      vocabularySeeds
+    );
     if (normalized.generatedBy === 'local') {
       return {
         ...normalized,
@@ -1027,15 +1088,21 @@ export const isPersonalizedAnswerCorrect = (
   answer: string | string[] | undefined
 ) => {
   if (Array.isArray(question.answer)) {
-    const expected = question.answer.map(item => normalizeForCompare(String(item))).sort();
-    const actual = (Array.isArray(answer) ? answer : [answer ?? '']).map(item => normalizeForCompare(String(item))).sort();
+    const expected = question.answer.map((item) => normalizeForCompare(String(item))).sort();
+    const actual = (Array.isArray(answer) ? answer : [answer ?? ''])
+      .map((item) => normalizeForCompare(String(item)))
+      .sort();
     return expected.length === actual.length && expected.every((item, index) => item === actual[index]);
   }
 
   const expected = normalizeForCompare(String(question.answer));
   const actual = normalizeForCompare(Array.isArray(answer) ? answer.join(' ') : String(answer ?? ''));
   if (!expected || !actual) return false;
-  if (question.questionType === 'short_answer' || question.questionType === 'rewrite' || question.questionType === 'translation') {
+  if (
+    question.questionType === 'short_answer' ||
+    question.questionType === 'rewrite' ||
+    question.questionType === 'translation'
+  ) {
     return actual === expected || (actual.length >= 8 && expected.includes(actual));
   }
   return actual === expected;
@@ -1051,10 +1118,7 @@ export const getPrimaryPracticeSection = (questions: PersonalizedPracticeQuestio
   return sorted[0]?.[0] ?? 'quiz';
 };
 
-export const scorePersonalizedPractice = (
-  practice: PersonalizedPracticeSet,
-  answers: PersonalizedPracticeAnswers
-) => {
+export const scorePersonalizedPractice = (practice: PersonalizedPracticeSet, answers: PersonalizedPracticeAnswers) => {
   const wrongQuestionIds: string[] = [];
   let correctCount = 0;
 
