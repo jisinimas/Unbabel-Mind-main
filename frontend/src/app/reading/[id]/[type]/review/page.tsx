@@ -2,11 +2,14 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, useRef } from 'react';
-import { ArrowRight, BookOpen, Home, Lightbulb, Sparkles, Target } from 'lucide-react';
+import { ArrowRight, BookOpen, Home, Lightbulb, Loader2, MessageCircleQuestion, SendHorizontal, Sparkles, Target } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { loadPassage, loadQuestions, loadHighlights, loadExplanations, getResultsWithCorrectAnswers } from '@/utils/reading';
 import { useTestPageTitle } from '@/utils/usePageTitle';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { buildReadingFollowupPrompt } from '@/data/aiPrompts';
+import { generateAiText } from '@/utils/aiClient';
+import { toErrorMessage } from '@/utils/errorMessage';
 
 interface Question {
   type: string;
@@ -35,6 +38,14 @@ type ReadingEvidence = {
   text: string;
 };
 
+type ActiveFollowup = {
+  questionNumber: number;
+  question?: Question;
+  userAnswer: string;
+  correctAnswer: string;
+  evidence: ReadingEvidence[];
+};
+
 const getReadingReviewCopy = (language: 'zh' | 'en') =>
   language === 'zh'
     ? {
@@ -53,7 +64,16 @@ const getReadingReviewCopy = (language: 'zh' | 'en') =>
         needsPolish: '需要打磨',
         saved: '处已保存',
         aiLoading: '正在整理本地精讲...',
-        aiEmpty: '选择一道题，查看本地解析。',
+        aiEmpty: '点击题目下方“还不会？”，先输入你的问题，再让 AI 针对这道题讲解。',
+        askTitle: '向 AI 追问这道题',
+        askNote: '请先写出你卡住的地方，例如“为什么不是 C？”“定位句怎么看？”“这句话怎么翻译？”。',
+        askPlaceholder: '输入你的追问...',
+        askButton: '发送追问',
+        asking: '正在讲解...',
+        askEmpty: '请先输入你的问题。',
+        askFailed: (reason: string) => `AI 追问暂不可用：${reason}`,
+        selectedQuestion: '当前题目',
+        fallbackGuideTitle: '本地预写解析',
         passage: '原文',
         yourAnswers: '你的答案',
         yourAnswer: '你的答案',
@@ -94,7 +114,16 @@ const getReadingReviewCopy = (language: 'zh' | 'en') =>
         needsPolish: 'Needs polish',
         saved: 'saved',
         aiLoading: 'Preparing the local guide...',
-        aiEmpty: 'Select a question to view the local explanation.',
+        aiEmpty: 'Click “Still stuck?” under a question, type your question, then ask AI for targeted help.',
+        askTitle: 'Ask AI about this question',
+        askNote: 'Type the exact point you are stuck on, such as “Why not C?”, “How do I locate it?”, or “How should I translate this sentence?”.',
+        askPlaceholder: 'Type your follow-up question...',
+        askButton: 'Send question',
+        asking: 'Explaining...',
+        askEmpty: 'Type your question first.',
+        askFailed: (reason: string) => `AI follow-up is unavailable: ${reason}`,
+        selectedQuestion: 'Selected question',
+        fallbackGuideTitle: 'Local stored explanation',
         passage: 'Passage',
         yourAnswers: 'Your answers',
         yourAnswer: 'Your answer',
@@ -130,6 +159,13 @@ const getQuestionText = (question?: Question) => {
 const getQuestionOptions = (question?: Question) => {
   if (!question || !('options' in question) || !question.options?.length) return '';
   return question.options.join(' / ');
+};
+
+const getReadingSourceLabel = (id: string) => {
+  if (id === '40') return 'CET-4';
+  if (id === '41') return 'CET-6';
+  if (id === '30') return 'TOEFL';
+  return 'Reading';
 };
 
 const buildLocalQuestionGuide = ({
@@ -239,7 +275,11 @@ export default function ReviewPage() {
   const [contextMenuPosition, setContextMenuPosition] = useState({ x: 0, y: 0 });
   const contextMenuRef = useRef<HTMLDivElement>(null);
   const [aiResponse, setAiResponse] = useState('');
-  const isLoading = false;
+  const [isFollowupLoading, setIsFollowupLoading] = useState(false);
+  const [followupQuestion, setFollowupQuestion] = useState('');
+  const [followupError, setFollowupError] = useState('');
+  const [activeFollowup, setActiveFollowup] = useState<ActiveFollowup | null>(null);
+  const isSuggestionsLoading = false;
   const [evidence, setEvidence] = useState<{ number: number; text: string }[]>([]);
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
   const [results, setResults] = useState<ReviewResult[]>([]);
@@ -384,6 +424,9 @@ export default function ReviewPage() {
     const selectedText = selection.toString().trim();
     if (!selectedText) return;
     
+    setActiveFollowup(null);
+    setFollowupQuestion('');
+    setFollowupError('');
     setAiResponse(
       language === 'zh'
         ? [
@@ -410,18 +453,79 @@ export default function ReviewPage() {
 
   const handleExplain = (questionNumber: number, userAnswer: string, correctAnswer: string) => {
     const question = questions.find(q => q.number === questionNumber);
-    setAiResponse(
-      buildLocalQuestionGuide({
-        language,
-        question,
-        questionNumber,
-        userAnswer,
-        correctAnswer,
-        evidence: evidence.filter(item => item.number === questionNumber),
-        localGuideNote: copy.localGuideNote,
-        noEvidence: copy.noEvidence
-      })
-    );
+    setActiveFollowup({
+      questionNumber,
+      question,
+      userAnswer,
+      correctAnswer,
+      evidence: evidence.filter(item => item.number === questionNumber)
+    });
+    setFollowupQuestion('');
+    setFollowupError('');
+    setAiResponse('');
+  };
+
+  const handleAskFollowup = async () => {
+    const message = followupQuestion.trim();
+    if (!activeFollowup) return;
+    if (!message) {
+      setFollowupError(copy.askEmpty);
+      return;
+    }
+
+    const questionText = getQuestionText(activeFollowup.question);
+    const optionsText = getQuestionOptions(activeFollowup.question);
+    const evidenceText = activeFollowup.evidence.map(item => item.text).filter(Boolean).join('\n');
+    const passageExcerpt = evidenceText || passageContent.slice(0, 700);
+
+    setIsFollowupLoading(true);
+    setFollowupError('');
+    setAiResponse('');
+
+    try {
+      const prompt = buildReadingFollowupPrompt({
+        source: getReadingSourceLabel(id),
+        test: Number(type),
+        passageTitle,
+        questionNumber: activeFollowup.questionNumber,
+        questionType: activeFollowup.question?.type ?? 'reading',
+        questionText: [questionText, optionsText ? `Options: ${optionsText}` : ''].filter(Boolean).join('\n'),
+        userAnswer: activeFollowup.userAnswer,
+        correctAnswer: activeFollowup.correctAnswer,
+        standardExplanation: evidenceText || copy.noEvidence,
+        evidenceQuote: evidenceText,
+        passageKnowledgeSnippet: copy.noEvidence,
+        passageExcerpt,
+        userMessage: message
+      });
+
+      const generated = await generateAiText(prompt.userPrompt, {
+        task: 'ielts-reading-followup-tutor',
+        systemPrompt: prompt.systemPrompt,
+        maxTokens: prompt.outputProfile === 'translation' ? 512 : 320,
+        temperature: 0.2,
+        timeoutMs: 45000,
+        outputProfile: prompt.outputProfile
+      });
+
+      setAiResponse(generated.trim());
+    } catch (error) {
+      setFollowupError(copy.askFailed(toErrorMessage(error, 'AI request failed')));
+      setAiResponse(
+        buildLocalQuestionGuide({
+          language,
+          question: activeFollowup.question,
+          questionNumber: activeFollowup.questionNumber,
+          userAnswer: activeFollowup.userAnswer,
+          correctAnswer: activeFollowup.correctAnswer,
+          evidence: activeFollowup.evidence,
+          localGuideNote: copy.localGuideNote,
+          noEvidence: copy.noEvidence
+        })
+      );
+    } finally {
+      setIsFollowupLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -513,10 +617,57 @@ export default function ReviewPage() {
                 <Sparkles className="h-5 w-5 text-sky-400" />
                 <h2 className="text-lg font-semibold text-slate-950">English Atlas AI</h2>
               </div>
-              {isLoading ? (
-                <div className="flex justify-center h-32 items-center text-slate-500 text-sm">{copy.aiLoading}</div>
+              {activeFollowup ? (
+                <div className="space-y-4 text-sm text-slate-700">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                    <p className="inline-flex items-center gap-2 font-semibold text-slate-950">
+                      <MessageCircleQuestion className="h-4 w-4 text-amber-600" />
+                      {copy.askTitle}
+                    </p>
+                    <p className="mt-2 text-xs leading-5 text-slate-600">{copy.askNote}</p>
+                    <div className="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-700">
+                      <p className="font-semibold text-slate-950">{copy.selectedQuestion} Q{activeFollowup.questionNumber}</p>
+                      <p className="mt-1">{getQuestionText(activeFollowup.question)}</p>
+                    </div>
+                  </div>
+
+                  <textarea
+                    value={followupQuestion}
+                    onChange={event => {
+                      setFollowupQuestion(event.target.value);
+                      if (followupError) setFollowupError('');
+                    }}
+                    placeholder={copy.askPlaceholder}
+                    className="min-h-28 w-full resize-none rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-amber-300 focus:ring-2 focus:ring-amber-100"
+                  />
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleAskFollowup()}
+                      disabled={isFollowupLoading}
+                      className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isFollowupLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <SendHorizontal className="h-4 w-4" />}
+                      {isFollowupLoading ? copy.asking : copy.askButton}
+                    </button>
+                    {followupError ? <p className="text-xs font-medium text-rose-700">{followupError}</p> : null}
+                  </div>
+
+                  {aiResponse ? (
+                    <div className="whitespace-pre-wrap rounded-2xl border border-emerald-100 bg-white p-4 text-sm leading-6 text-slate-700">
+                      {aiResponse}
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs leading-5 text-slate-600">
+                      {language === 'zh'
+                        ? 'AI 不会在你提问前自动生成解析。你可以问选项排除、定位句、长难句翻译或词汇含义。'
+                        : 'AI will not generate an explanation before you ask. You can ask about options, evidence, sentence meaning, or vocabulary.'}
+                    </div>
+                  )}
+                </div>
               ) : aiResponse ? (
-                <div className="space-y-4 text-sm text-slate-700 whitespace-pre-wrap">
+                <div className="space-y-4 whitespace-pre-wrap text-sm text-slate-700">
                   {aiResponse}
                 </div>
               ) : (
@@ -665,7 +816,7 @@ export default function ReviewPage() {
                   <h3 className="text-lg font-semibold text-slate-950">{copy.suggestionsTitle}</h3>
                 </div>
                 <p className="text-sm text-slate-700 mb-4">{copy.suggestionsDescription}</p>
-                {isLoading ? (
+                {isSuggestionsLoading ? (
                   <div className="flex justify-center py-4 text-slate-500 text-sm">{copy.suggestionsLoading}</div>
                 ) : (
                   <ul className="space-y-2 text-sm text-slate-700 list-disc list-inside">

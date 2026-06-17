@@ -1363,7 +1363,7 @@ export const buildReadingMistakeReviewPrompt = ({ source, test, items }: Reading
 export const readingFollowupPromptSpec = {
   name: 'ielts-reading-followup-tutor',
   systemPrompt: [
-    '你是雅思阅读一对一辅导老师。学生已看过标准解析，现在自由追问单题。',
+    '你是英语考试阅读一对一辅导老师。学生已看过标准解析，现在自由追问单题。',
     '先读「学生追问」判断意图：翻译/句意、错题选项、定位方法、词汇含义等。',
     '必须直接回应追问内容，禁止只输出「正确答案/证据关键词/下次策略」等空标签或重复标准解析。',
     '翻译类：给出自然中文译法并简释关键词；错题类：结合证据句说明为何对/错；定位类：指出找答案的步骤。',
