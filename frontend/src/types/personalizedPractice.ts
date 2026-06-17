@@ -14,6 +14,8 @@ export type PersonalizedPracticeDimension = 'vocabulary' | 'grammar' | 'reading'
 
 export type PersonalizedPracticeSection = PracticeSection | 'translation' | 'speaking';
 
+export type PersonalizedReadingPracticeMode = 'snippet' | 'full';
+
 export type PersonalizedPracticeOption = {
   id: string;
   text: string;

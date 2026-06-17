@@ -96,6 +96,7 @@ type PersonalizedPracticePromptInput = {
   minutesToday: number;
   questionCount: number;
   allowedSections: PersonalizedPracticeSection[];
+  readingPracticeMode?: 'snippet' | 'full';
   fallbackSet: unknown;
   vocabularySeeds?: Array<{ word: string; meaning: string }>;
   generationNonce?: number;
@@ -1002,6 +1003,7 @@ export const buildPersonalizedPracticePrompt = ({
   minutesToday,
   questionCount,
   allowedSections,
+  readingPracticeMode = 'snippet',
   fallbackSet,
   vocabularySeeds,
   generationNonce,
@@ -1040,8 +1042,9 @@ export const buildPersonalizedPracticePrompt = ({
       evidenceQuote: question.evidenceQuote
     };
   });
-  const isReadingOnly = allowedSections.length === 1 && allowedSections[0] === 'reading';
-  const readingSpec = isReadingOnly ? getReadingDrillSpec(modeId, profile) : null;
+  const isFullReadingMode =
+    readingPracticeMode === 'full' && allowedSections.length === 1 && allowedSections[0] === 'reading';
+  const readingSpec = isFullReadingMode ? getReadingDrillSpec(modeId, profile) : null;
   const readingWordLine =
     readingSpec && readingSpec.passageWords && readingSpec.questionWords
       ? `${readingSpec.label}: about ${readingSpec.totalWords} English words total; passage about ${readingSpec.passageWords}; questions/options about ${readingSpec.questionWords}.`
@@ -1051,7 +1054,9 @@ export const buildPersonalizedPracticePrompt = ({
 
   return {
     systemPrompt: [
-      isReadingOnly ? 'You generate one complete English reading drill.' : 'You generate short English exam practice.',
+      isFullReadingMode
+        ? 'You generate one complete English reading drill.'
+        : 'You generate short English exam practice.',
       'Use only provided profile/path data; never claim official sources, official scores, or guarantees.',
       'Respect modules: CET/postgrad no speaking; postgrad no listening.',
       'Return one strict JSON object only. Quote every key and string. No markdown, comments, trailing commas, or text outside JSON.',
@@ -1070,7 +1075,7 @@ export const buildPersonalizedPracticePrompt = ({
       'Vocabulary rule: prefer vocabularySeeds. The stem or context must show the English target word visibly.',
       'Vocabulary format: do NOT create Chinese-to-Chinese questions. Bad: stem=分析 with Chinese options. Good: stem=选择 analysis 的中文含义; context=The report gives a careful analysis of the data.',
       'For vocabulary, context must be an English sentence containing the target word. Never output metadata like target=word or word=analysis as context.',
-      isReadingOnly
+      isFullReadingMode
         ? [
             'Full reading mode: generate ONE coherent English passage and reuse the exact same context in every question.',
             readingWordLine,
@@ -1079,7 +1084,11 @@ export const buildPersonalizedPracticePrompt = ({
             'contextTranslation is the Chinese translation of the full visible passage; stemTranslation and optionTranslations are Chinese only.',
             'Do not put answer analysis into translations. Keep explanation under 35 Chinese chars.'
           ].join(' ')
-        : 'Reading questions need a short English passage in context plus a concrete question. Translation questions must translate Chinese into English.',
+        : [
+            'Snippet reading mode: each reading question uses only a short English passage excerpt in context, not a full article.',
+            'Snippet reading questions must still have concrete English A-D options and a short Chinese explanation.',
+            'Translation questions must translate Chinese into English.'
+          ].join(' '),
       'Keep each stem under 80 English words or 90 Chinese chars; vocabulary context under 120 chars; explanation under 45 Chinese chars.',
       `Language=${language === 'zh' ? 'zh-CN' : 'en'}; coachNote must say the set is AI-generated and non-official.`,
       'Context JSON:',
@@ -1094,6 +1103,7 @@ export const buildPersonalizedPracticePrompt = ({
           count: questionCount,
           minutes: minutesToday,
           allowedSections,
+          readingPracticeMode,
           readingSpec,
           nonce: generationNonce ?? 0
         },

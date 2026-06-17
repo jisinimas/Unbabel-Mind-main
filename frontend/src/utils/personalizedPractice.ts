@@ -9,6 +9,7 @@ import type {
   PersonalizedPracticeDimension,
   PersonalizedPracticeQuestion,
   PersonalizedPracticeQuestionType,
+  PersonalizedReadingPracticeMode,
   PersonalizedPracticeSection,
   PersonalizedPracticeSet
 } from '@/types/personalizedPractice';
@@ -949,6 +950,7 @@ export const generatePersonalizedPracticeSet = async ({
   language,
   useAi,
   requestedSections,
+  readingPracticeMode = 'snippet',
   aiUnavailableReason
 }: {
   mode: ExamModeId;
@@ -959,6 +961,7 @@ export const generatePersonalizedPracticeSet = async ({
   language: 'zh' | 'en';
   useAi: boolean;
   requestedSections?: PersonalizedPracticeSection[];
+  readingPracticeMode?: PersonalizedReadingPracticeMode;
   aiUnavailableReason?: string;
 }): Promise<PersonalizedPracticeSet> => {
   const recentPracticeRecords = getRecentPracticeRecords(mode, 5);
@@ -988,7 +991,8 @@ export const generatePersonalizedPracticeSet = async ({
   }
 
   const allowedSections = resolveRequestedSections(mode, requestedSections);
-  const isFullReadingDrill = allowedSections.length === 1 && allowedSections[0] === 'reading';
+  const isFullReadingDrill =
+    readingPracticeMode === 'full' && allowedSections.length === 1 && allowedSections[0] === 'reading';
   const aiQuestionCount = isFullReadingDrill ? normalizedQuestionCount : Math.min(normalizedQuestionCount, 4);
   const vocabularySeeds = allowedSections.includes('vocabulary') ? buildVocabularySeeds(mode, generationSeed, 20) : [];
   const track = getTrackByMode(mode);
@@ -1008,6 +1012,7 @@ export const generatePersonalizedPracticeSet = async ({
     minutesToday,
     questionCount: aiQuestionCount,
     allowedSections,
+    readingPracticeMode,
     fallbackSet: fallback,
     vocabularySeeds,
     generationNonce: generationSeed,

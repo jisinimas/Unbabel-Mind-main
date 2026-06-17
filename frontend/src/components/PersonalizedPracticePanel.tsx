@@ -16,6 +16,7 @@ import type { ExamModeId, LearningProfile, StudyPathPlan } from '@/types/learnin
 import type {
   PersonalizedPracticeAnswers,
   PersonalizedPracticeQuestion,
+  PersonalizedReadingPracticeMode,
   PersonalizedPracticeSection,
   PersonalizedPracticeSet
 } from '@/types/personalizedPractice';
@@ -61,6 +62,11 @@ const getCopy = (language: 'zh' | 'en') =>
         questionType: '题目类型',
         questionTypeHint: (maxCount: number) => `题目类型至少选择 1 项，当前最多选择 ${maxCount} 项。`,
         selectedTypeCount: (count: number, maxCount: number) => `已选 ${count} 项，最多 ${maxCount} 项`,
+        readingMode: '阅读模式',
+        readingModeHint: '片段分析适合短段定位；完整阅读会生成整篇原文、题目和提交后的中文参考。',
+        readingSnippet: '片段分析',
+        readingFull: '完整阅读练习',
+        readingFullLocksType: '完整阅读会自动只保留阅读题型，避免和词汇/翻译混生成。',
         generate: '生成加练题',
         regenerate: '重新生成',
         generating: '正在生成个性化题目…',
@@ -119,6 +125,12 @@ const getCopy = (language: 'zh' | 'en') =>
         questionTypeHint: (maxCount: number) =>
           `Choose at least 1 type, up to ${maxCount} type${maxCount > 1 ? 's' : ''}.`,
         selectedTypeCount: (count: number, maxCount: number) => `${count} selected, max ${maxCount}`,
+        readingMode: 'Reading mode',
+        readingModeHint:
+          'Snippet analysis keeps the previous short-passage format. Full reading generates a full passage, questions, and Chinese references after submission.',
+        readingSnippet: 'Snippet analysis',
+        readingFull: 'Full reading drill',
+        readingFullLocksType: 'Full reading keeps reading as the only selected type to avoid mixed generation.',
         generate: 'Generate drill',
         regenerate: 'Regenerate',
         generating: 'Generating personalized questions…',
@@ -261,6 +273,7 @@ export function PersonalizedPracticePanel({
   const [questionCount, setQuestionCount] = useState(getDefaultPersonalizedPracticeQuestionCount(defaultMinutes));
   const selectableSections = useMemo(() => getSelectablePersonalizedSections(mode), [mode]);
   const [selectedSections, setSelectedSections] = useState<PersonalizedPracticeSection[]>(selectableSections);
+  const [readingPracticeMode, setReadingPracticeMode] = useState<PersonalizedReadingPracticeMode>('snippet');
   const [practice, setPractice] = useState<PersonalizedPracticeSet | null>(null);
   const [answers, setAnswers] = useState<PersonalizedPracticeAnswers>({});
   const [isGenerating, setIsGenerating] = useState(false);
@@ -302,6 +315,7 @@ export function PersonalizedPracticePanel({
     () => normalizeSectionSelection(selectedSections, selectableSections, maxSectionCount),
     [maxSectionCount, selectableSections, selectedSections]
   );
+  const showReadingMode = activeSections.includes('reading');
   const estimatedMinutes = useMemo(
     () =>
       Math.max(
@@ -313,6 +327,7 @@ export function PersonalizedPracticePanel({
 
   useEffect(() => {
     setSelectedSections(selectableSections.slice(0, 1));
+    setReadingPracticeMode('snippet');
     resetGeneratedPractice();
   }, [pathItem.id, mode, resetGeneratedPractice, selectableSections]);
 
@@ -329,6 +344,10 @@ export function PersonalizedPracticePanel({
 
   const toggleSection = (section: PersonalizedPracticeSection) => {
     if (isGenerating) return;
+
+    if (section !== 'reading' || (section === 'reading' && activeSections.includes('reading') && activeSections.length > 1)) {
+      setReadingPracticeMode('snippet');
+    }
 
     setSelectedSections((prev) => {
       const current = normalizeSectionSelection(prev, selectableSections, maxSectionCount);
@@ -349,6 +368,15 @@ export function PersonalizedPracticePanel({
 
       return [...current, section];
     });
+    resetGeneratedPractice();
+  };
+
+  const handleReadingPracticeModeChange = (nextMode: PersonalizedReadingPracticeMode) => {
+    if (isGenerating || nextMode === readingPracticeMode) return;
+    setReadingPracticeMode(nextMode);
+    if (nextMode === 'full') {
+      setSelectedSections(['reading']);
+    }
     resetGeneratedPractice();
   };
 
@@ -375,6 +403,7 @@ export function PersonalizedPracticePanel({
         language,
         useAi: aiAvailability.available,
         requestedSections: activeSections,
+        readingPracticeMode,
         aiUnavailableReason: language === 'zh' ? aiAvailability.reasonZh : aiAvailability.reasonEn
       });
       setPractice(nextPractice);
@@ -677,6 +706,45 @@ export function PersonalizedPracticePanel({
         </div>
         <p className="mt-2 text-xs leading-6 text-slate-500">{copy.questionTypeHint(maxSectionCount)}</p>
       </div>
+
+      {showReadingMode && (
+        <div className="mt-4 rounded-lg border border-emerald-100 bg-white/75 p-3 shadow-sm">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold text-slate-700">{copy.readingMode}</span>
+            {readingPracticeMode === 'full' && (
+              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                {language === 'zh' ? '阅读专用' : 'Reading only'}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {(['snippet', 'full'] as const).map((item) => {
+              const active = readingPracticeMode === item;
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleReadingPracticeModeChange(item)}
+                  disabled={isGenerating}
+                  className={`inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-lg border-2 px-5 py-2 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 ${
+                    active
+                      ? 'border-emerald-700 bg-emerald-600 text-white shadow-md shadow-emerald-100 ring-4 ring-emerald-100'
+                      : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800'
+                  }`}
+                >
+                  {active && <CheckCircle2 className="h-4 w-4" />}
+                  {item === 'full' ? copy.readingFull : copy.readingSnippet}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-xs leading-6 text-slate-500">{copy.readingModeHint}</p>
+          {readingPracticeMode === 'full' && (
+            <p className="mt-1 text-xs leading-6 text-emerald-700">{copy.readingFullLocksType}</p>
+          )}
+        </div>
+      )}
 
       <div className="mt-5 flex flex-wrap gap-3">
         <button
