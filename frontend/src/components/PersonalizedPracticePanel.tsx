@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ChevronDown, Loader2, MessageCircleQuestion, RotateCcw, Sparkles, Target } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Loader2, MessageCircleQuestion, RotateCcw, SendHorizontal, Sparkles } from 'lucide-react';
+import { buildPersonalizedPracticeFollowupPrompt } from '@/data/aiPrompts';
 import type { SelectedPathItem } from '@/types/dailyStudyTask';
 import type { ExamModeId, LearningProfile, StudyPathPlan } from '@/types/learning';
 import type {
@@ -16,6 +17,7 @@ import { addPracticeRecord, getRecentPracticeRecords } from '@/utils/practiceRec
 import { getPracticeBenchmarkAccuracy } from '@/utils/practiceAnalytics';
 import { adjustProfileWithPractice } from '@/utils/profileAdjustment';
 import { toErrorMessage } from '@/utils/errorMessage';
+import { generateAiText } from '@/utils/aiClient';
 import {
   generatePersonalizedPracticeSet,
   getDefaultPersonalizedPracticeQuestionCount,
@@ -67,8 +69,14 @@ const getCopy = (language: 'zh' | 'en') =>
         correctAnswer: '正确答案',
         explanation: '解析',
         stillStuck: '还不会？',
-        localGuide: '本题精讲',
-        localGuideNote: '以下内容来自题目内置解析，不会再次调用 AI。',
+        followupTitle: '向 AI 追问这道题',
+        followupHint: '输入你的具体疑问，例如“为什么不是 B？”“这个词在句中怎么理解？”',
+        followupPlaceholder: '把你卡住的地方写清楚…',
+        followupAsk: '生成讲解',
+        followupAsking: '正在讲解…',
+        followupEmpty: '请先输入你的问题。',
+        followupAiReply: 'AI 讲解',
+        followupFailed: (reason: string) => `AI 追问暂不可用：${reason}`,
         answerCompare: '答案对照',
         nextStep: '下一步',
         nextStepText: '回看题干关键词、正确答案和解析中的同义替换，再重做同类题 1-2 道。',
@@ -114,8 +122,14 @@ const getCopy = (language: 'zh' | 'en') =>
         correctAnswer: 'Correct answer',
         explanation: 'Explanation',
         stillStuck: 'Still stuck?',
-        localGuide: 'Question guide',
-        localGuideNote: 'This uses the built-in explanation and does not call AI again.',
+        followupTitle: 'Ask AI about this question',
+        followupHint: 'Type your exact confusion, such as “Why not B?” or “How is this word used here?”',
+        followupPlaceholder: 'Describe where you are stuck…',
+        followupAsk: 'Generate help',
+        followupAsking: 'Explaining…',
+        followupEmpty: 'Type your question first.',
+        followupAiReply: 'AI explanation',
+        followupFailed: (reason: string) => `AI follow-up is unavailable: ${reason}`,
         answerCompare: 'Answer check',
         nextStep: 'Next step',
         nextStepText: 'Review the stem keywords, correct answer, and paraphrase in the explanation, then retry 1-2 similar items.',
@@ -243,6 +257,10 @@ export function PersonalizedPracticePanel({
   const [profileMessage, setProfileMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [expandedHelpIds, setExpandedHelpIds] = useState<Record<string, boolean>>({});
+  const [followupInputs, setFollowupInputs] = useState<Record<string, string>>({});
+  const [followupReplies, setFollowupReplies] = useState<Record<string, string>>({});
+  const [followupErrors, setFollowupErrors] = useState<Record<string, string>>({});
+  const [followupLoadingIds, setFollowupLoadingIds] = useState<Record<string, boolean>>({});
 
   const resetGeneratedPractice = useCallback(() => {
     setPractice(null);
@@ -252,6 +270,10 @@ export function PersonalizedPracticePanel({
     setProfileMessage('');
     setErrorMessage('');
     setExpandedHelpIds({});
+    setFollowupInputs({});
+    setFollowupReplies({});
+    setFollowupErrors({});
+    setFollowupLoadingIds({});
   }, []);
 
   const expectedQuestions = useMemo(() => getPersonalizedPracticeQuestionCount(questionCount), [questionCount]);
@@ -313,6 +335,10 @@ export function PersonalizedPracticePanel({
     setProfileMessage('');
     setErrorMessage('');
     setExpandedHelpIds({});
+    setFollowupInputs({});
+    setFollowupReplies({});
+    setFollowupErrors({});
+    setFollowupLoadingIds({});
 
     try {
       const aiAvailability = await checkAiAvailability();
@@ -343,6 +369,62 @@ export function PersonalizedPracticePanel({
 
   const toggleHelp = (questionId: string) => {
     setExpandedHelpIds(prev => ({ ...prev, [questionId]: !prev[questionId] }));
+  };
+
+  const updateFollowupInput = (questionId: string, value: string) => {
+    setFollowupInputs(prev => ({ ...prev, [questionId]: value }));
+    setFollowupErrors(prev => {
+      if (!prev[questionId]) return prev;
+      const next = { ...prev };
+      delete next[questionId];
+      return next;
+    });
+  };
+
+  const handleFollowupSubmit = async (question: PersonalizedPracticeQuestion) => {
+    const userMessage = (followupInputs[question.id] ?? '').trim();
+    if (!userMessage) {
+      setFollowupErrors(prev => ({ ...prev, [question.id]: copy.followupEmpty }));
+      return;
+    }
+
+    setFollowupLoadingIds(prev => ({ ...prev, [question.id]: true }));
+    setFollowupErrors(prev => {
+      const next = { ...prev };
+      delete next[question.id];
+      return next;
+    });
+
+    try {
+      const prompt = buildPersonalizedPracticeFollowupPrompt({
+        language,
+        modeId: mode,
+        question,
+        userAnswer: formatAnswer(answers[question.id], copy.unanswered),
+        correctAnswer: formatAnswer(question.answer, copy.reference),
+        userMessage
+      });
+      const reply = await generateAiText(prompt.userPrompt, {
+        task: 'personalized-practice-followup',
+        systemPrompt: prompt.systemPrompt,
+        maxTokens: 360,
+        temperature: 0.2,
+        timeoutMs: 30000,
+        outputProfile: 'short'
+      });
+      setFollowupReplies(prev => ({ ...prev, [question.id]: reply.trim() }));
+    } catch (error) {
+      setFollowupErrors(prev => ({
+        ...prev,
+        [question.id]: copy.followupFailed(toErrorMessage(error, 'AI request failed'))
+      }));
+    } finally {
+      setFollowupLoadingIds(prev => {
+        const next = { ...prev };
+        delete next[question.id];
+        return next;
+      });
+    }
   };
 
   const toggleMultiAnswer = (question: PersonalizedPracticeQuestion, optionId: string) => {
@@ -680,23 +762,53 @@ export function PersonalizedPracticePanel({
                         />
                       </button>
                       {expandedHelpIds[question.id] && (
-                        <div className="mt-3 space-y-3 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs leading-6 text-slate-800">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 font-semibold text-amber-800">
-                              <MessageCircleQuestion className="h-3.5 w-3.5" />
-                              {copy.localGuide}
-                            </span>
+                        <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs leading-6 text-slate-800">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <p className="inline-flex items-center gap-1 font-semibold text-amber-900">
+                                <MessageCircleQuestion className="h-3.5 w-3.5" />
+                                {copy.followupTitle}
+                              </p>
+                              <p className="mt-1 text-slate-600">{copy.followupHint}</p>
+                            </div>
                             <span className="rounded-full bg-white px-2 py-0.5 text-slate-600">
                               {localizedTag(question.section, language, sectionLabels)}
                             </span>
-                            <span className="rounded-full bg-white px-2 py-0.5 text-slate-600">
-                              {localizedTag(question.difficulty, language, difficultyLabels)}
-                            </span>
                           </div>
-                          <p className="rounded-lg border border-amber-100 bg-white px-3 py-2 text-amber-900">
-                            {copy.localGuideNote}
-                          </p>
-                          <div className="rounded-lg border border-slate-100 bg-white p-3">
+
+                          <textarea
+                            value={followupInputs[question.id] ?? ''}
+                            onChange={event => updateFollowupInput(question.id, event.target.value)}
+                            placeholder={copy.followupPlaceholder}
+                            className="mt-3 min-h-20 w-full resize-none rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm leading-6 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-amber-400 focus:ring-2 focus:ring-amber-100"
+                          />
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void handleFollowupSubmit(question)}
+                              disabled={Boolean(followupLoadingIds[question.id])}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              {followupLoadingIds[question.id] ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <SendHorizontal className="h-3.5 w-3.5" />
+                              )}
+                              {followupLoadingIds[question.id] ? copy.followupAsking : copy.followupAsk}
+                            </button>
+                            {followupErrors[question.id] && (
+                              <span className="text-xs font-medium text-rose-700">{followupErrors[question.id]}</span>
+                            )}
+                          </div>
+
+                          {followupReplies[question.id] && (
+                            <div className="mt-3 rounded-lg border border-emerald-100 bg-white p-3">
+                              <p className="font-semibold text-emerald-800">{copy.followupAiReply}</p>
+                              <p className="mt-1 whitespace-pre-wrap text-slate-700">{followupReplies[question.id]}</p>
+                            </div>
+                          )}
+
+                          <div className="mt-3 rounded-lg border border-slate-100 bg-white p-3">
                             <p className="font-semibold text-slate-950">{copy.answerCompare}</p>
                             <p className="mt-1">
                               {copy.yourAnswer}: {formatAnswer(answers[question.id], copy.unanswered)}
@@ -704,17 +816,9 @@ export function PersonalizedPracticePanel({
                             <p className="mt-1 text-emerald-800">
                               {copy.correctAnswer}: {formatAnswer(question.answer, copy.reference)}
                             </p>
-                          </div>
-                          <div className="rounded-lg border border-slate-100 bg-white p-3">
-                            <p className="font-semibold text-slate-950">{copy.explanation}</p>
-                            <p className="mt-1 text-slate-700">{question.explanation}</p>
-                          </div>
-                          <div className="rounded-lg border border-slate-100 bg-white p-3">
-                            <p className="inline-flex items-center gap-1 font-semibold text-slate-950">
-                              <Target className="h-3.5 w-3.5 text-emerald-600" />
-                              {copy.nextStep}
+                            <p className="mt-1 text-slate-700">
+                              {copy.explanation}: {question.explanation}
                             </p>
-                            <p className="mt-1 text-slate-700">{copy.nextStepText}</p>
                           </div>
                         </div>
                       )}
@@ -745,6 +849,10 @@ export function PersonalizedPracticePanel({
                   setProfileMessage('');
                   setErrorMessage('');
                   setExpandedHelpIds({});
+                  setFollowupInputs({});
+                  setFollowupReplies({});
+                  setFollowupErrors({});
+                  setFollowupLoadingIds({});
                 }}
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300"
               >

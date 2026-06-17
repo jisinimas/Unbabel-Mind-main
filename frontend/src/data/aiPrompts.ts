@@ -1,7 +1,7 @@
 import type { ExamModeId, LearningProfile, PracticeRecord } from '@/types/learning';
 import type { GeneratedResourceArtifact } from '@/types/agentPipeline';
 import type { DiagnosticChoiceSummary, PreStudyDiagnosticResult } from '@/types/preStudyDiagnostic';
-import type { PersonalizedPracticeSection } from '@/types/personalizedPractice';
+import type { PersonalizedPracticeQuestion, PersonalizedPracticeSection } from '@/types/personalizedPractice';
 
 type LearningProfilePromptInput = {
   modeId: ExamModeId;
@@ -100,6 +100,15 @@ type PersonalizedPracticePromptInput = {
 type PersonalizedPracticeRepairPromptInput = {
   originalPrompt: string;
   parseError: string;
+};
+
+type PersonalizedPracticeFollowupPromptInput = {
+  language: 'zh' | 'en';
+  modeId: ExamModeId;
+  question: PersonalizedPracticeQuestion;
+  userAnswer: string;
+  correctAnswer: string;
+  userMessage: string;
 };
 
 type GlobalEnglishAssistantPromptInput = {
@@ -1053,6 +1062,45 @@ export const buildPersonalizedPracticeRepairPrompt = ({
     'Output must start with { and end with }.',
     originalPrompt
   ].join('\n')
+});
+
+export const buildPersonalizedPracticeFollowupPrompt = ({
+  language,
+  modeId,
+  question,
+  userAnswer,
+  correctAnswer,
+  userMessage
+}: PersonalizedPracticeFollowupPromptInput) => ({
+  systemPrompt: [
+    'You are an English exam one-question tutor.',
+    'The learner has already submitted the answer and now asks a specific follow-up.',
+    'Answer the learner question directly first; do not ignore it or repeat a full standard explanation.',
+    'Use only the provided question, context, answer, and explanation.',
+    'Do not reveal other questions, invent evidence, claim official scoring, or recommend unavailable exam modules.',
+    language === 'zh' ? 'Reply in concise Simplified Chinese; English terms may remain.' : 'Reply in concise English.',
+    'No markdown. Keep within 180 Chinese characters or 120 English words.'
+  ].join(' '),
+  userPrompt: [
+    'Task: Answer this learner follow-up for one generated practice question.',
+    `Exam: ${modeId}`,
+    `Section: ${question.section}`,
+    `Type: ${question.questionType}`,
+    `Question: ${compactText(question.stem, 180)}`,
+    question.context ? `Context: ${compactText(question.context, 220)}` : '',
+    `Learner answer: ${compactText(userAnswer || '未作答', 120)}`,
+    `Correct answer: ${compactText(correctAnswer, 120)}`,
+    `Built-in explanation: ${compactText(question.explanation, 180)}`,
+    `Learner follow-up: ${compactUserQuestion(userMessage, 160)}`,
+    '',
+    'Rules:',
+    '- Start by answering the follow-up itself.',
+    '- If the learner asks why wrong, compare learner answer with correct answer.',
+    '- If the learner asks vocabulary/translation, explain only the visible word or sentence.',
+    '- End with one short next action.'
+  ]
+    .filter(Boolean)
+    .join('\n')
 });
 
 export const readingMistakeKeywords = [
