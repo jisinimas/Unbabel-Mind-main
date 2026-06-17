@@ -29,12 +29,9 @@ import { toErrorMessage } from '@/utils/errorMessage';
 import { generateAiText } from '@/utils/aiClient';
 import {
   generatePersonalizedPracticeSet,
-  getDefaultPersonalizedPracticeQuestionCount,
-  getPersonalizedPracticeQuestionCount,
   getPrimaryPracticeSection,
   getSelectablePersonalizedSections,
   isPersonalizedAnswerCorrect,
-  PERSONALIZED_PRACTICE_QUESTION_OPTIONS,
   scorePersonalizedPractice
 } from '@/utils/personalizedPractice';
 import { checkAiAvailability } from '@/utils/tokenCheck';
@@ -56,24 +53,21 @@ const getCopy = (language: 'zh' | 'en') =>
     ? {
         eyebrow: 'AI 个性化加练',
         title: '按画像生成今日加练题',
-        description: '系统会结合画像、路径步骤、最近错题和所选题量生成小题组。提交前不会显示答案。',
-        questionAmount: '题目数量',
-        questionAmountHint: '可选择 1-10 题，系统会按题量控制生成内容。',
+        description: '系统会结合画像、路径步骤、最近错题和所选题型生成 1 道加练题。提交前不会显示答案。',
         questionType: '题目类型',
-        questionTypeHint: (maxCount: number) => `题目类型至少选择 1 项，当前最多选择 ${maxCount} 项。`,
-        selectedTypeCount: (count: number, maxCount: number) => `已选 ${count} 项，最多 ${maxCount} 项`,
+        questionTypeHint: () => '每次选择 1 个题型，AI 会生成一道相关题目。',
+        selectedTypeCount: (count: number) => `已选 ${count} 项`,
         readingMode: '阅读模式',
         readingModeHint: '片段分析适合短段定位；完整阅读会生成整篇原文、题目和提交后的中文参考。',
         readingSnippet: '片段分析',
         readingFull: '完整阅读练习',
-        readingFullLocksType: '完整阅读会自动只保留阅读题型，避免和词汇/翻译混生成。',
         generate: '生成加练题',
         regenerate: '重新生成',
         generating: '正在生成个性化题目…',
         fallback: '当前未使用 AI，已切换到本地轮换题池。',
         fallbackReason: (reason: string) => `原因：${reason}`,
         nonOfficial: 'AI 生成练习题，非官方真题。',
-        questionCount: (count: number) => `预计 ${count} 题`,
+        questionCount: () => '默认 1 题',
         submit: '提交并查看解析',
         submitted: '今日加练已完成',
         score: (correct: number, total: number) => `得分 ${correct} / ${total}`,
@@ -118,26 +112,22 @@ const getCopy = (language: 'zh' | 'en') =>
         eyebrow: 'AI personalized practice',
         title: 'Generate today’s targeted drill',
         description:
-          'The system uses your profile, path step, recent mistakes, and selected question count to generate a short drill. Answers stay hidden before submission.',
-        questionAmount: 'Question count',
-        questionAmountHint: 'Choose 1-10 questions. The generator will follow this count.',
+          'The system uses your profile, path step, recent mistakes, and selected type to generate one targeted question. Answers stay hidden before submission.',
         questionType: 'Question type',
-        questionTypeHint: (maxCount: number) =>
-          `Choose at least 1 type, up to ${maxCount} type${maxCount > 1 ? 's' : ''}.`,
-        selectedTypeCount: (count: number, maxCount: number) => `${count} selected, max ${maxCount}`,
+        questionTypeHint: () => 'Choose one type. AI will generate one related question.',
+        selectedTypeCount: (count: number) => `${count} selected`,
         readingMode: 'Reading mode',
         readingModeHint:
           'Snippet analysis keeps the previous short-passage format. Full reading generates a full passage, questions, and Chinese references after submission.',
         readingSnippet: 'Snippet analysis',
         readingFull: 'Full reading drill',
-        readingFullLocksType: 'Full reading keeps reading as the only selected type to avoid mixed generation.',
         generate: 'Generate drill',
         regenerate: 'Regenerate',
         generating: 'Generating personalized questions…',
         fallback: 'AI drill is unavailable, so local template questions were used.',
         fallbackReason: (reason: string) => `Reason: ${reason}`,
         nonOfficial: 'AI-generated practice, not official exam material.',
-        questionCount: (count: number) => `${count} questions expected`,
+        questionCount: () => '1 question',
         submit: 'Submit and review',
         submitted: 'Today’s drill completed',
         score: (correct: number, total: number) => `Score ${correct} / ${total}`,
@@ -216,9 +206,6 @@ const difficultyLabels: Record<string, { zh: string; en: string }> = {
 const localizedTag = (value: string, language: 'zh' | 'en', labels: Record<string, { zh: string; en: string }>) =>
   labels[value]?.[language] ?? value;
 
-const getMaxSectionCount = (questionCount: number, availableCount: number) =>
-  Math.min(questionCount >= 3 ? 3 : questionCount, availableCount);
-
 const normalizeSectionSelection = (
   selected: PersonalizedPracticeSection[],
   selectable: PersonalizedPracticeSection[],
@@ -264,13 +251,11 @@ export function PersonalizedPracticePanel({
   profile,
   plan,
   pathItem,
-  defaultMinutes,
   isCompletedToday,
   onProfileChange,
   onCheckin
 }: PersonalizedPracticePanelProps) {
   const copy = getCopy(language);
-  const [questionCount, setQuestionCount] = useState(getDefaultPersonalizedPracticeQuestionCount(defaultMinutes));
   const selectableSections = useMemo(() => getSelectablePersonalizedSections(mode), [mode]);
   const [selectedSections, setSelectedSections] = useState<PersonalizedPracticeSection[]>(selectableSections);
   const [readingPracticeMode, setReadingPracticeMode] = useState<PersonalizedReadingPracticeMode>('snippet');
@@ -306,11 +291,8 @@ export function PersonalizedPracticePanel({
     setFollowupLoadingIds({});
   }, []);
 
-  const expectedQuestions = useMemo(() => getPersonalizedPracticeQuestionCount(questionCount), [questionCount]);
-  const maxSectionCount = useMemo(
-    () => getMaxSectionCount(expectedQuestions, selectableSections.length),
-    [expectedQuestions, selectableSections.length]
-  );
+  const expectedQuestions = 1;
+  const maxSectionCount = Math.min(1, selectableSections.length);
   const activeSections = useMemo(
     () => normalizeSectionSelection(selectedSections, selectableSections, maxSectionCount),
     [maxSectionCount, selectableSections, selectedSections]
@@ -331,43 +313,14 @@ export function PersonalizedPracticePanel({
     resetGeneratedPractice();
   }, [pathItem.id, mode, resetGeneratedPractice, selectableSections]);
 
-  const handleQuestionCountChange = (count: number) => {
-    if (isGenerating || count === questionCount) return;
-    const nextMaxSectionCount = getMaxSectionCount(
-      getPersonalizedPracticeQuestionCount(count),
-      selectableSections.length
-    );
-    setQuestionCount(count);
-    setSelectedSections((prev) => normalizeSectionSelection(prev, selectableSections, nextMaxSectionCount));
-    resetGeneratedPractice();
-  };
-
   const toggleSection = (section: PersonalizedPracticeSection) => {
     if (isGenerating) return;
 
-    if (section !== 'reading' || (section === 'reading' && activeSections.includes('reading') && activeSections.length > 1)) {
+    if (section !== 'reading') {
       setReadingPracticeMode('snippet');
     }
 
-    setSelectedSections((prev) => {
-      const current = normalizeSectionSelection(prev, selectableSections, maxSectionCount);
-
-      if (current.includes(section)) {
-        if (current.length <= 1) return current;
-
-        return current.filter((item) => item !== section);
-      }
-
-      if (maxSectionCount <= 1) {
-        return [section];
-      }
-
-      if (current.length >= maxSectionCount) {
-        return current;
-      }
-
-      return [...current, section];
-    });
+    setSelectedSections([section]);
     resetGeneratedPractice();
   };
 
@@ -641,43 +594,15 @@ export function PersonalizedPracticePanel({
           <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-600">{copy.description}</p>
         </div>
         <span className="rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-emerald-700">
-          {copy.questionCount(expectedQuestions)}
+          {copy.questionCount()}
         </span>
       </div>
 
       <div className="mt-5 rounded-lg border border-emerald-100 bg-white/75 p-3 shadow-sm">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <span className="text-sm font-semibold text-slate-700">{copy.questionAmount}</span>
-          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-            {copy.questionCount(expectedQuestions)}
-          </span>
-        </div>
-        <div className="grid grid-cols-5 gap-2 sm:flex sm:flex-wrap sm:gap-3">
-          {PERSONALIZED_PRACTICE_QUESTION_OPTIONS.map((count) => (
-            <button
-              key={count}
-              type="button"
-              onClick={() => handleQuestionCountChange(count)}
-              disabled={isGenerating}
-              className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg border-2 px-4 py-2 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 ${
-                questionCount === count
-                  ? 'border-emerald-700 bg-emerald-600 text-white shadow-md shadow-emerald-100 ring-4 ring-emerald-100'
-                  : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800'
-              }`}
-            >
-              {questionCount === count && <CheckCircle2 className="h-4 w-4" />}
-              {language === 'zh' ? `${count}题` : `${count}`}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-xs leading-6 text-slate-500">{copy.questionAmountHint}</p>
-      </div>
-
-      <div className="mt-4 rounded-lg border border-emerald-100 bg-white/75 p-3 shadow-sm">
-        <div className="mb-3 flex items-center justify-between gap-3">
           <span className="text-sm font-semibold text-slate-700">{copy.questionType}</span>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-            {copy.selectedTypeCount(activeSections.length, maxSectionCount)}
+            {copy.selectedTypeCount(activeSections.length)}
           </span>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -689,9 +614,7 @@ export function PersonalizedPracticePanel({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => toggleSection(section)}
-                disabled={
-                  isGenerating || (!isActive && activeSections.length >= maxSectionCount && maxSectionCount > 1)
-                }
+                disabled={isGenerating}
                 className={`inline-flex min-h-12 min-w-24 items-center justify-center gap-2 rounded-lg border-2 px-5 py-2 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 ${
                   isActive
                     ? 'border-emerald-700 bg-emerald-600 text-white shadow-md shadow-emerald-100 ring-4 ring-emerald-100'
@@ -704,7 +627,7 @@ export function PersonalizedPracticePanel({
             );
           })}
         </div>
-        <p className="mt-2 text-xs leading-6 text-slate-500">{copy.questionTypeHint(maxSectionCount)}</p>
+        <p className="mt-2 text-xs leading-6 text-slate-500">{copy.questionTypeHint()}</p>
       </div>
 
       {showReadingMode && (
@@ -740,9 +663,6 @@ export function PersonalizedPracticePanel({
             })}
           </div>
           <p className="mt-2 text-xs leading-6 text-slate-500">{copy.readingModeHint}</p>
-          {readingPracticeMode === 'full' && (
-            <p className="mt-1 text-xs leading-6 text-emerald-700">{copy.readingFullLocksType}</p>
-          )}
         </div>
       )}
 
