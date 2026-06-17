@@ -1,0 +1,28 @@
+[
+  {
+    "type": "intro",
+    "text": "Questions 1-2. Read the CET-4 passage and choose the best answer."
+  },
+  {
+    "type": "single",
+    "number": 1,
+    "question": "What does the passage mainly suggest about study time?",
+    "options": [
+      "A. Longer study hours always produce better results",
+      "B. Focused and well-reviewed study is more effective",
+      "C. Students should avoid using all digital tools",
+      "D. Mistakes are not important after class"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 2,
+    "question": "According to the passage, when can vocabulary apps be useful?",
+    "options": [
+      "A. When students copy all materials into the app",
+      "B. When students review words regularly and use them in sentences",
+      "C. When students keep switching between messages and lessons",
+      "D. When students study without setting a goal"
+    ]
+  }
+]

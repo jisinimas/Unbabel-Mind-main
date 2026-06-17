@@ -38,7 +38,8 @@ export default function ReadingPage() {
   const [questionHighlights, setQuestionHighlights] = useState<Highlight[]>([]);
   const isInitialLoad = useRef(true);
   const { timeFormatted } = useTimer({ resetKey: `${id}:${type}` });
-  const maxQuestionType = id === '30' ? 1 : 4;
+  const singlePassageIds = new Set(['30', '40', '41']);
+  const maxQuestionType = singlePassageIds.has(id) ? 1 : 4;
   const readingStages: Record<number, string> = {
     1: 'Preview & skim',
     2: 'Locate details',

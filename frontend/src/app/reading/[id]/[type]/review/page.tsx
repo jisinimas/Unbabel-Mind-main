@@ -303,11 +303,14 @@ export default function ReviewPage() {
   }, [questions, results, evidence, copy, language]);
 
   const handleNavigation = (direction: 'back' | 'next') => {
+    const singlePassageIds = new Set(['30', '40', '41']);
+    const maxQuestionType = singlePassageIds.has(id) ? 1 : 4;
+
     if (direction === 'back') {
       router.push('/dashboard?tab=Reading');
     } else {
       const nextType = Number(type) + 1;
-      if (nextType >= 1 && nextType <= 4) {
+      if (nextType >= 1 && nextType <= maxQuestionType) {
         router.push(`/reading/${id}/${nextType}`);
       }
     }
@@ -447,6 +450,8 @@ export default function ReviewPage() {
   const scorePercent = totalQuestions ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
   const highlightCount = highlights.length;
   const stageLabel = copy.stages[Number(type)] || copy.fallbackStage;
+  const singlePassageIds = new Set(['30', '40', '41']);
+  const maxQuestionType = singlePassageIds.has(id) ? 1 : 4;
 
   return (
     <div className="app-page min-h-screen text-slate-900">
@@ -682,9 +687,9 @@ export default function ReviewPage() {
             </button>
             <button
               onClick={() => handleNavigation('next')}
-              disabled={type === '3'}
+              disabled={Number(type) >= maxQuestionType}
               className={`inline-flex items-center gap-2 rounded-full border px-6 py-2 text-sm font-semibold transition ${
-                type === '3'
+                Number(type) >= maxQuestionType
                   ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
                   : 'border-slate-200 bg-slate-950 text-white hover:bg-slate-800'
               }`}

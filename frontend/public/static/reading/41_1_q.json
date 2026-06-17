@@ -1,0 +1,28 @@
+[
+  {
+    "type": "intro",
+    "text": "Questions 1-2. Read the CET-6 passage and choose the best answer."
+  },
+  {
+    "type": "single",
+    "number": 1,
+    "question": "What is the author's view of building more roads?",
+    "options": [
+      "A. It is the only practical way to reduce congestion",
+      "B. It may fail because new road space can attract more drivers",
+      "C. It is more effective than improving public transport",
+      "D. It will immediately make cities more sustainable"
+    ]
+  },
+  {
+    "type": "single",
+    "number": 2,
+    "question": "Why does the passage emphasize reliable public transport?",
+    "options": [
+      "A. It makes greener travel choices practical for daily commuters",
+      "B. It removes the need for subway lines in large cities",
+      "C. It proves that citizens do not care about environmental goals",
+      "D. It allows travelers to avoid planning their routes"
+    ]
+  }
+]

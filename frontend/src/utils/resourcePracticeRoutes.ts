@@ -32,21 +32,21 @@ const vocabularyReviewHref = (mode: ExamModeId) => `/vocabulary/review?mode=${mo
 const practiceRouteTable: Record<ExamModeId, Partial<Record<string, PracticeRoute>>> = {
   cet4: {
     vocabulary: ready(vocabularyReviewHref('cet4'), '进入四级词汇卡组', 'Open CET-4 vocabulary deck'),
-    reading: ready('/reading/30/1', '进入阅读练习', 'Open reading practice'),
+    reading: ready('/reading/40/1', '进入四级阅读练习', 'Open CET-4 reading practice'),
     listening: ready('/listening/30/1', '进入听力练习', 'Open listening practice'),
     writing: ready('/writing/30/1', '进入写作练习', 'Open writing practice'),
-    translation: ready('/writing/30/1', '进入翻译练习', 'Open translation practice'),
-    quiz: ready('/reading/30/1', '进入模拟练习', 'Open mock practice'),
-    cloze: ready('/reading/30/1', '进入完形练习', 'Open cloze practice')
+    translation: ready('/writing/40/2', '进入四级翻译练习', 'Open CET-4 translation practice'),
+    quiz: ready('/reading/40/1', '进入模拟练习', 'Open mock practice'),
+    cloze: ready('/reading/40/1', '进入完形练习', 'Open cloze practice')
   },
   cet6: {
     vocabulary: ready(vocabularyReviewHref('cet6'), '进入六级词汇卡组', 'Open CET-6 vocabulary deck'),
-    reading: ready('/reading/30/1', '进入阅读练习', 'Open reading practice'),
+    reading: ready('/reading/41/1', '进入六级阅读练习', 'Open CET-6 reading practice'),
     listening: ready('/listening/30/1', '进入听力练习', 'Open listening practice'),
     writing: ready('/writing/30/1', '进入写作练习', 'Open writing practice'),
-    translation: ready('/writing/30/1', '进入翻译练习', 'Open translation practice'),
-    quiz: ready('/reading/30/1', '进入模拟练习', 'Open mock practice'),
-    cloze: ready('/reading/30/1', '进入完形练习', 'Open cloze practice')
+    translation: ready('/writing/41/2', '进入六级翻译练习', 'Open CET-6 translation practice'),
+    quiz: ready('/reading/41/1', '进入模拟练习', 'Open mock practice'),
+    cloze: ready('/reading/41/1', '进入完形练习', 'Open cloze practice')
   },
   postgrad: {
     vocabulary: ready(vocabularyReviewHref('postgrad'), '进入考研词汇卡组', 'Open postgraduate vocabulary deck'),

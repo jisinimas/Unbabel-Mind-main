@@ -26,6 +26,7 @@ export default function WritingPage() {
   const passageId = Number(id);
   const questionType = Number(type);
   const localStorageKey = `writing-answers-${id}-${type}`;
+  const isCETTranslation = (id === '40' || id === '41') && type === '2';
   const writingStages: Record<number, string> = {
     1: 'Outline sketch',
     2: 'Body build',
@@ -143,7 +144,7 @@ export default function WritingPage() {
   }
 
   const words = wordCount(essay);
-  const stageLabel = writingStages[questionType] || 'Calm drafting';
+  const stageLabel = isCETTranslation ? '段落翻译' : writingStages[questionType] || 'Calm drafting';
 
   return (
     <>
@@ -166,8 +167,8 @@ export default function WritingPage() {
 
       <PracticePageShell
         backHref="/dashboard?tab=Writing"
-        eyebrow="Writing practice"
-        title={`Task ${passageId}`}
+        eyebrow={isCETTranslation ? 'Translation practice' : 'Writing practice'}
+        title={isCETTranslation ? passageTitle : `Task ${passageId}`}
         subtitle={stageLabel}
         stats={[
           {
