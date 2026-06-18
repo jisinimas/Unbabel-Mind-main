@@ -11,6 +11,7 @@ export type WritingRating = {
   lexicalResource: number;
   grammaticalRangeAccuracy: number;
   feedback?: string;
+  referenceTranslation?: string;
 };
 
 export type WritingRatingResponse = {
@@ -18,6 +19,7 @@ export type WritingRatingResponse = {
   averageScore: number;
   finalScore: number;
   feedback: string;
+  referenceTranslation?: string;
 };
 
 export const calculateWritingScore = (rating: WritingRating): { averageScore: number; finalScore: number } => {

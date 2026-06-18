@@ -48,6 +48,11 @@ type WritingRatingPromptInput = {
   language: 'zh' | 'en';
 };
 
+type TranslationReferencePromptInput = {
+  writingPrompt: string;
+  language: 'zh' | 'en';
+};
+
 type SkillReviewWrongItem = {
   number?: number;
   type?: string;
@@ -1509,6 +1514,7 @@ export const buildTranslationRatingPrompt = ({ writingPrompt, essay, language }:
     systemPrompt: [
       'You are a CET and postgraduate English translation reviewer.',
       'Evaluate Chinese-to-English translation practice, not IELTS writing.',
+      'Always provide one reference English translation based only on the Chinese source.',
       'First validate whether the student text is a meaningful English translation.',
       'If it is too short, random, mostly digits/symbols, copied Chinese, or unrelated, give 0-2 only.',
       'Never praise content that is not explicitly present in the student translation.',
@@ -1522,8 +1528,27 @@ export const buildTranslationRatingPrompt = ({ writingPrompt, essay, language }:
       `Student translation: ${compactText(essay, 1200)}`,
       'Map scores to JSON fields: taskAchievement=fidelity, coherenceCohesion=completeness, lexicalResource=natural expression, grammaticalRangeAccuracy=grammar accuracy.',
       'Validation rule: fewer than 8 English words, random letters/digits, copied Chinese, or unrelated content => all scores 0-2.',
+      'referenceTranslation must be a complete English reference answer for the Chinese source, regardless of student quality.',
       'Respond ONLY:',
-      '{"taskAchievement":X.X,"coherenceCohesion":X.X,"lexicalResource":X.X,"grammaticalRangeAccuracy":X.X,"feedback":"..."}'
+      '{"taskAchievement":X.X,"coherenceCohesion":X.X,"lexicalResource":X.X,"grammaticalRangeAccuracy":X.X,"feedback":"...","referenceTranslation":"..."}'
+    ].join('\n\n')
+  };
+};
+
+export const buildTranslationReferencePrompt = ({ writingPrompt, language }: TranslationReferencePromptInput) => {
+  const noteLanguage = language === 'zh' ? 'Simplified Chinese' : 'English';
+
+  return {
+    systemPrompt: [
+      'You are a CET and postgraduate Chinese-to-English translation teacher.',
+      'Generate one complete reference English translation based only on the Chinese source.',
+      'Do not evaluate the student, do not add explanations, and do not invent details.',
+      `If a short note is necessary, write it in ${noteLanguage}.`,
+      'Output only the reference translation text, no markdown.'
+    ].join(' '),
+    userPrompt: [
+      `Chinese source and task: ${compactText(writingPrompt, 900)}`,
+      'Please provide a natural, exam-appropriate English reference translation.'
     ].join('\n\n')
   };
 };

@@ -190,6 +190,7 @@ export default function WritingReviewPage() {
       };
   const stageLabel = reviewLabels.stageLabel;
   const isLastSet = Number(type) >= 4;
+  const referenceTranslationTitle = language === 'zh' ? '参考译文' : 'Reference translation';
 
   return (
     <div className="app-page min-h-screen text-slate-900">
@@ -312,6 +313,17 @@ export default function WritingReviewPage() {
                       </p>
                     </div>
                   </div>
+                  {isTranslationTask && (
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950">
+                      <h3 className="mb-2 font-semibold">{referenceTranslationTitle}</h3>
+                      <div className="whitespace-pre-wrap leading-7">
+                        {rating.referenceTranslation ||
+                          (language === 'zh'
+                            ? '参考译文暂不可用。'
+                            : 'Reference translation is temporarily unavailable.')}
+                      </div>
+                    </div>
+                  )}
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                     <h3 className="mb-2 font-semibold text-slate-950">{copy.detailedFeedback}</h3>
                     <div className="whitespace-pre-wrap">{rating.feedback}</div>

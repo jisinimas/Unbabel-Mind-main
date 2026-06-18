@@ -1,7 +1,7 @@
 import { WritingSubmission, WritingRating, WritingRatingResponse, calculateWritingScore } from '@/types/writing';
 import { generateAiText } from '@/utils/aiClient';
 import { getSafeExerciseResourceUrl } from '@/utils/staticResources';
-import { buildTranslationRatingPrompt, buildWritingRatingPrompt } from '@/data/aiPrompts';
+import { buildTranslationRatingPrompt, buildTranslationReferencePrompt, buildWritingRatingPrompt } from '@/data/aiPrompts';
 import { parseAiJson } from '@/utils/parseAiJson';
 
 export const loadWritingPrompt = async (id: string, type: string): Promise<{ title: string; content: string }> => {
@@ -71,20 +71,26 @@ const normalizeRatingResponse = (
     rating: validRating,
     averageScore,
     finalScore,
-    feedback: rating.feedback || fallbackFeedback
+    feedback: rating.feedback || fallbackFeedback,
+    referenceTranslation:
+      typeof rating.referenceTranslation === 'string' && rating.referenceTranslation.trim()
+        ? rating.referenceTranslation.trim()
+        : undefined
   };
 };
 
-const zeroRatingResponse = (feedback: string): WritingRatingResponse => ({
+const zeroRatingResponse = (feedback: string, referenceTranslation?: string): WritingRatingResponse => ({
   rating: {
     taskAchievement: 0,
     coherenceCohesion: 0,
     lexicalResource: 0,
-    grammaticalRangeAccuracy: 0
+    grammaticalRangeAccuracy: 0,
+    referenceTranslation
   },
   averageScore: 0,
   finalScore: 0,
-  feedback
+  feedback,
+  referenceTranslation
 });
 
 const invalidTranslationFeedback = (language: 'zh' | 'en') =>
@@ -113,6 +119,34 @@ const isInvalidTranslationSubmission = (translation: string): boolean => {
     chineseChars > 0 ||
     randomTokenCount >= Math.max(2, Math.ceil(englishWords.length / 2))
   );
+};
+
+const unavailableReferenceTranslation = (language: 'zh' | 'en') =>
+  language === 'zh' ? '参考译文暂不可用。' : 'Reference translation is temporarily unavailable.';
+
+const getTranslationReference = async (
+  prompt: string,
+  language: 'zh' | 'en'
+): Promise<string> => {
+  try {
+    const referencePrompt = buildTranslationReferencePrompt({
+      writingPrompt: prompt,
+      language
+    });
+
+    const text = await generateAiText(referencePrompt.userPrompt, {
+      task: 'translation-reference',
+      systemPrompt: referencePrompt.systemPrompt,
+      maxTokens: 420,
+      temperature: 0.12,
+      timeoutMs: 28000
+    });
+
+    return text.replace(/^["“”]+|["“”]+$/g, '').trim() || unavailableReferenceTranslation(language);
+  } catch (error) {
+    console.warn('Translation reference used fallback:', error);
+    return unavailableReferenceTranslation(language);
+  }
 };
 
 export const getWritingRating = async (
@@ -159,7 +193,8 @@ export const getTranslationRating = async (
 ): Promise<WritingRatingResponse> => {
   try {
     if (isInvalidTranslationSubmission(translation)) {
-      return zeroRatingResponse(invalidTranslationFeedback(language));
+      const referenceTranslation = await getTranslationReference(prompt, language);
+      return zeroRatingResponse(invalidTranslationFeedback(language), referenceTranslation);
     }
 
     const ratingPrompt = buildTranslationRatingPrompt({
@@ -176,22 +211,33 @@ export const getTranslationRating = async (
       temperature: 0.15
     });
     const rating = parseAiJson<WritingRating>(text);
-    return normalizeRatingResponse(rating, 10, language === 'zh' ? '暂无翻译反馈。' : 'No translation feedback provided.');
+    const normalized = normalizeRatingResponse(
+      rating,
+      10,
+      language === 'zh' ? '暂无翻译反馈。' : 'No translation feedback provided.'
+    );
+    return {
+      ...normalized,
+      referenceTranslation: normalized.referenceTranslation || (await getTranslationReference(prompt, language))
+    };
   } catch (error) {
     console.warn('Translation rating used fallback:', error);
+    const referenceTranslation = await getTranslationReference(prompt, language);
     return {
       rating: {
         taskAchievement: 0,
         coherenceCohesion: 0,
         lexicalResource: 0,
-        grammaticalRangeAccuracy: 0
+        grammaticalRangeAccuracy: 0,
+        referenceTranslation
       },
       averageScore: 0,
       finalScore: 0,
       feedback:
         language === 'zh'
           ? `翻译点评暂不可用：${error instanceof Error ? error.message : '未知错误'}`
-          : `Translation review unavailable: ${error instanceof Error ? error.message : 'Unknown error'}`
+          : `Translation review unavailable: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      referenceTranslation
     };
   }
 };
