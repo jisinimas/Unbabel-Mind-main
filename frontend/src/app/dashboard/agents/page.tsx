@@ -18,7 +18,7 @@ const AgentsPageContent = () => {
   const { activeMode, handleModeChange, hydrated } = studio;
   const requestedMode = normalizeExamMode(searchParams.get('mode') ?? activeMode);
 
-  usePageTitle(language === 'zh' ? 'English Atlas · 多智能体资源生成' : 'English Atlas · Multi-agent generation');
+  usePageTitle(language === 'zh' ? 'English Atlas · 多智能体协同中心' : 'English Atlas · Multi-agent center');
 
   useEffect(() => {
     if (hydrated && requestedMode !== activeMode) {
@@ -30,15 +30,15 @@ const AgentsPageContent = () => {
     language === 'zh'
       ? {
           eyebrow: '多智能体',
-          title: '多智能体资源生成',
-          description: '运行诊断、规划、资源、辅导、批改与安全六段流水线，生成可进入练习的资源包。',
-          backResources: '返回工作台查看资源卡片'
+          title: '多智能体协同中心',
+          description: '集中展示画像、路径、资源、辅导、批改与安全智能体如何共同完成个性化学习闭环。',
+          backResources: '返回工作台'
         }
       : {
           eyebrow: 'Multi-agent',
-          title: 'Multi-agent resource generation',
-          description: 'Run the six-stage pipeline to generate practice-ready resource packs from your profile.',
-          backResources: 'Back to workspace resource deck'
+          title: 'Multi-agent coordination center',
+          description: 'See how profile, path, resource, tutoring, review, and safety agents drive the learning loop.',
+          backResources: 'Back to workspace'
         };
 
   return (
@@ -70,6 +70,7 @@ const AgentsPageContent = () => {
 
       <AgentPipelinePanel
         language={language}
+        mode={activeMode}
         isGenerating={studio.isGenerating}
         activeStage={studio.activeStage}
         completedStages={studio.completedStages}

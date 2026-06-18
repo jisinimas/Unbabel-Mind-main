@@ -61,15 +61,15 @@ export function DashboardStudioModules({
           portraitSummary: `目标 ${profile.targetScore}，当前最弱维度 ${weakestLabel}，优势 ${profile.strengths[0] ?? '待补充'}。`,
           portraitAction: '查看完整画像',
           agentsEyebrow: '多智能体',
-          agentsTitle: '多智能体资源生成',
+          agentsTitle: '多智能体协同中心',
           agentsSummary: generatedPack
             ? generatedPack.generatedBy === 'ai' || generatedPack.generatedBy === 'mixed'
-              ? `已生成 ${generatedPack.resources.length} 份资源，安全审核${generatedPack.safetyReview.passed ? '通过' : '待复核'}。`
-              : `已生成本地演示资源包（${generatedPack.resources.length} 份），可重新触发生成。`
-            : '按画像运行诊断、规划、资源、辅导、批改与安全六段流水线。',
-          agentsReady: '已生成',
-          agentsPending: '未生成',
-          agentsAction: '进入生成',
+              ? `六智能体已打通，当前保留 ${generatedPack.resources.length} 份资源产物，安全审核${generatedPack.safetyReview.passed ? '通过' : '待复核'}。`
+              : `六智能体已打通，本地演示资源产物 ${generatedPack.resources.length} 份。`
+            : '查看诊断、规划、资源、辅导、批改与安全智能体如何协同。',
+          agentsReady: '已接入',
+          agentsPending: '待查看',
+          agentsAction: '查看协同',
           pathEyebrow: '学习路径',
           pathTitle: '学习路径规划',
           pathSummary: activeStudyPathPlan
@@ -96,15 +96,15 @@ export function DashboardStudioModules({
           portraitSummary: `Target ${profile.targetScore}, weakest ${weakestLabel}, strength ${profile.strengths[0] ?? 'TBD'}.`,
           portraitAction: 'Open profile',
           agentsEyebrow: 'Multi-agent',
-          agentsTitle: 'Multi-agent resource generation',
+          agentsTitle: 'Multi-agent coordination center',
           agentsSummary: generatedPack
             ? generatedPack.generatedBy === 'ai' || generatedPack.generatedBy === 'mixed'
-              ? `${generatedPack.resources.length} resources generated; safety ${generatedPack.safetyReview.passed ? 'passed' : 'review needed'}.`
-              : `Local demo pack ready (${generatedPack.resources.length} resources). Run again for AI output.`
-            : 'Run diagnostic, planning, resources, coaching, review, and safety agents.',
-          agentsReady: 'Generated',
-          agentsPending: 'Not generated',
-          agentsAction: 'Open pipeline',
+              ? `Six agents are wired; ${generatedPack.resources.length} artifacts stored and safety ${generatedPack.safetyReview.passed ? 'passed' : 'needs review'}.`
+              : `Six agents are wired with ${generatedPack.resources.length} local demo artifacts.`
+            : 'See how diagnostic, planning, resource, tutoring, review, and safety agents coordinate.',
+          agentsReady: 'Wired',
+          agentsPending: 'Open',
+          agentsAction: 'View agents',
           pathEyebrow: 'Learning path',
           pathTitle: 'Learning path planning',
           pathSummary: activeStudyPathPlan

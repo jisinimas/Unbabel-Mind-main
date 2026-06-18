@@ -165,6 +165,8 @@ export const interfaceTranslations: TranslationPair[] = [
   { zh: '智能体流程', en: 'Agent pipeline' },
   { zh: 'Multi-agent resource generation', en: 'Multi-agent resource generation' },
   { zh: '多智能体资源生成', en: 'Multi-agent resource generation' },
+  { zh: '多智能体协同中心', en: 'Multi-agent coordination center' },
+  { zh: '刷新协同证据', en: 'Refresh evidence' },
   { zh: '生成资源包', en: 'Generate pack' },
   { zh: '正在生成', en: 'Generating' },
   { zh: '已完成', en: 'done' },
