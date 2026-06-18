@@ -28,13 +28,13 @@ const LearningPathPageContent = () => {
     language === 'zh'
       ? {
           eyebrow: '学习路径',
-          title: '学习路径完整规划',
-          description: '查看阶段路径、选择今日任务、完成打卡；如需重新生成路径请前往画像页设置考试日期。'
+          title: '题型思维导图规划',
+          description: '按考试题型、学前画像和临考天数分配每日学习时间，点击节点即可生成今日任务并完成打卡。'
         }
       : {
           eyebrow: 'Learning path',
-          title: 'Full learning path planning',
-          description: 'Review path phases, pick today’s task, and check in. Regenerate the plan on the profile page.'
+          title: 'Question-type mind map planning',
+          description: 'Allocate daily study time by exam task type, diagnostic profile, and days left. Click a node to plan today’s tasks.'
         };
 
   return (
