@@ -40,11 +40,13 @@ const getCopy = (language: 'zh' | 'en') =>
         title: '学习前摸底',
         description: '正式学习前先用选项题确认基础、行为和薄弱项。系统会生成初始画像，并推荐优先入口。',
         resultTitle: '摸底画像',
-        startAgain: '重新摸底',
+        startAgain: '清空重做',
         submit: '生成摸底画像',
+        updateSubmit: '更新摸底画像',
         generating: '正在生成摸底画像...',
         fallback: 'AI 摸底暂不可用，已使用本地规则生成基础画像。',
         incomplete: '请先完成所有摸底题。',
+        changed: '选项已变更，请重新生成以更新画像。',
         selected: '已选',
         single: '单选',
         multi: '可多选',
@@ -66,11 +68,13 @@ const getCopy = (language: 'zh' | 'en') =>
         description:
           'Answer option-based questions before learning starts. The system builds an initial profile and recommends priority modules.',
         resultTitle: 'Diagnostic profile',
-        startAgain: 'Retake',
+        startAgain: 'Clear and retake',
         submit: 'Generate profile',
+        updateSubmit: 'Update profile',
         generating: 'Generating profile...',
         fallback: 'AI diagnostic is unavailable, so a local profile was generated.',
         incomplete: 'Please complete all diagnostic questions first.',
+        changed: 'Choices changed. Regenerate the profile to update the result.',
         selected: 'Selected',
         single: 'Single choice',
         multi: 'Multiple choice',
@@ -101,12 +105,14 @@ export function PreStudyDiagnosticPanel({
   const [result, setResult] = useState<PreStudyDiagnosticResult | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [message, setMessage] = useState('');
+  const [hasEditedAfterResult, setHasEditedAfterResult] = useState(false);
 
   useEffect(() => {
     const stored = loadPreStudyDiagnostic(mode);
     setChoices(stored.choices);
     setResult(stored.result);
     setMessage('');
+    setHasEditedAfterResult(false);
   }, [mode]);
 
   const completed = hasCompletedDiagnosticChoices(mode, choices);
@@ -126,6 +132,9 @@ export function PreStudyDiagnosticPanel({
         [questionId]: nextSelected
       };
       savePreStudyDiagnostic(mode, { choices: nextChoices, result });
+      if (result) {
+        setHasEditedAfterResult(true);
+      }
       return nextChoices;
     });
   };
@@ -189,6 +198,7 @@ export function PreStudyDiagnosticPanel({
     savePreStudyDiagnostic(mode, { choices, result: nextResult });
     applyResultToProfile(nextResult);
     setMessage(usedFallback || nextResult.generatedBy === 'local' ? copy.fallback : '');
+    setHasEditedAfterResult(false);
     setIsGenerating(false);
   };
 
@@ -197,6 +207,7 @@ export function PreStudyDiagnosticPanel({
     setChoices({});
     setResult(null);
     setMessage('');
+    setHasEditedAfterResult(false);
   };
 
   return (
@@ -235,83 +246,87 @@ export function PreStudyDiagnosticPanel({
         </div>
       )}
 
-      {!result ? (
-        <>
-          <div className="mt-5 grid gap-4 lg:grid-cols-2">
-            {questions.map((question, index) => {
-              const selected = choices[question.id] ?? [];
-              return (
-                <article key={question.id} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-semibold text-emerald-700">
-                        {language === 'zh' ? `第 ${index + 1} 题` : `Question ${index + 1}`}
-                      </p>
-                      <h3 className="mt-2 text-lg font-semibold text-slate-950">
-                        {language === 'zh' ? question.title : question.titleEn}
-                      </h3>
-                      <p className="mt-2 text-sm leading-6 text-slate-600">
-                        {language === 'zh' ? question.prompt : question.promptEn}
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-500">
-                      {question.multi ? copy.multi : copy.single}
-                    </span>
-                  </div>
+      {hasEditedAfterResult && (
+        <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {copy.changed}
+        </div>
+      )}
 
-                  <div className="mt-4 grid gap-2">
-                    {question.options.map(option => {
-                      const active = selected.includes(option.id);
-                      return (
-                        <button
-                          key={option.id}
-                          type="button"
-                          onClick={() => updateChoice(question.id, option.id, question.multi)}
-                          className={`rounded-lg border p-3 text-left transition ${
-                            active
-                              ? 'border-emerald-300 bg-emerald-50'
-                              : 'border-slate-200 bg-white hover:border-slate-300'
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        {questions.map((question, index) => {
+          const selected = choices[question.id] ?? [];
+          return (
+            <article key={question.id} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-emerald-700">
+                    {language === 'zh' ? `第 ${index + 1} 题` : `Question ${index + 1}`}
+                  </p>
+                  <h3 className="mt-2 text-lg font-semibold text-slate-950">
+                    {language === 'zh' ? question.title : question.titleEn}
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">
+                    {language === 'zh' ? question.prompt : question.promptEn}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-500">
+                  {question.multi ? copy.multi : copy.single}
+                </span>
+              </div>
+
+              <div className="mt-4 grid gap-2">
+                {question.options.map(option => {
+                  const active = selected.includes(option.id);
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => updateChoice(question.id, option.id, question.multi)}
+                      className={`rounded-lg border p-3 text-left transition ${
+                        active
+                          ? 'border-emerald-300 bg-emerald-50'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <span
+                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                            active ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300'
                           }`}
                         >
-                          <div className="flex items-start gap-3">
-                            <span
-                              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                                active ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300'
-                              }`}
-                            >
-                              {active && <CheckCircle2 className="h-3.5 w-3.5" />}
-                            </span>
-                            <span>
-                              <span className="block text-sm font-semibold text-slate-950">
-                                {language === 'zh' ? option.label : option.labelEn}
-                              </span>
-                              <span className="mt-1 block text-xs leading-5 text-slate-500">
-                                {language === 'zh' ? option.detail : option.detailEn}
-                              </span>
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                          {active && <CheckCircle2 className="h-3.5 w-3.5" />}
+                        </span>
+                        <span>
+                          <span className="block text-sm font-semibold text-slate-950">
+                            {language === 'zh' ? option.label : option.labelEn}
+                          </span>
+                          <span className="mt-1 block text-xs leading-5 text-slate-500">
+                            {language === 'zh' ? option.detail : option.detailEn}
+                          </span>
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </article>
+          );
+        })}
+      </div>
 
-          <div className="mt-5 flex justify-end">
-            <button
-              type="button"
-              onClick={() => void handleGenerate()}
-              disabled={isGenerating}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              {isGenerating ? copy.generating : copy.submit}
-            </button>
-          </div>
-        </>
-      ) : (
+      <div className="mt-5 flex justify-end">
+        <button
+          type="button"
+          onClick={() => void handleGenerate()}
+          disabled={isGenerating}
+          className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {isGenerating ? copy.generating : result ? copy.updateSubmit : copy.submit}
+        </button>
+      </div>
+
+      {result ? (
         <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_1.2fr]">
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
             <div className="flex items-center justify-between gap-3">
@@ -388,7 +403,7 @@ export function PreStudyDiagnosticPanel({
             </div>
           </div>
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

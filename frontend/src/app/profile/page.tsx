@@ -100,6 +100,11 @@ const getProfileCopy = (language: 'zh' | 'en') =>
         strengths: '优势',
         weaknesses: '短板',
         behaviorSignals: '行为信号',
+        learningPath: '学习路径',
+        learningPathDescription: '根据当前画像自动排序学习方向。',
+        learningPathGenerated: '已生成计划',
+        learningPathProfileBased: '画像建议',
+        learningPathEmpty: '完成摸底后会显示学习方向。',
         dimensions: '六维画像',
         dimensionsTitle: '每次学习后微调画像。',
         profileNote: '画像依据',
@@ -191,6 +196,11 @@ const getProfileCopy = (language: 'zh' | 'en') =>
         strengths: 'Strengths',
         weaknesses: 'Weaknesses',
         behaviorSignals: 'Behavior signals',
+        learningPath: 'Learning path',
+        learningPathDescription: 'Prioritized directions based on the current profile.',
+        learningPathGenerated: 'Generated plan',
+        learningPathProfileBased: 'Profile-based',
+        learningPathEmpty: 'Complete the diagnostic to see learning directions.',
         dimensions: 'Six dimensions',
         dimensionsTitle: 'Fine-tune the profile after each session.',
         profileNote: 'Profile basis',
@@ -376,6 +386,36 @@ export default function ProfilePage() {
   );
   const daysUntilExam = useMemo(() => (examDate ? getDaysUntilExam(examDate) : null), [examDate]);
   const activeStudyPlan = studyPlan?.examType === selectedMode ? studyPlan : null;
+  const profilePathPreview = useMemo(() => {
+    if (activeStudyPlan) {
+      if (activeStudyPlan.mode === 'short_sprint') {
+        return activeStudyPlan.sprintAdvice.slice(0, 3).map((item, index) => ({
+          title: item.focus || (language === 'zh' ? `冲刺重点 ${index + 1}` : `Sprint focus ${index + 1}`),
+          detail: item.dailyAction || item.avoid,
+          badge: language === 'zh' ? '冲刺' : 'Sprint'
+        }));
+      }
+
+      return activeStudyPlan.studyPlan.slice(0, 3).map((phase, index) => ({
+        title: phase.phase || (language === 'zh' ? `阶段 ${index + 1}` : `Phase ${index + 1}`),
+        detail: phase.goal || phase.weeklyFocus[0] || phase.practiceFrequency,
+        badge: phase.dateRange
+      }));
+    }
+
+    const weakDimensions = getWeakDimensions(profile, 3);
+    return weakDimensions.map((dimension, index) => ({
+      title:
+        language === 'zh'
+          ? `${index + 1}. 优先提升 ${dimension.label}`
+          : `${index + 1}. Improve ${dimension.label}`,
+      detail:
+        language === 'zh'
+          ? `${dimension.hint} 当前 ${dimension.value}/100，建议先用专项练习和错题复盘建立稳定动作。`
+          : `${dimension.hint} is ${dimension.value}/100. Start with focused drills and mistake review.`,
+      badge: language === 'zh' ? '画像建议' : 'Profile'
+    }));
+  }, [activeStudyPlan, language, profile]);
 
   const handleModeChange = (mode: ExamModeId) => {
     setSelectedMode(mode);
@@ -709,6 +749,36 @@ export default function ProfilePage() {
             <div className="mt-4 surface-muted p-4">
               <p className="text-xs uppercase tracking-normal text-slate-500">{copy.behaviorSignals}</p>
               <p className="mt-3 text-sm leading-7 text-slate-700">{profileBehaviorSummary}</p>
+            </div>
+
+            <div className="mt-4 surface-muted p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs uppercase tracking-normal text-slate-500">{copy.learningPath}</p>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">{copy.learningPathDescription}</p>
+                </div>
+                <span className="shrink-0 rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-emerald-700">
+                  {activeStudyPlan ? copy.learningPathGenerated : copy.learningPathProfileBased}
+                </span>
+              </div>
+
+              {profilePathPreview.length ? (
+                <div className="mt-3 space-y-2">
+                  {profilePathPreview.map((step, index) => (
+                    <div key={`${step.title}-${index}`} className="surface-card p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm font-semibold text-slate-950">{step.title}</p>
+                        <span className="rounded-full border border-slate-200 px-2 py-0.5 text-[11px] text-slate-500">
+                          {step.badge}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-xs leading-5 text-slate-600">{step.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-slate-500">{copy.learningPathEmpty}</p>
+              )}
             </div>
           </div>
         </section>
