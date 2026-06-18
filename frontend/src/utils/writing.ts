@@ -75,6 +75,46 @@ const normalizeRatingResponse = (
   };
 };
 
+const zeroRatingResponse = (feedback: string): WritingRatingResponse => ({
+  rating: {
+    taskAchievement: 0,
+    coherenceCohesion: 0,
+    lexicalResource: 0,
+    grammaticalRangeAccuracy: 0
+  },
+  averageScore: 0,
+  finalScore: 0,
+  feedback
+});
+
+const invalidTranslationFeedback = (language: 'zh' | 'en') =>
+  language === 'zh'
+    ? '提交内容过短或不是有效英文译文，系统未调用 AI 评分。请根据中文原文提交完整英文翻译后再点评。'
+    : 'The submission is too short or is not a valid English translation, so AI scoring was skipped. Please submit a complete English translation.';
+
+const isInvalidTranslationSubmission = (translation: string): boolean => {
+  const trimmed = translation.replace(/\s+/g, ' ').trim();
+  if (!trimmed) return true;
+
+  const visibleChars = trimmed.replace(/\s/g, '').length;
+  const englishWords = trimmed.match(/[A-Za-z]+(?:[-'][A-Za-z]+)?/g) ?? [];
+  const alphaChars = (trimmed.match(/[A-Za-z]/g) ?? []).length;
+  const digitChars = (trimmed.match(/\d/g) ?? []).length;
+  const chineseChars = (trimmed.match(/[\u4e00-\u9fff]/g) ?? []).length;
+  const alphaRatio = visibleChars > 0 ? alphaChars / visibleChars : 0;
+  const randomTokenCount = englishWords.filter((word) => word.length > 2 && !/[aeiouAEIOU]/.test(word)).length;
+
+  return (
+    visibleChars < 20 ||
+    englishWords.length < 6 ||
+    alphaChars < 30 ||
+    alphaRatio < 0.55 ||
+    digitChars > alphaChars ||
+    chineseChars > 0 ||
+    randomTokenCount >= Math.max(2, Math.ceil(englishWords.length / 2))
+  );
+};
+
 export const getWritingRating = async (
   essay: string,
   prompt: string,
@@ -118,6 +158,10 @@ export const getTranslationRating = async (
   language: 'zh' | 'en' = 'zh'
 ): Promise<WritingRatingResponse> => {
   try {
+    if (isInvalidTranslationSubmission(translation)) {
+      return zeroRatingResponse(invalidTranslationFeedback(language));
+    }
+
     const ratingPrompt = buildTranslationRatingPrompt({
       writingPrompt: prompt,
       essay: translation,

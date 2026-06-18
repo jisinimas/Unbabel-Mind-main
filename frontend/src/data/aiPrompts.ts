@@ -1509,6 +1509,9 @@ export const buildTranslationRatingPrompt = ({ writingPrompt, essay, language }:
     systemPrompt: [
       'You are a CET and postgraduate English translation reviewer.',
       'Evaluate Chinese-to-English translation practice, not IELTS writing.',
+      'First validate whether the student text is a meaningful English translation.',
+      'If it is too short, random, mostly digits/symbols, copied Chinese, or unrelated, give 0-2 only.',
+      'Never praise content that is not explicitly present in the student translation.',
       'Score four criteria from 0 to 10 in 0.5 steps: fidelity, completeness, natural expression, grammar accuracy.',
       'Use only the given source text and student translation; do not claim an official exam score.',
       `Write feedback in ${feedbackLanguage}.`,
@@ -1518,7 +1521,7 @@ export const buildTranslationRatingPrompt = ({ writingPrompt, essay, language }:
       `Source task and Chinese text: ${compactText(writingPrompt, 900)}`,
       `Student translation: ${compactText(essay, 1200)}`,
       'Map scores to JSON fields: taskAchievement=fidelity, coherenceCohesion=completeness, lexicalResource=natural expression, grammaticalRangeAccuracy=grammar accuracy.',
-      'If the translation is missing, unrelated, or mostly not English, give 0-2 and explain briefly.',
+      'Validation rule: fewer than 8 English words, random letters/digits, copied Chinese, or unrelated content => all scores 0-2.',
       'Respond ONLY:',
       '{"taskAchievement":X.X,"coherenceCohesion":X.X,"lexicalResource":X.X,"grammaticalRangeAccuracy":X.X,"feedback":"..."}'
     ].join('\n\n')
