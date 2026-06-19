@@ -1,0 +1,249 @@
+{
+  "exam_basic_info": {
+    "title": "剑桥雅思4 Test 1 Section 4 城市景观中树木作用的探讨",
+    "scene": "学术讲座：树木对城市气候的影响（Section 4 高频学术讲座场景）",
+    "question_type": "笔记填空题",
+    "total_questions": 10,
+    "difficulty": "偏难",
+    "core_examination_points": "科学原理、环境影响、名词术语、数字信息",
+    "word_limit": "NO MORE THAN THREE WORDS"
+  },
+  "full_listening_text_with_translation": [
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "Section 4. You'll hear a talk on the subject of the urban landscape.",
+      "translation": "第四部分。你将听到一个关于城市景观主题的讲座。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "First, you have some time to look at questions 31 to 40. Now listen carefully and answer questions 31 to 40.",
+      "translation": "首先，你有一些时间看第31到第40题。现在仔细听，回答第31到第40题。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "Good day, ladies and gentlemen. I have been asked today to talk to you about the urban landscape.",
+      "translation": "女士们先生们，大家好。今天我被邀请来和大家谈谈城市景观。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "There are two major areas that I will focus on in my talk. How vegetation can have a significant effect on urban climate, and how we can better plan our cities using trees to provide a more comfortable environment for us to live in.",
+      "translation": "我的演讲将主要关注两个方面：植被如何对城市气候产生显著影响，以及我们如何更好地利用树木规划城市，为我们提供更舒适的居住环境。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "Trees can have a significant impact on our cities. They can make a city as a whole a bit less windy, or a bit more windy, if that's what you want.",
+      "translation": "树木对我们的城市有显著影响。它们可以让整个城市风小一点，或者风大一点，如果你想要的话。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "They can make it a bit cooler, if it's a hot summer day in an Australian city. Or they can make it a bit more humid, if it's a dry inland city.",
+      "translation": "在澳大利亚城市炎热的夏天，它们可以让天气更凉爽。在干燥的内陆城市，它们可以让空气更湿润。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "On the local scale, that is in particular areas within the city, trees can make the local area more shady, cooler, more humid and much less windy.",
+      "translation": "在局部范围内，也就是城市内的特定区域，树木可以让当地更阴凉、更凉爽、更湿润，风也小得多。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "In fact, trees and planting of various kinds can be used to make city streets actually less dangerous in particular areas.",
+      "translation": "事实上，树木和各种植物可以用来让城市街道在特定区域变得更安全。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "How do trees do all that you ask? Well, the main difference between a tree and a building is a tree has got an internal mechanism to keep the temperature regulated.",
+      "translation": "你们可能会问，树木是怎么做到这些的？嗯，树木和建筑的主要区别在于树木有调节温度的内部机制。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "It evaporates water through its leaves, and that means that the temperature of the leaves is never very far from our own body temperature.",
+      "translation": "它通过叶子蒸发水分，这意味着叶子的温度永远不会离我们的体温太远。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "The temperature of a building surface on a hot sunny day can easily be 20 degrees more than our temperature.",
+      "translation": "在炎热晴朗的日子里，建筑表面的温度很容易比我们的体温高20度。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "Trees on the other hand remain cooler than buildings because they sweat. This means that they can humidify the air and cool it - a property which can be exploited to improve the local climate.",
+      "translation": "另一方面，树木因为“出汗”而比建筑凉爽。这意味着它们可以加湿和冷却空气——这一特性可以用来改善当地气候。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "Trees can also help break the force of winds. The reason that high buildings make it windier at ground level is that as the wind goes higher and higher, it goes faster and faster.",
+      "translation": "树木还可以帮助减弱风力。高层建筑让地面风更大的原因是，风越高，速度越快。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "When the wind hits the building, it has to go somewhere. Some of it goes over the top, and some goes around the sides of the building, forcing those high level winds down to ground level.",
+      "translation": "当风撞到建筑时，它必须找地方走。一部分从顶部越过，一部分从建筑侧面绕过，迫使高空风降到地面。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "That doesn't happen when you have trees. Trees filter the wind and considerably reduce it. Preventing those very large strong gusts that you so often find around tall buildings.",
+      "translation": "有树木的地方就不会发生这种情况。树木过滤风并大大减弱风力，防止那些在高层建筑周围经常出现的强阵风。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "Another problem in built up areas is that traffic noise is intensified by tall buildings. By planting a belt of trees at the side of the road, you can make things a little quieter, but much of the vehicle noise still goes through the trees.",
+      "translation": "建成区的另一个问题是交通噪音被高层建筑放大。在路边种一排树可以让环境安静一点，但大部分车辆噪音仍然会穿过树木。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "Trees can also help reduce the amount of noise in the surroundings, although the effect is not as large as people like to think. Low frequency noise in particular just goes through the trees as though they aren't there.",
+      "translation": "树木也有助于减少周围的噪音，尽管效果不如人们想象的那么大。尤其是低频噪音，会直接穿过树木，就好像它们不存在一样。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "Although trees can significantly improve the local climate, they do however take up a lot of space. There are root systems to consider, and branches blocking windows and so on.",
+      "translation": "虽然树木可以显著改善当地气候，但它们确实占用了大量空间。需要考虑根系，还有树枝遮挡窗户等等。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "It may therefore be difficult to fit trees into the local landscape. There is not a great deal you can do if you have what we call a street canyon - a whole set of high rises enclosed in a narrow street.",
+      "translation": "因此，可能很难将树木融入当地景观。如果你遇到我们所说的“街道峡谷”——一整排高层建筑被狭窄的街道包围——你就没有太多办法了。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "Trees need water to grow. They also need some sunlight to grow, and you need room to put them.",
+      "translation": "树木生长需要水，也需要阳光，还需要空间来种植。"
+    },
+    {
+      "speaker": "演讲者(Speaker)",
+      "original": "If you have the chance of knocking buildings down and replacing them, then suddenly, you can start looking at different ways to design the streets, and to introduce tree planting.",
+      "translation": "如果你有机会拆除并重建建筑，那么你就可以开始考虑不同的街道设计方式，并引入树木种植。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "That is the end of section four. You now have half a minute to check your answers.",
+      "translation": "第四部分结束。你现在有半分钟时间检查答案。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "That is the end of the listening test. In the IELTS test, you would now have 10 minutes to transfer your answers to the listening answer sheet.",
+      "translation": "听力考试结束。在雅思考试中，你现在有10分钟时间将答案誊写到答题卡上。"
+    }
+  ],
+  "official_exam_questions": [
+    {
+      "id": 31,
+      "question_text": "Two main focus areas: effect of vegetation on ______"
+    },
+    {
+      "id": 32,
+      "question_text": "Make cities ______ in summer"
+    },
+    {
+      "id": 33,
+      "question_text": "Make streets ______ in particular areas"
+    },
+    {
+      "id": 34,
+      "question_text": "Evaporate water through ______"
+    },
+    {
+      "id": 35,
+      "question_text": "Prevent strong ______ around tall buildings"
+    },
+    {
+      "id": 36,
+      "question_text": "______ noise goes through trees easily"
+    },
+    {
+      "id": 37,
+      "question_text": "______ can cause problems"
+    },
+    {
+      "id": 38,
+      "question_text": "Difficult to plant in ______"
+    },
+    {
+      "id": 39,
+      "question_text": "Requirements for growth: water, ______ and room"
+    },
+    {
+      "id": 40,
+      "question_text": "Redesign streets to introduce ______"
+    }
+  ],
+  "answers_and_detailed_analysis": [
+    {
+      "id": 31,
+      "standard_answer": "urban climate",
+      "original_location": "How vegetation can have a significant effect on urban climate",
+      "analysis": "考察讲座主题，第一个重点是植被对城市气候的影响",
+      "common_mistakes": "写成local climate（局部气候是次要内容）"
+    },
+    {
+      "id": 32,
+      "standard_answer": "cooler",
+      "original_location": "They can make it a bit cooler, if it's a hot summer day",
+      "analysis": "考察树木的降温作用",
+      "common_mistakes": "写成warmer（冬季变暖原文未提及）"
+    },
+    {
+      "id": 33,
+      "standard_answer": "less dangerous",
+      "original_location": "trees and planting of various kinds can be used to make city streets actually less dangerous",
+      "analysis": "考察树木对街道安全的影响",
+      "common_mistakes": "写成more safe（语法错误，应为safer）"
+    },
+    {
+      "id": 34,
+      "standard_answer": "leaves",
+      "original_location": "It evaporates water through its leaves",
+      "analysis": "考察树木降温的原理，通过叶子蒸发水分",
+      "common_mistakes": "写成roots（根系是吸收水分的部位）"
+    },
+    {
+      "id": 35,
+      "standard_answer": "gusts",
+      "original_location": "Preventing those very large strong gusts that you so often find around tall buildings",
+      "analysis": "考察树木对风的影响，防止强阵风",
+      "common_mistakes": "写成winds（太笼统，原文特指强阵风）"
+    },
+    {
+      "id": 36,
+      "standard_answer": "Low frequency",
+      "original_location": "Low frequency noise in particular just goes through the trees as though they aren't there",
+      "analysis": "考察树木降噪的局限性，低频噪音容易穿过",
+      "common_mistakes": "写成High frequency（高频噪音更容易被阻挡）"
+    },
+    {
+      "id": 37,
+      "standard_answer": "Root systems",
+      "original_location": "There are root systems to consider, and branches blocking windows and so on",
+      "analysis": "考察树木的局限性，根系会造成问题",
+      "common_mistakes": "写成Branches（树枝是另一个问题，但题目问的是第一个）"
+    },
+    {
+      "id": 38,
+      "standard_answer": "street canyons",
+      "original_location": "There is not a great deal you can do if you have what we call a street canyon",
+      "analysis": "考察树木种植的困难区域，街道峡谷",
+      "common_mistakes": "写成narrow streets（太笼统）"
+    },
+    {
+      "id": 39,
+      "standard_answer": "sunlight",
+      "original_location": "Trees need water to grow. They also need some sunlight to grow, and you need room to put them.",
+      "analysis": "考察树木生长的条件：水、阳光、空间",
+      "common_mistakes": "写成soil（土壤原文未提及）"
+    },
+    {
+      "id": 40,
+      "standard_answer": "tree planting",
+      "original_location": "you can start looking at different ways to design the streets, and to introduce tree planting",
+      "analysis": "考察解决方案，重新设计街道引入树木种植",
+      "common_mistakes": "写成trees（太笼统，原文指种植行为）"
+    }
+  ],
+  "core_listening_tips": [
+    "Section 4技巧：先看笔记结构，预测每个空的词性",
+    "学术词汇：注意vegetation、mechanism、evaporate、intensify等专业术语",
+    "逻辑关系：注意however、although等转折词后的内容",
+    "数字考点：注意20 degrees等数字信息",
+    "拼写检查：注意名词单复数（如leaves、gusts）和专有名词首字母大写"
+  ]
+}

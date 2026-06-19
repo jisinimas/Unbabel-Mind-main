@@ -1,0 +1,389 @@
+{
+  "exam_basic_info": {
+    "title": "剑桥雅思4 Test 1 Section 3 学生与讲师关于课程作业的交流",
+    "scene": "学生向讲师咨询作业延期及阅读材料建议（Section 3 高频学术咨询场景）",
+    "question_type": "匹配题+选择题",
+    "total_questions": 10,
+    "difficulty": "中等偏难",
+    "core_examination_points": "作业延期条件、阅读材料优先级、图表信息匹配",
+    "word_limit": "NO MORE THAN THREE WORDS"
+  },
+  "full_listening_text_with_translation": [
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "Section 3. You'll hear Melanie, a student, talking to one of her lecturers about her studies.",
+      "translation": "第三部分。你将听到学生梅勒妮和她的一位讲师谈论她的学习情况。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "First, you have some time to look at questions 21 to 27. Now listen carefully and answer questions 21 to 27.",
+      "translation": "首先，你有一些时间看第21到第27题。现在仔细听，回答第21到第27题。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "Excuse me, Dr. Johnson. May I speak to you for a minute?",
+      "translation": "打扰一下，约翰逊博士。我能和您说一分钟话吗？"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Sure, come in.",
+      "translation": "当然，请进。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "I'm Melanie Griffin. I'm taking your course in population studies.",
+      "translation": "我是梅勒妮·格里芬。我在上您的人口学课程。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Right, well, Melanie, how can I help you?",
+      "translation": "好的，梅勒妮，我能帮你什么？"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "I'm having a bit of trouble with a second assignment. And it's due in 12 days.",
+      "translation": "我的第二次作业遇到了一点麻烦。还有12天就要交了。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "What sort of trouble are you having? Is the assignment question a problem?",
+      "translation": "你遇到了什么麻烦？是作业题目有问题吗？"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "Well, that's part of the problem. I'm also having, I've been having trouble getting hold of the books. I've been to the library several times, and all the books are out.",
+      "translation": "嗯，这是一部分问题。我还一直借不到书。我去了图书馆好几次，所有的书都被借走了。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Sounds like you should have started borrowing books a bit earlier.",
+      "translation": "听起来你应该早点开始借书的。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "Well, I had a really big assignment due in for another course, and I've been spending all my time on that, and I thought.",
+      "translation": "嗯，我另一门课有一个非常重要的作业要交，我把所有时间都花在那上面了，我以为……"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "You might get an extension of time to finish your assignment for me.",
+      "translation": "你可以申请延期提交我的作业。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "If that's possible, but I don't know if.",
+      "translation": "如果可以的话，但我不知道是否……"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Well, yes, it is possible, but extensions are normally given only for medical or compassionate reasons. Otherwise, it's really a question of organizing your study, and we don't like giving extensions to students who simply didn't plan their work properly.",
+      "translation": "嗯，可以，但通常只有医疗或人道主义原因才能延期。否则，这就是学习规划的问题了，我们不喜欢给那些只是没有合理规划工作的学生延期。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "What did you get for your first assignment?",
+      "translation": "你第一次作业得了多少分？"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "I got 87%.",
+      "translation": "我得了87分。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Yes, you did very well indeed. So obviously you can produce good work.",
+      "translation": "是的，你确实做得很好。显然你能写出好的作业。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "I don't think I'll need too much extra time, as long as I can get hold of some of the important references.",
+      "translation": "我觉得我不需要太多额外时间，只要我能借到一些重要的参考资料。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Well, since you did so well in your first assignment. I'm prepared to give you an extra two weeks for this one. So that'll mean you'll need to submit it about a month from now.",
+      "translation": "嗯，既然你第一次作业做得这么好，我准备给你额外两周时间。也就是说，你需要在大约一个月后提交。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "Oh, thank you.",
+      "translation": "哦，谢谢您。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Now, what about the reading materials? Have you checked out the journal articles in the list?",
+      "translation": "那阅读材料呢？你看过列表里的期刊文章了吗？"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "No, not yet. There were about 20 of them, and I wasn't sure which ones would be most useful or important.",
+      "translation": "还没有。大约有20篇，我不确定哪些最有用或最重要。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Well, they're all useful. But I don't expect anyone to read them all, because a number of them deal with the same issues. Let me give you some suggestions.",
+      "translation": "嗯，它们都有用。但我不指望任何人都读完，因为很多文章讨论的是相同的问题。我给你一些建议。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "The article by Anderson and Hocker is really worth reading.",
+      "translation": "安德森和霍克的文章非常值得一读。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "Right, I'll read that one.",
+      "translation": "好的，我会读这篇。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "You should also read the article by Jackson, but just look at the part in the research methodology, how they did it.",
+      "translation": "你也应该读杰克逊的文章，但只看研究方法部分，看他们是怎么做的。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "Jackson, got that.",
+      "translation": "杰克逊，记下了。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "And if you have time, the one by Roberts says very relevant things, although it's not essential.",
+      "translation": "如果有时间，罗伯茨的文章提到了一些非常相关的内容，虽然不是必需的。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "So, OK, if it's useful, I'll try and read that one.",
+      "translation": "好的，如果有用的话，我会试着读这篇。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Now, the one by Morris. I wouldn't bother with that at this stage if I were you.",
+      "translation": "至于莫里斯的文章，如果我是你，现阶段就不用费心读了。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "OK, I won't bother with Morris.",
+      "translation": "好的，我不读莫里斯的。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "Oh, now someone told me the article by Cooper is important.",
+      "translation": "哦，有人告诉我库珀的文章很重要。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Well, yes, in a way. But just look at the last part where he discusses the research results.",
+      "translation": "嗯，在某种程度上是的。但只看最后他讨论研究结果的部分。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "And lastly, there's Forster. I can't think why I included that one. It's not bad, and could be of some help, but not that much.",
+      "translation": "最后是福斯特的文章。我都不知道我为什么把它列进去了。还不错，可能有点帮助，但没那么重要。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "Before you hear the rest of the conversation, you have some time to look at questions 28 to 30. Now listen and answer questions 28 to 30.",
+      "translation": "在听剩下的对话之前，你有一些时间看第28到第30题。现在听录音，回答第28到第30题。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Now let's deal with the assignment question. What's the problem there?",
+      "translation": "现在我们来处理作业题目。有什么问题吗？"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "It's the graph on page 2.",
+      "translation": "是第2页的图表。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "What seems to be the problem?",
+      "translation": "有什么问题？"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "It's just the bar graph showing reasons why people change where they live. Well, I've got a photocopy, but the reasons at the bottom are missing.",
+      "translation": "是那个显示人们搬家原因的柱状图。我有复印件，但底部的原因不见了。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Oh, OK. Look at the first bar on the graph. Now that indicates the number of people who move because they want more space.",
+      "translation": "哦，好的。看图表上的第一个柱子。那表示因为想要更多空间而搬家的人数。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "Oh, I see. Bar one, OK. Now what about the next bar?",
+      "translation": "哦，我明白了。第一个柱子，好的。那下一个呢？"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Bar two is to do with the people living nearby disturbing them, so they chose to move away to somewhere quieter.",
+      "translation": "第二个柱子是关于邻居打扰他们，所以他们搬到更安静的地方。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Now let's look at bar number three. Another reason people change their place of living is because they want to be closer to the city.",
+      "translation": "现在看第三个柱子。人们搬家的另一个原因是想离城市更近。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "OK. Proximity to the city is an issue.",
+      "translation": "好的。靠近城市是一个原因。"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Now, bar number four refers to problems when the owner of the property won't help fix things that go wrong. In other words, the owner is not helpful, and so the tenants move out.",
+      "translation": "第四个柱子是关于房东不帮忙修理损坏的东西的问题。换句话说，房东不帮忙，所以租户搬走了。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "OK, now what about Bar 5?",
+      "translation": "好的，那第五个柱子呢？"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Bar 5 is about those people who move because they need a bus or train to get them into the city. Or to go to work.",
+      "translation": "第五个柱子是关于那些因为需要坐公交或火车进城或上班而搬家的人。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "OK, and bar six.",
+      "translation": "好的，那第六个柱子呢？"
+    },
+    {
+      "speaker": "约翰逊博士(Dr. Johnson)",
+      "original": "Bar number six is interesting. That reason was given quite a lot. People moving because they wanted to be in a more attractive neighborhood.",
+      "translation": "第六个柱子很有趣。这个原因被提到很多次。人们搬家是因为想住在更有吸引力的社区。"
+    },
+    {
+      "speaker": "梅勒妮(Melanie)",
+      "original": "Oh, yeah. Yes, thank you very much.",
+      "translation": "哦，好的。非常感谢您。"
+    },
+    {
+      "speaker": "旁白(Narrator)",
+      "original": "That is the end of section three. You now have half a minute to check your answers. Now turn to section four.",
+      "translation": "第三部分结束。你现在有半分钟时间检查答案。现在翻到第四部分。"
+    }
+  ],
+  "official_exam_questions": [
+    {
+      "id": 21,
+      "question_text": "Anderson and Hocker: ______ (A. Read completely B. Read methodology C. Read results D. Read if time E. Don't read)"
+    },
+    {
+      "id": 22,
+      "question_text": "Jackson: ______"
+    },
+    {
+      "id": 23,
+      "question_text": "Roberts: ______"
+    },
+    {
+      "id": 24,
+      "question_text": "Morris: ______"
+    },
+    {
+      "id": 25,
+      "question_text": "Cooper: ______"
+    },
+    {
+      "id": 26,
+      "question_text": "Forster: ______"
+    },
+    {
+      "id": 27,
+      "question_text": "Dr. Johnson gave Melanie an extension of ______ weeks."
+    },
+    {
+      "id": 28,
+      "question_text": "Bar 1: move because of ______"
+    },
+    {
+      "id": 29,
+      "question_text": "Bar 4: move because of ______ landlord"
+    },
+    {
+      "id": 30,
+      "question_text": "Bar 6: move because of more attractive ______"
+    }
+  ],
+  "answers_and_detailed_analysis": [
+    {
+      "id": 21,
+      "standard_answer": "A",
+      "original_location": "The article by Anderson and Hocker is really worth reading.",
+      "analysis": "考察阅读材料优先级，讲师明确建议完整阅读",
+      "common_mistakes": "误选B（杰克逊的文章才看方法部分）"
+    },
+    {
+      "id": 22,
+      "standard_answer": "B",
+      "original_location": "You should also read the article by Jackson, but just look at the part in the research methodology",
+      "analysis": "考察阅读材料优先级，只看研究方法部分",
+      "common_mistakes": "误选C（库珀的文章才看结果部分）"
+    },
+    {
+      "id": 23,
+      "standard_answer": "D",
+      "original_location": "if you have time, the one by Roberts says very relevant things",
+      "analysis": "考察阅读材料优先级，有时间再读",
+      "common_mistakes": "误选A（不是必须完整阅读）"
+    },
+    {
+      "id": 24,
+      "standard_answer": "E",
+      "original_location": "I wouldn't bother with that at this stage if I were you.",
+      "analysis": "考察阅读材料优先级，不建议阅读",
+      "common_mistakes": "误选D（不是有时间再读，是完全不用读）"
+    },
+    {
+      "id": 25,
+      "standard_answer": "C",
+      "original_location": "just look at the last part where he discusses the research results",
+      "analysis": "考察阅读材料优先级，只看研究结果部分",
+      "common_mistakes": "误选B（杰克逊的文章看方法部分）"
+    },
+    {
+      "id": 26,
+      "standard_answer": "D",
+      "original_location": "It's not bad, and could be of some help, but not that much.",
+      "analysis": "考察阅读材料优先级，有时间再读",
+      "common_mistakes": "误选E（不是完全不用读）"
+    },
+    {
+      "id": 27,
+      "standard_answer": "2/two",
+      "original_location": "I'm prepared to give you an extra two weeks for this one.",
+      "analysis": "考察数字考点，延期两周",
+      "common_mistakes": "误写为12（还有12天截止）"
+    },
+    {
+      "id": 28,
+      "standard_answer": "more space",
+      "original_location": "the number of people who move because they want more space",
+      "analysis": "考察图表信息匹配，第一个柱子是更多空间",
+      "common_mistakes": "写成quieter area（第二个柱子）"
+    },
+    {
+      "id": 29,
+      "standard_answer": "unhelpful",
+      "original_location": "the owner is not helpful, and so the tenants move out",
+      "analysis": "考察图表信息匹配，第四个柱子是不帮忙的房东",
+      "common_mistakes": "写成expensive rent（原文未提及）"
+    },
+    {
+      "id": 30,
+      "standard_answer": "neighborhood",
+      "original_location": "People moving because they wanted to be in a more attractive neighborhood.",
+      "analysis": "考察图表信息匹配，第六个柱子是更有吸引力的社区",
+      "common_mistakes": "写成city（第三个柱子是靠近城市）"
+    }
+  ],
+  "core_listening_tips": [
+    "匹配题技巧：先看选项，听到人名时立刻记录对应的建议",
+    "数字考点：注意区分截止日期和延期时长",
+    "同义替换：extension 对应 extra time，landlord 对应 owner of the property",
+    "干扰排除：听到多个阅读材料时，按顺序记录，不要混淆",
+    "图表题技巧：注意柱子的编号和对应的原因"
+  ]
+}

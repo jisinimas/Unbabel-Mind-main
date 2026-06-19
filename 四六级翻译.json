@@ -1,0 +1,341 @@
+{
+  "title": "四六级翻译练习题（易中难各3题）",
+  "description": "包含易、中、难三个难度的四六级翻译题目，每题配有参考译文、核心词汇解析、句型结构分析、常见错误提醒和备考技巧提示",
+  "update_time": "2026-06-11",
+  "total_questions": 9,
+  "difficulties": [
+    {
+      "level": "易",
+      "description": "基础词汇+简单句型，适合入门练习",
+      "questions": [
+        {
+          "id": "easy-01",
+          "original_text": "春节是中国最重要的传统节日，通常在农历正月初一庆祝。人们会贴春联、放鞭炮、吃年夜饭，还会给孩子们发红包。春节象征着团圆和新的开始。",
+          "reference_translation": "The Spring Festival is the most important traditional festival in China, usually celebrated on the first day of the first lunar month. People paste Spring Festival couplets, set off firecrackers, have a family reunion dinner, and give red envelopes to children. The Spring Festival symbolizes reunion and a new beginning.",
+          "core_vocabulary": [
+            {
+              "chinese": "春节",
+              "english": "the Spring Festival",
+              "note": "固定译法，所有实词首字母必须大写"
+            },
+            {
+              "chinese": "农历",
+              "english": "lunar calendar",
+              "note": "易错点：不要写成solar calendar（阳历）"
+            },
+            {
+              "chinese": "贴春联",
+              "english": "paste Spring Festival couplets",
+              "note": "couplet意为“对联”"
+            },
+            {
+              "chinese": "年夜饭",
+              "english": "family reunion dinner",
+              "note": "核心词reunion（团圆）"
+            },
+            {
+              "chinese": "红包",
+              "english": "red envelopes/packets",
+              "note": "envelopes更正式，packets更口语化"
+            }
+          ],
+          "sentence_structure_analysis": "主要使用简单句和过去分词作定语（usually celebrated...），主谓宾结构清晰，\"not only...but also...\"是四六级基础必考句型",
+          "common_mistakes": "1. 漏写the Spring Festival中的定冠词the；2. 把“农历”误译为Chinese calendar（中国历法，包含阴阳历）；3. 时态错误，用过去时描述普遍习俗",
+          "exam_tips": "传统节日类翻译所有节日名称首字母大写，固定搭配必须背熟，描述习俗用一般现在时"
+        },
+        {
+          "id": "easy-02",
+          "original_text": "互联网已经成为人们生活中不可或缺的一部分。它让人们可以随时随地获取信息、交流沟通和购物。越来越多的人通过互联网学习和工作。",
+          "reference_translation": "The Internet has become an indispensable part of people's lives. It allows people to get information, communicate with others and shop anytime and anywhere. More and more people study and work through the Internet.",
+          "core_vocabulary": [
+            {
+              "chinese": "互联网",
+              "english": "the Internet",
+              "note": "首字母大写，定冠词the不可省略"
+            },
+            {
+              "chinese": "不可或缺的",
+              "english": "indispensable",
+              "note": "高级替换词：essential, vital"
+            },
+            {
+              "chinese": "随时随地",
+              "english": "anytime and anywhere",
+              "note": "也可写为whenever and wherever"
+            }
+          ],
+          "sentence_structure_analysis": "使用现在完成时（has become）表示对现在的影响，\"allow sb. to do sth.\"是基础句型，并列动词结构清晰",
+          "common_mistakes": "1. 漏写Internet前面的the；2. 把people's lives误写成people's life（复数表泛指）；3. 用by the Internet代替through the Internet",
+          "exam_tips": "科技日常类翻译注意冠词和介词的正确使用，现在完成时是高频考点"
+        },
+        {
+          "id": "easy-03",
+          "original_text": "读书是一种很好的放松方式，也是获取知识的重要途径。通过读书，我们可以了解不同的文化和历史，开阔视野。每天花一点时间读书，对我们的成长很有帮助。",
+          "reference_translation": "Reading is a good way to relax and also an important way to acquire knowledge. Through reading, we can learn about different cultures and histories, and broaden our horizons. Spending a little time reading every day is very helpful to our growth.",
+          "core_vocabulary": [
+            {
+              "chinese": "获取知识",
+              "english": "acquire knowledge",
+              "note": "也可写为gain knowledge"
+            },
+            {
+              "chinese": "开阔视野",
+              "english": "broaden one's horizons",
+              "note": "固定搭配，不要写成open one's eyes"
+            },
+            {
+              "chinese": "成长",
+              "english": "growth",
+              "note": "名词形式，不要用动词grow"
+            }
+          ],
+          "sentence_structure_analysis": "两次使用动名词作主语（Reading..., Spending...），这是四六级翻译中最常见的考点之一",
+          "common_mistakes": "1. 用动词原形Read作主语；2. 把horizons写成单数horizon；3. 用helpful for代替helpful to",
+          "exam_tips": "看到“做某事是……的”句式，优先用动名词作主语，固定搭配要准确"
+        }
+      ]
+    },
+    {
+      "level": "中",
+      "description": "文化词汇+复合句型，适合进阶练习",
+      "questions": [
+        {
+          "id": "medium-01",
+          "original_text": "中国是茶的故乡，茶文化有着悠久的历史。中国人饮茶已有数千年的历史，茶不仅是一种饮品，更是一种文化象征。不同地区的人们有不同的饮茶习惯，例如南方人喜欢喝绿茶，北方人喜欢喝花茶。",
+          "reference_translation": "China is the hometown of tea, and Chinese tea culture has a long history. The Chinese have been drinking tea for thousands of years. Tea is not only a drink, but also a cultural symbol. People in different regions have different tea-drinking habits. For example, people in the south prefer green tea, while people in the north prefer scented tea.",
+          "core_vocabulary": [
+            {
+              "chinese": "茶的故乡",
+              "english": "the hometown of tea",
+              "note": "也可写为the birthplace of tea"
+            },
+            {
+              "chinese": "数千年",
+              "english": "thousands of years",
+              "note": "易错点：不要写成thousand of years"
+            },
+            {
+              "chinese": "文化象征",
+              "english": "cultural symbol",
+              "note": ""
+            },
+            {
+              "chinese": "绿茶",
+              "english": "green tea",
+              "note": ""
+            },
+            {
+              "chinese": "花茶",
+              "english": "scented tea",
+              "note": "比flower tea更准确"
+            }
+          ],
+          "sentence_structure_analysis": "使用现在完成进行时（have been drinking）表示动作从过去持续到现在，\"not only...but also...\"和while引导的对比状语从句是重点",
+          "common_mistakes": "1. 用一般现在时drink代替现在完成进行时；2. 把scented tea误译为flower tea；3. 漏写tea-drinking中的连字符",
+          "exam_tips": "文化类翻译注意时态的正确使用，有“已有……历史”的句子优先用现在完成时或现在完成进行时"
+        },
+        {
+          "id": "medium-02",
+          "original_text": "中国高铁发展迅速，已经成为中国的一张亮丽名片。中国高铁的运营里程居世界第一，速度快、安全性高、舒适度好。高铁的出现大大缩短了城市之间的距离，方便了人们的出行。",
+          "reference_translation": "China's high-speed railway has developed rapidly and has become a shining business card of China. The operating mileage of China's high-speed railway ranks first in the world, with fast speed, high safety and good comfort. The emergence of high-speed railway has greatly shortened the distance between cities and facilitated people's travel.",
+          "core_vocabulary": [
+            {
+              "chinese": "高铁",
+              "english": "high-speed railway",
+              "note": "易错点：不要写成high-speed train（高铁列车）"
+            },
+            {
+              "chinese": "亮丽名片",
+              "english": "shining business card",
+              "note": "形象化译法，官方常用"
+            },
+            {
+              "chinese": "运营里程",
+              "english": "operating mileage",
+              "note": ""
+            },
+            {
+              "chinese": "居世界第一",
+              "english": "rank first in the world",
+              "note": ""
+            },
+            {
+              "chinese": "方便出行",
+              "english": "facilitate people's travel",
+              "note": "高级替换词：make people's travel more convenient"
+            }
+          ],
+          "sentence_structure_analysis": "使用现在完成时，\"with+名词\"结构作伴随状语，这是四六级翻译中最常用的高级表达之一",
+          "common_mistakes": "1. 把high-speed railway误译为high-speed train；2. 用make...convenient代替facilitate；3. 漏写between cities中的between",
+          "exam_tips": "科技发展类翻译多用现在完成时，学会用with结构简化句子，避免多个简单句堆砌"
+        },
+        {
+          "id": "medium-03",
+          "original_text": "中医是中国传统医学的重要组成部分，有着几千年的历史。中医强调\"阴阳平衡\"，通过针灸、推拿和中药等方法治疗疾病。如今，中医在世界范围内越来越受到关注。",
+          "reference_translation": "Traditional Chinese Medicine (TCM) is an important part of Chinese traditional medicine, with a history of thousands of years. TCM emphasizes the balance of yin and yang, and treats diseases through acupuncture, massage and Chinese herbal medicine. Nowadays, TCM is attracting more and more attention worldwide.",
+          "core_vocabulary": [
+            {
+              "chinese": "中医",
+              "english": "Traditional Chinese Medicine (TCM)",
+              "note": "标准译法，首字母大写，可缩写为TCM"
+            },
+            {
+              "chinese": "阴阳平衡",
+              "english": "the balance of yin and yang",
+              "note": "固定音译，不要意译"
+            },
+            {
+              "chinese": "针灸",
+              "english": "acupuncture",
+              "note": "专业术语"
+            },
+            {
+              "chinese": "推拿",
+              "english": "massage",
+              "note": ""
+            },
+            {
+              "chinese": "中药",
+              "english": "Chinese herbal medicine",
+              "note": "易错点：不要写成Chinese medicine（范围太广）"
+            }
+          ],
+          "sentence_structure_analysis": "使用\"with+名词\"结构作定语，\"through+名词\"结构作方式状语，句子结构紧凑",
+          "common_mistakes": "1. 把Chinese herbal medicine误译为Chinese medicine；2. 把yin and yang意译为positive and negative；3. 用pay attention to代替attract attention",
+          "exam_tips": "传统医学类翻译有很多固定音译词和专业术语，需要专门记忆"
+        }
+      ]
+    },
+    {
+      "level": "难",
+      "description": "哲学历史+复杂长句，适合冲刺练习",
+      "questions": [
+        {
+          "id": "hard-01",
+          "original_text": "儒家思想是中国古代最重要的思想流派之一，由孔子创立。儒家思想强调\"仁\"、\"礼\"和\"中庸\"，对中国的政治、文化和社会生活产生了深远的影响。儒家思想的核心价值观至今仍然具有重要的现实意义。",
+          "reference_translation": "Confucianism is one of the most important schools of thought in ancient China, founded by Confucius. Confucianism emphasizes benevolence, ritual and the golden mean, and has had a profound influence on China's politics, culture and social life. The core values of Confucianism still have important practical significance today.",
+          "core_vocabulary": [
+            {
+              "chinese": "儒家思想",
+              "english": "Confucianism",
+              "note": "标准译法"
+            },
+            {
+              "chinese": "孔子",
+              "english": "Confucius",
+              "note": "固定译法"
+            },
+            {
+              "chinese": "仁",
+              "english": "benevolence",
+              "note": "标准译法，不要译为kindness"
+            },
+            {
+              "chinese": "礼",
+              "english": "ritual",
+              "note": "标准译法"
+            },
+            {
+              "chinese": "中庸",
+              "english": "the golden mean",
+              "note": "易错点：不要译为the middle way"
+            },
+            {
+              "chinese": "深远影响",
+              "english": "profound influence",
+              "note": ""
+            }
+          ],
+          "sentence_structure_analysis": "使用过去分词作定语（founded by Confucius），现在完成时表示影响的持续性，\"one of the+形容词最高级+复数名词\"是高频考点",
+          "common_mistakes": "1. 把the golden mean误译为the middle way；2. 用kindness代替benevolence；3. 用influence on代替influence to",
+          "exam_tips": "哲学思想类翻译用词要正式，标准译法必须准确，不能随意意译"
+        },
+        {
+          "id": "hard-02",
+          "original_text": "中国的四大发明——造纸术、印刷术、火药和指南针，对世界文明的发展做出了巨大的贡献。这些发明传入欧洲后，极大地推动了欧洲的文艺复兴和科学革命。四大发明是中国古代人民智慧的结晶。",
+          "reference_translation": "The Four Great Inventions of China—papermaking, printing, gunpowder and the compass—have made tremendous contributions to the development of world civilization. After these inventions were introduced into Europe, they greatly promoted the Renaissance and the Scientific Revolution in Europe. The Four Great Inventions are the crystallization of the wisdom of the ancient Chinese people.",
+          "core_vocabulary": [
+            {
+              "chinese": "四大发明",
+              "english": "The Four Great Inventions",
+              "note": "所有实词首字母大写"
+            },
+            {
+              "chinese": "造纸术",
+              "english": "papermaking",
+              "note": ""
+            },
+            {
+              "chinese": "印刷术",
+              "english": "printing",
+              "note": ""
+            },
+            {
+              "chinese": "火药",
+              "english": "gunpowder",
+              "note": ""
+            },
+            {
+              "chinese": "指南针",
+              "english": "the compass",
+              "note": "定冠词the不可少"
+            },
+            {
+              "chinese": "文艺复兴",
+              "english": "the Renaissance",
+              "note": "首字母大写"
+            },
+            {
+              "chinese": "科学革命",
+              "english": "the Scientific Revolution",
+              "note": "首字母大写"
+            },
+            {
+              "chinese": "智慧的结晶",
+              "english": "the crystallization of wisdom",
+              "note": "高级表达"
+            }
+          ],
+          "sentence_structure_analysis": "使用破折号引出同位语，被动语态（were introduced into）和现在完成时，\"make contributions to\"是固定搭配",
+          "common_mistakes": "1. 漏写专有名词前面的定冠词the；2. 专有名词首字母没有大写；3. 用fruit代替crystallization",
+          "exam_tips": "历史类翻译专有名词非常多，一定要记准拼写和大写规则，被动语态是必考考点"
+        },
+        {
+          "id": "hard-03",
+          "original_text": "粤港澳大湾区是由香港、澳门和广东省的九个城市组成的城市群。它是中国开放程度最高、经济活力最强的区域之一。粤港澳大湾区的建设旨在促进区域经济一体化，加强内地与港澳的合作交流。",
+          "reference_translation": "The Guangdong-Hong Kong-Macao Greater Bay Area (GBA) is a city cluster composed of Hong Kong, Macao and nine cities in Guangdong Province. It is one of the most open and economically dynamic regions in China. The construction of the GBA aims to promote regional economic integration and strengthen cooperation and exchanges between the mainland and Hong Kong and Macao.",
+          "core_vocabulary": [
+            {
+              "chinese": "粤港澳大湾区",
+              "english": "The Guangdong-Hong Kong-Macao Greater Bay Area (GBA)",
+              "note": "官方标准译法，可缩写为GBA"
+            },
+            {
+              "chinese": "城市群",
+              "english": "city cluster",
+              "note": ""
+            },
+            {
+              "chinese": "经济活力最强",
+              "english": "the most economically dynamic",
+              "note": "副词economically修饰形容词dynamic"
+            },
+            {
+              "chinese": "区域经济一体化",
+              "english": "regional economic integration",
+              "note": "政经类常用术语"
+            },
+            {
+              "chinese": "内地",
+              "english": "the mainland",
+              "note": "特指中国内地，首字母大写，不要译为inland"
+            }
+          ],
+          "sentence_structure_analysis": "使用过去分词作定语（composed of...），\"aim to do sth.\"是常用句型，多个形容词修饰名词的顺序要正确",
+          "common_mistakes": "1. 把the mainland误译为inland；2. 用between...and...连接三个以上对象时结构错误；3. 把economically dynamic写成economic dynamic",
+          "exam_tips": "政经类翻译要使用最新的官方译法，注意用词的准确性和正式性，副词修饰形容词的顺序要正确"
+        }
+      ]
+    }
+  ]
+}

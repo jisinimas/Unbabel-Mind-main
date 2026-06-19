@@ -1,0 +1,1360 @@
+[
+    {
+        "word": "elaborate",
+        "phonetic": "/ɪˈlæbərət/",
+        "meaning": "adj. 详尽的；复杂的 v. 详述"
+    },
+    {
+        "word": "survive",
+        "phonetic": "/səˈvaɪv/",
+        "meaning": "v. 生存；幸存"
+    },
+    {
+        "word": "volunteer",
+        "phonetic": "/ˌvɒlənˈtɪə(r)/",
+        "meaning": "n. 志愿者 v. 自愿"
+    },
+    {
+        "word": "gradual",
+        "phonetic": "/ˈɡrædʒuəl/",
+        "meaning": "adj. 逐渐的；逐步的"
+    },
+    {
+        "word": "debate",
+        "phonetic": "/dɪˈbeɪt/",
+        "meaning": "n./v. 辩论；讨论"
+    },
+    {
+        "word": "dominate",
+        "phonetic": "/ˈdɒmɪneɪt/",
+        "meaning": "v. 支配；占据优势"
+    },
+    {
+        "word": "fragile",
+        "phonetic": "/ˈfrædʒaɪl/",
+        "meaning": "adj. 脆弱的；易碎的"
+    },
+    {
+        "word": "exploit",
+        "phonetic": "/ɪkˈsplɔɪt/",
+        "meaning": "v. 利用；开发；剥削"
+    },
+    {
+        "word": "illustrate",
+        "phonetic": "/ˈɪləstreɪt/",
+        "meaning": "v. 说明；举例；图解"
+    },
+    {
+        "word": "genuine",
+        "phonetic": "/ˈdʒenjuɪn/",
+        "meaning": "adj. 真实的；真诚的"
+    },
+    {
+        "word": "regulate",
+        "phonetic": "/ˈreɡjuleɪt/",
+        "meaning": "v. 管理；调节；控制"
+    },
+    {
+        "word": "hesitate",
+        "phonetic": "/ˈhezɪteɪt/",
+        "meaning": "v. 犹豫；迟疑"
+    },
+    {
+        "word": "massive",
+        "phonetic": "/ˈmæsɪv/",
+        "meaning": "adj. 巨大的；大量的"
+    },
+    {
+        "word": "obstacle",
+        "phonetic": "/ˈɒbstəkl/",
+        "meaning": "n. 障碍；阻碍"
+    },
+    {
+        "word": "pursue",
+        "phonetic": "/pəˈsjuː/",
+        "meaning": "v. 追求；从事；追踪"
+    },
+    {
+        "word": "reliable",
+        "phonetic": "/rɪˈlaɪəbl/",
+        "meaning": "adj. 可靠的；可信赖的"
+    },
+    {
+        "word": "tendency",
+        "phonetic": "/ˈtendənsi/",
+        "meaning": "n. 趋势；倾向"
+    },
+    {
+        "word": "urgent",
+        "phonetic": "/ˈɜːdʒənt/",
+        "meaning": "adj. 紧急的；急迫的"
+    },
+    {
+        "word": "virtual",
+        "phonetic": "/ˈvɜːtʃuəl/",
+        "meaning": "adj. 虚拟的；实质上的"
+    },
+    {
+        "word": "welfare",
+        "phonetic": "/ˈwelfeə(r)/",
+        "meaning": "n. 福利；幸福"
+    },
+    {
+        "word": "abandon",
+        "phonetic": "/əˈbændən/",
+        "meaning": "v. 抛弃；放弃"
+    },
+    {
+        "word": "adequate",
+        "phonetic": "/ˈædɪkwət/",
+        "meaning": "adj. 足够的；适当的"
+    },
+    {
+        "word": "acquire",
+        "phonetic": "/əˈkwaɪə(r)/",
+        "meaning": "v. 获得；习得"
+    },
+    {
+        "word": "adopt",
+        "phonetic": "/əˈdɒpt/",
+        "meaning": "v. 采纳；收养"
+    },
+    {
+        "word": "analyze",
+        "phonetic": "/ˈænəlaɪz/",
+        "meaning": "v. 分析；研究"
+    },
+    {
+        "word": "approach",
+        "phonetic": "/əˈprəʊtʃ/",
+        "meaning": "n. 方法；途径 v. 接近"
+    },
+    {
+        "word": "assess",
+        "phonetic": "/əˈses/",
+        "meaning": "v. 评估；评价"
+    },
+    {
+        "word": "assume",
+        "phonetic": "/əˈsjuːm/",
+        "meaning": "v. 假定；认为"
+    },
+    {
+        "word": "attract",
+        "phonetic": "/əˈtrækt/",
+        "meaning": "v. 吸引；引起注意"
+    },
+    {
+        "word": "available",
+        "phonetic": "/əˈveɪləbl/",
+        "meaning": "adj. 可获得的；有空的"
+    },
+    {
+        "word": "benefit",
+        "phonetic": "/ˈbenɪfɪt/",
+        "meaning": "n. 益处 v. 有益于"
+    },
+    {
+        "word": "calculate",
+        "phonetic": "/ˈkælkjuleɪt/",
+        "meaning": "v. 计算；估算"
+    },
+    {
+        "word": "clarify",
+        "phonetic": "/ˈklærɪfaɪ/",
+        "meaning": "v. 澄清；阐明"
+    },
+    {
+        "word": "combine",
+        "phonetic": "/kəmˈbaɪn/",
+        "meaning": "v. 结合；联合"
+    },
+    {
+        "word": "comment",
+        "phonetic": "/ˈkɒment/",
+        "meaning": "n./v. 评论；意见"
+    },
+    {
+        "word": "compare",
+        "phonetic": "/kəmˈpeə(r)/",
+        "meaning": "v. 比较；对比"
+    },
+    {
+        "word": "complex",
+        "phonetic": "/ˈkɒmpleks/",
+        "meaning": "adj. 复杂的"
+    },
+    {
+        "word": "concern",
+        "phonetic": "/kənˈsɜːn/",
+        "meaning": "n. 担忧；关切 v. 涉及"
+    },
+    {
+        "word": "confirm",
+        "phonetic": "/kənˈfɜːm/",
+        "meaning": "v. 确认；证实"
+    },
+    {
+        "word": "considerable",
+        "phonetic": "/kənˈsɪdərəbl/",
+        "meaning": "adj. 相当大的；重要的"
+    },
+    {
+        "word": "consistent",
+        "phonetic": "/kənˈsɪstənt/",
+        "meaning": "adj. 一致的；始终如一的"
+    },
+    {
+        "word": "contribute",
+        "phonetic": "/kənˈtrɪbjuːt/",
+        "meaning": "v. 贡献；促成；投稿"
+    },
+    {
+        "word": "convenient",
+        "phonetic": "/kənˈviːniənt/",
+        "meaning": "adj. 方便的；便利的"
+    },
+    {
+        "word": "convince",
+        "phonetic": "/kənˈvɪns/",
+        "meaning": "v. 说服；使确信"
+    },
+    {
+        "word": "cooperate",
+        "phonetic": "/kəʊˈɒpəreɪt/",
+        "meaning": "v. 合作；协作"
+    },
+    {
+        "word": "create",
+        "phonetic": "/kriˈeɪt/",
+        "meaning": "v. 创造；创作"
+    },
+    {
+        "word": "culture",
+        "phonetic": "/ˈkʌltʃə(r)/",
+        "meaning": "n. 文化；文明"
+    },
+    {
+        "word": "decline",
+        "phonetic": "/dɪˈklaɪn/",
+        "meaning": "v./n. 下降；衰退；谢绝"
+    },
+    {
+        "word": "demonstrate",
+        "phonetic": "/ˈdemənstreɪt/",
+        "meaning": "v. 证明；展示；示威"
+    },
+    {
+        "word": "density",
+        "phonetic": "/ˈdensəti/",
+        "meaning": "n. 密度；浓度"
+    },
+    {
+        "word": "deny",
+        "phonetic": "/dɪˈnaɪ/",
+        "meaning": "v. 否认；拒绝"
+    },
+    {
+        "word": "depend",
+        "phonetic": "/dɪˈpend/",
+        "meaning": "v. 依靠；依赖"
+    },
+    {
+        "word": "deposit",
+        "phonetic": "/dɪˈpɒzɪt/",
+        "meaning": "n. 存款；沉积物 v. 存放"
+    },
+    {
+        "word": "determine",
+        "phonetic": "/dɪˈtɜːmɪn/",
+        "meaning": "v. 决定；确定"
+    },
+    {
+        "word": "develop",
+        "phonetic": "/dɪˈveləp/",
+        "meaning": "v. 发展；培养；患上"
+    },
+    {
+        "word": "differentiate",
+        "phonetic": "/ˌdɪfəˈrenʃieɪt/",
+        "meaning": "v. 区分；辨别"
+    },
+    {
+        "word": "disadvantage",
+        "phonetic": "/ˌdɪsədˈvɑːntɪdʒ/",
+        "meaning": "n. 缺点；不利条件"
+    },
+    {
+        "word": "discard",
+        "phonetic": "/dɪsˈkɑːd/",
+        "meaning": "v. 丢弃；抛弃"
+    },
+    {
+        "word": "discover",
+        "phonetic": "/dɪˈskʌvə(r)/",
+        "meaning": "v. 发现；发觉"
+    },
+    {
+        "word": "distinct",
+        "phonetic": "/dɪˈstɪŋkt/",
+        "meaning": "adj. 明显的；独特的"
+    },
+    {
+        "word": "distinguish",
+        "phonetic": "/dɪˈstɪŋɡwɪʃ/",
+        "meaning": "v. 区分；辨别"
+    },
+    {
+        "word": "distribute",
+        "phonetic": "/dɪˈstrɪbjuːt/",
+        "meaning": "v. 分配；分发；分布"
+    },
+    {
+        "word": "diverse",
+        "phonetic": "/daɪˈvɜːs/",
+        "meaning": "adj. 多样的；不同的"
+    },
+    {
+        "word": "diversity",
+        "phonetic": "/daɪˈvɜːsəti/",
+        "meaning": "n. 多样性；差异"
+    },
+    {
+        "word": "divide",
+        "phonetic": "/dɪˈvaɪd/",
+        "meaning": "v. 划分；分开"
+    },
+    {
+        "word": "dynamic",
+        "phonetic": "/daɪˈnæmɪk/",
+        "meaning": "adj. 动态的；有活力的"
+    },
+    {
+        "word": "economic",
+        "phonetic": "/ˌiːkəˈnɒmɪk/",
+        "meaning": "adj. 经济的；经济学的"
+    },
+    {
+        "word": "economy",
+        "phonetic": "/ɪˈkɒnəmi/",
+        "meaning": "n. 经济；经济体"
+    },
+    {
+        "word": "effective",
+        "phonetic": "/ɪˈfektɪv/",
+        "meaning": "adj. 有效的；起作用的"
+    },
+    {
+        "word": "efficient",
+        "phonetic": "/ɪˈfɪʃnt/",
+        "meaning": "adj. 高效的；有能力的"
+    },
+    {
+        "word": "eliminate",
+        "phonetic": "/ɪˈlɪmɪneɪt/",
+        "meaning": "v. 消除；淘汰"
+    },
+    {
+        "word": "emerge",
+        "phonetic": "/ɪˈmɜːdʒ/",
+        "meaning": "v. 出现；浮现"
+    },
+    {
+        "word": "emphasis",
+        "phonetic": "/ˈemfəsɪs/",
+        "meaning": "n. 强调；重点"
+    },
+    {
+        "word": "enable",
+        "phonetic": "/ɪˈneɪbl/",
+        "meaning": "v. 使能够；促使"
+    },
+    {
+        "word": "encounter",
+        "phonetic": "/ɪnˈkaʊntə(r)/",
+        "meaning": "v./n. 遭遇；偶遇"
+    },
+    {
+        "word": "encourage",
+        "phonetic": "/ɪnˈkʌrɪdʒ/",
+        "meaning": "v. 鼓励；激励"
+    },
+    {
+        "word": "endure",
+        "phonetic": "/ɪnˈdjʊə(r)/",
+        "meaning": "v. 忍受；持续"
+    },
+    {
+        "word": "enforce",
+        "phonetic": "/ɪnˈfɔːs/",
+        "meaning": "v. 执行；强制"
+    },
+    {
+        "word": "engage",
+        "phonetic": "/ɪnˈɡeɪdʒ/",
+        "meaning": "v. 参与；从事；吸引"
+    },
+    {
+        "word": "enhance",
+        "phonetic": "/ɪnˈhɑːns/",
+        "meaning": "v. 增强；提高"
+    },
+    {
+        "word": "enlarge",
+        "phonetic": "/ɪnˈlɑːdʒ/",
+        "meaning": "v. 扩大；放大"
+    },
+    {
+        "word": "ensure",
+        "phonetic": "/ɪnˈʃʊə(r)/",
+        "meaning": "v. 确保；保证"
+    },
+    {
+        "word": "environment",
+        "phonetic": "/ɪnˈvaɪrənmənt/",
+        "meaning": "n. 环境；外界"
+    },
+    {
+        "word": "establish",
+        "phonetic": "/ɪˈstæblɪʃ/",
+        "meaning": "v. 建立；设立；确定"
+    },
+    {
+        "word": "estimate",
+        "phonetic": "/ˈestɪmət/ n. /ˈestɪmeɪt/ v.",
+        "meaning": "n. 估计 v. 估算"
+    },
+    {
+        "word": "evaluate",
+        "phonetic": "/ɪˈvæljueɪt/",
+        "meaning": "v. 评价；评估"
+    },
+    {
+        "word": "eventually",
+        "phonetic": "/ɪˈventʃuəli/",
+        "meaning": "adv. 最终；终于"
+    },
+    {
+        "word": "evidence",
+        "phonetic": "/ˈevɪdəns/",
+        "meaning": "n. 证据；迹象"
+    },
+    {
+        "word": "evolve",
+        "phonetic": "/ɪˈvɒlv/",
+        "meaning": "v. 进化；发展"
+    },
+    {
+        "word": "expand",
+        "phonetic": "/ɪkˈspænd/",
+        "meaning": "v. 扩张；扩展；膨胀"
+    },
+    {
+        "word": "expectation",
+        "phonetic": "/ˌekspekˈteɪʃn/",
+        "meaning": "n. 期待；期望"
+    },
+    {
+        "word": "expense",
+        "phonetic": "/ɪkˈspens/",
+        "meaning": "n. 花费；开支"
+    },
+    {
+        "word": "experimental",
+        "phonetic": "/ɪkˌsperɪˈmentl/",
+        "meaning": "adj. 实验性的"
+    },
+    {
+        "word": "explore",
+        "phonetic": "/ɪkˈsplɔː(r)/",
+        "meaning": "v. 探索；探究"
+    },
+    {
+        "word": "exposure",
+        "phonetic": "/ɪkˈspəʊʒə(r)/",
+        "meaning": "n. 暴露；接触"
+    },
+    {
+        "word": "extend",
+        "phonetic": "/ɪkˈstend/",
+        "meaning": "v. 延伸；扩展；延长"
+    },
+    {
+        "word": "extensive",
+        "phonetic": "/ɪkˈstensɪv/",
+        "meaning": "adj. 广泛的；大量的"
+    },
+    {
+        "word": "external",
+        "phonetic": "/ɪkˈstɜːnl/",
+        "meaning": "adj. 外部的；外在的"
+    },
+    {
+        "word": "factor",
+        "phonetic": "/ˈfæktə(r)/",
+        "meaning": "n. 因素；要素"
+    },
+    {
+        "word": "failure",
+        "phonetic": "/ˈfeɪljə(r)/",
+        "meaning": "n. 失败；故障"
+    },
+    {
+        "word": "fair",
+        "phonetic": "/feə(r)/",
+        "meaning": "adj. 公平的；合理的"
+    },
+    {
+        "word": "faithful",
+        "phonetic": "/ˈfeɪθfl/",
+        "meaning": "adj. 忠实的；可靠的"
+    },
+    {
+        "word": "feasible",
+        "phonetic": "/ˈfiːzəbl/",
+        "meaning": "adj. 可行的；行得通的"
+    },
+    {
+        "word": "feedback",
+        "phonetic": "/ˈfiːdbæk/",
+        "meaning": "n. 反馈；回复"
+    },
+    {
+        "word": "fertile",
+        "phonetic": "/ˈfɜːtaɪl/",
+        "meaning": "adj. 肥沃的；多产的"
+    },
+    {
+        "word": "final",
+        "phonetic": "/ˈfaɪnl/",
+        "meaning": "adj. 最终的；决定性的"
+    },
+    {
+        "word": "finance",
+        "phonetic": "/ˈfaɪnæns/",
+        "meaning": "n. 财政；资金 v. 资助"
+    },
+    {
+        "word": "flexible",
+        "phonetic": "/ˈfleksəbl/",
+        "meaning": "adj. 灵活的；柔韧的"
+    },
+    {
+        "word": "focus",
+        "phonetic": "/ˈfəʊkəs/",
+        "meaning": "n. 焦点 v. 聚焦；集中"
+    },
+    {
+        "word": "forecast",
+        "phonetic": "/ˈfɔːkɑːst/",
+        "meaning": "v./n. 预测；预报"
+    },
+    {
+        "word": "form",
+        "phonetic": "/fɔːm/",
+        "meaning": "n. 形式；形态 v. 形成"
+    },
+    {
+        "word": "formal",
+        "phonetic": "/ˈfɔːml/",
+        "meaning": "adj. 正式的；形式的"
+    },
+    {
+        "word": "format",
+        "phonetic": "/ˈfɔːmæt/",
+        "meaning": "n. 格式；版式 v. 格式化"
+    },
+    {
+        "word": "formula",
+        "phonetic": "/ˈfɔːmjələ/",
+        "meaning": "n. 公式；配方"
+    },
+    {
+        "word": "function",
+        "phonetic": "/ˈfʌŋkʃn/",
+        "meaning": "n. 功能；作用 v. 运转"
+    },
+    {
+        "word": "fundamental",
+        "phonetic": "/ˌfʌndəˈmentl/",
+        "meaning": "adj. 根本的；基础的"
+    },
+    {
+        "word": "generate",
+        "phonetic": "/ˈdʒenəreɪt/",
+        "meaning": "v. 产生；生成"
+    },
+    {
+        "word": "generation",
+        "phonetic": "/ˌdʒenəˈreɪʃn/",
+        "meaning": "n. 一代；产生"
+    },
+    {
+        "word": "global",
+        "phonetic": "/ˈɡləʊbl/",
+        "meaning": "adj. 全球的；整体的"
+    },
+    {
+        "word": "guarantee",
+        "phonetic": "/ˌɡærənˈtiː/",
+        "meaning": "v./n. 保证；担保"
+    },
+    {
+        "word": "habitat",
+        "phonetic": "/ˈhæbɪtæt/",
+        "meaning": "n. 栖息地；住处"
+    },
+    {
+        "word": "harmful",
+        "phonetic": "/ˈhɑːmfl/",
+        "meaning": "adj. 有害的"
+    },
+    {
+        "word": "highlight",
+        "phonetic": "/ˈhaɪlaɪt/",
+        "meaning": "v. 强调；突出 n. 亮点"
+    },
+    {
+        "word": "hypothesis",
+        "phonetic": "/haɪˈpɒθəsɪs/",
+        "meaning": "n. 假设；假说"
+    },
+    {
+        "word": "identical",
+        "phonetic": "/aɪˈdentɪkl/",
+        "meaning": "adj. 完全相同的"
+    },
+    {
+        "word": "identify",
+        "phonetic": "/aɪˈdentɪfaɪ/",
+        "meaning": "v. 识别；认出；确定"
+    },
+    {
+        "word": "ignore",
+        "phonetic": "/ɪɡˈnɔː(r)/",
+        "meaning": "v. 忽视；不理睬"
+    },
+    {
+        "word": "image",
+        "phonetic": "/ˈɪmɪdʒ/",
+        "meaning": "n. 形象；图像；印象"
+    },
+    {
+        "word": "imitate",
+        "phonetic": "/ˈɪmɪteɪt/",
+        "meaning": "v. 模仿；效仿"
+    },
+    {
+        "word": "immediate",
+        "phonetic": "/ɪˈmiːdiət/",
+        "meaning": "adj. 立即的；直接的"
+    },
+    {
+        "word": "impact",
+        "phonetic": "/ˈɪmpækt/ n. /ɪmˈpækt/ v.",
+        "meaning": "n. 影响；冲击 v. 影响"
+    },
+    {
+        "word": "implement",
+        "phonetic": "/ˈɪmplɪment/",
+        "meaning": "v. 实施；执行"
+    },
+    {
+        "word": "implication",
+        "phonetic": "/ˌɪmplɪˈkeɪʃn/",
+        "meaning": "n. 暗示；含义；影响"
+    },
+    {
+        "word": "impose",
+        "phonetic": "/ɪmˈpəʊz/",
+        "meaning": "v. 强加；征税；施加"
+    },
+    {
+        "word": "inadequate",
+        "phonetic": "/ɪnˈædɪkwət/",
+        "meaning": "adj. 不足的；不充分的"
+    },
+    {
+        "word": "incentive",
+        "phonetic": "/ɪnˈsentɪv/",
+        "meaning": "n. 激励；动机 adj. 激励的"
+    },
+    {
+        "word": "income",
+        "phonetic": "/ˈɪŋkʌm/",
+        "meaning": "n. 收入；收益"
+    },
+    {
+        "word": "independence",
+        "phonetic": "/ˌɪndɪˈpendəns/",
+        "meaning": "n. 独立；自主"
+    },
+    {
+        "word": "index",
+        "phonetic": "/ˈɪndeks/",
+        "meaning": "n. 索引；指数 v. 编入索引"
+    },
+    {
+        "word": "indicate",
+        "phonetic": "/ˈɪndɪkeɪt/",
+        "meaning": "v. 表明；指示；象征"
+    },
+    {
+        "word": "individual",
+        "phonetic": "/ˌɪndɪˈvɪdʒuəl/",
+        "meaning": "adj. 个人的 n. 个人"
+    },
+    {
+        "word": "industrial",
+        "phonetic": "/ɪnˈdʌstriəl/",
+        "meaning": "adj. 工业的；产业的"
+    },
+    {
+        "word": "inevitable",
+        "phonetic": "/ɪnˈevɪtəbl/",
+        "meaning": "adj. 不可避免的"
+    },
+    {
+        "word": "inflation",
+        "phonetic": "/ɪnˈfleɪʃn/",
+        "meaning": "n. 通货膨胀；膨胀"
+    },
+    {
+        "word": "influence",
+        "phonetic": "/ˈɪnfluəns/",
+        "meaning": "n./v. 影响；感化"
+    },
+    {
+        "word": "infrastructure",
+        "phonetic": "/ˈɪnfrəstrʌktʃə(r)/",
+        "meaning": "n. 基础设施"
+    },
+    {
+        "word": "inhabit",
+        "phonetic": "/ɪnˈhæbɪt/",
+        "meaning": "v. 居住于；栖息"
+    },
+    {
+        "word": "innovation",
+        "phonetic": "/ˌɪnəˈveɪʃn/",
+        "meaning": "n. 创新；革新"
+    },
+    {
+        "word": "insight",
+        "phonetic": "/ˈɪnsaɪt/",
+        "meaning": "n. 洞察力；领悟"
+    },
+    {
+        "word": "inspection",
+        "phonetic": "/ɪnˈspekʃn/",
+        "meaning": "n. 检查；视察"
+    },
+    {
+        "word": "install",
+        "phonetic": "/ɪnˈstɔːl/",
+        "meaning": "v. 安装；安置"
+    },
+    {
+        "word": "instinct",
+        "phonetic": "/ˈɪnstɪŋkt/",
+        "meaning": "n. 本能；直觉"
+    },
+    {
+        "word": "institute",
+        "phonetic": "/ˈɪnstɪtjuːt/",
+        "meaning": "n. 机构；学院 v. 建立"
+    },
+    {
+        "word": "institution",
+        "phonetic": "/ˌɪnstɪˈtjuːʃn/",
+        "meaning": "n. 制度；机构；习俗"
+    },
+    {
+        "word": "integrate",
+        "phonetic": "/ˈɪntɪɡreɪt/",
+        "meaning": "v. 整合；融入"
+    },
+    {
+        "word": "integrity",
+        "phonetic": "/ɪnˈteɡrəti/",
+        "meaning": "n. 完整；正直"
+    },
+    {
+        "word": "intellectual",
+        "phonetic": "/ˌɪntəˈlektʃuəl/",
+        "meaning": "adj. 智力的 n. 知识分子"
+    },
+    {
+        "word": "intelligence",
+        "phonetic": "/ɪnˈtelɪdʒəns/",
+        "meaning": "n. 智力；情报"
+    },
+    {
+        "word": "intensive",
+        "phonetic": "/ɪnˈtensɪv/",
+        "meaning": "adj. 集中的；密集的"
+    },
+    {
+        "word": "intention",
+        "phonetic": "/ɪnˈtenʃn/",
+        "meaning": "n. 意图；目的"
+    },
+    {
+        "word": "interact",
+        "phonetic": "/ˌɪntərˈækt/",
+        "meaning": "v. 互动；相互作用"
+    },
+    {
+        "word": "interference",
+        "phonetic": "/ˌɪntəˈfɪərəns/",
+        "meaning": "n. 干扰；干涉"
+    },
+    {
+        "word": "internal",
+        "phonetic": "/ɪnˈtɜːnl/",
+        "meaning": "adj. 内部的；国内的"
+    },
+    {
+        "word": "interpret",
+        "phonetic": "/ɪnˈtɜːprɪt/",
+        "meaning": "v. 解释；解读；口译"
+    },
+    {
+        "word": "interval",
+        "phonetic": "/ˈɪntəvl/",
+        "meaning": "n. 间隔；间歇"
+    },
+    {
+        "word": "intervene",
+        "phonetic": "/ˌɪntəˈviːn/",
+        "meaning": "v. 干预；介入"
+    },
+    {
+        "word": "investment",
+        "phonetic": "/ɪnˈvestmənt/",
+        "meaning": "n. 投资；投入"
+    },
+    {
+        "word": "isolate",
+        "phonetic": "/ˈaɪsəleɪt/",
+        "meaning": "v. 隔离；孤立"
+    },
+    {
+        "word": "issue",
+        "phonetic": "/ˈɪʃuː/",
+        "meaning": "n. 问题；议题 v. 发布；发行"
+    },
+    {
+        "word": "journal",
+        "phonetic": "/ˈdʒɜːnl/",
+        "meaning": "n. 期刊；日记"
+    },
+    {
+        "word": "labour",
+        "phonetic": "/ˈleɪbə(r)/",
+        "meaning": "n. 劳动；劳动力 v. 劳作"
+    },
+    {
+        "word": "landscape",
+        "phonetic": "/ˈlændskeɪp/",
+        "meaning": "n. 风景；地貌"
+    },
+    {
+        "word": "launch",
+        "phonetic": "/lɔːntʃ/",
+        "meaning": "v. 发起；发射；推出"
+    },
+    {
+        "word": "layout",
+        "phonetic": "/ˈleɪaʊt/",
+        "meaning": "n. 布局；设计；排版"
+    },
+    {
+        "word": "legal",
+        "phonetic": "/ˈliːɡl/",
+        "meaning": "adj. 法律的；合法的"
+    },
+    {
+        "word": "leisure",
+        "phonetic": "/ˈleʒə(r)/",
+        "meaning": "n. 闲暇；休闲"
+    },
+    {
+        "word": "liable",
+        "phonetic": "/ˈlaɪəbl/",
+        "meaning": "adj. 有责任的；易遭受的"
+    },
+    {
+        "word": "liberal",
+        "phonetic": "/ˈlɪbərəl/",
+        "meaning": "adj. 开明的；自由的；慷慨的"
+    },
+    {
+        "word": "limitation",
+        "phonetic": "/ˌlɪmɪˈteɪʃn/",
+        "meaning": "n. 限制；局限"
+    },
+    {
+        "word": "link",
+        "phonetic": "/lɪŋk/",
+        "meaning": "n. 联系；链接 v. 连接"
+    },
+    {
+        "word": "logical",
+        "phonetic": "/ˈlɒdʒɪkl/",
+        "meaning": "adj. 逻辑的；合理的"
+    },
+    {
+        "word": "loyalty",
+        "phonetic": "/ˈlɔɪəlti/",
+        "meaning": "n. 忠诚；忠心"
+    },
+    {
+        "word": "luxury",
+        "phonetic": "/ˈlʌkʃəri/",
+        "meaning": "n. 奢侈品；奢华"
+    },
+    {
+        "word": "maintain",
+        "phonetic": "/meɪnˈteɪn/",
+        "meaning": "v. 维持；维护；坚持"
+    },
+    {
+        "word": "maintenance",
+        "phonetic": "/ˈmeɪntənəns/",
+        "meaning": "n. 维护；保养；维持"
+    },
+    {
+        "word": "manifest",
+        "phonetic": "/ˈmænɪfest/",
+        "meaning": "adj. 明显的 v. 显现；表明"
+    },
+    {
+        "word": "manipulate",
+        "phonetic": "/məˈnɪpjuleɪt/",
+        "meaning": "v. 操纵；操控"
+    },
+    {
+        "word": "margin",
+        "phonetic": "/ˈmɑːdʒɪn/",
+        "meaning": "n. 边缘；利润；余地"
+    },
+    {
+        "word": "marine",
+        "phonetic": "/məˈriːn/",
+        "meaning": "adj. 海洋的；海事的"
+    },
+    {
+        "word": "mechanism",
+        "phonetic": "/ˈmekənɪzəm/",
+        "meaning": "n. 机制；机械装置"
+    },
+    {
+        "word": "mediate",
+        "phonetic": "/ˈmiːdieɪt/",
+        "meaning": "v. 调解；斡旋"
+    },
+    {
+        "word": "medium",
+        "phonetic": "/ˈmiːdiəm/",
+        "meaning": "n. 媒介；手段 adj. 中等的"
+    },
+    {
+        "word": "migrate",
+        "phonetic": "/maɪˈɡreɪt/",
+        "meaning": "v. 迁徙；迁移"
+    },
+    {
+        "word": "minimal",
+        "phonetic": "/ˈmɪnɪməl/",
+        "meaning": "adj. 最小的；极少的"
+    },
+    {
+        "word": "minor",
+        "phonetic": "/ˈmaɪnə(r)/",
+        "meaning": "adj. 次要的；较小的 n. 未成年人"
+    },
+    {
+        "word": "mission",
+        "phonetic": "/ˈmɪʃn/",
+        "meaning": "n. 使命；任务"
+    },
+    {
+        "word": "mobile",
+        "phonetic": "/ˈməʊbaɪl/",
+        "meaning": "adj. 可移动的；流动的"
+    },
+    {
+        "word": "mode",
+        "phonetic": "/məʊd/",
+        "meaning": "n. 模式；方式；风格"
+    },
+    {
+        "word": "modify",
+        "phonetic": "/ˈmɒdɪfaɪ/",
+        "meaning": "v. 修改；调整"
+    },
+    {
+        "word": "monitor",
+        "phonetic": "/ˈmɒnɪtə(r)/",
+        "meaning": "v. 监控；监测 n. 监视器"
+    },
+    {
+        "word": "moral",
+        "phonetic": "/ˈmɒrəl/",
+        "meaning": "adj. 道德的 n. 道德；寓意"
+    },
+    {
+        "word": "motivate",
+        "phonetic": "/ˈməʊtɪveɪt/",
+        "meaning": "v. 激发；激励"
+    },
+    {
+        "word": "motive",
+        "phonetic": "/ˈməʊtɪv/",
+        "meaning": "n. 动机；目的 adj. 发动的"
+    },
+    {
+        "word": "mutual",
+        "phonetic": "/ˈmjuːtʃuəl/",
+        "meaning": "adj. 相互的；共同的"
+    },
+    {
+        "word": "narrow",
+        "phonetic": "/ˈnærəʊ/",
+        "meaning": "adj. 狭窄的；狭隘的 v. 缩小"
+    },
+    {
+        "word": "native",
+        "phonetic": "/ˈneɪtɪv/",
+        "meaning": "adj. 本土的；天生的 n. 本地人"
+    },
+    {
+        "word": "negotiate",
+        "phonetic": "/nɪˈɡəʊʃieɪt/",
+        "meaning": "v. 谈判；协商"
+    },
+    {
+        "word": "neutral",
+        "phonetic": "/ˈnjuːtrəl/",
+        "meaning": "adj. 中立的；中性的"
+    },
+    {
+        "word": "norm",
+        "phonetic": "/nɔːm/",
+        "meaning": "n. 规范；标准；常态"
+    },
+    {
+        "word": "notable",
+        "phonetic": "/ˈnəʊtəbl/",
+        "meaning": "adj. 显著的；著名的"
+    },
+    {
+        "word": "notion",
+        "phonetic": "/ˈnəʊʃn/",
+        "meaning": "n. 概念；观念；想法"
+    },
+    {
+        "word": "novel",
+        "phonetic": "/ˈnɒvl/",
+        "meaning": "adj. 新颖的 n. 小说"
+    },
+    {
+        "word": "numerous",
+        "phonetic": "/ˈnjuːmərəs/",
+        "meaning": "adj. 众多的；许多的"
+    },
+    {
+        "word": "objective",
+        "phonetic": "/əbˈdʒektɪv/",
+        "meaning": "n. 目标 adj. 客观的"
+    },
+    {
+        "word": "obligation",
+        "phonetic": "/ˌɒblɪˈɡeɪʃn/",
+        "meaning": "n. 义务；责任"
+    },
+    {
+        "word": "observation",
+        "phonetic": "/ˌɒbzəˈveɪʃn/",
+        "meaning": "n. 观察；观测"
+    },
+    {
+        "word": "occupy",
+        "phonetic": "/ˈɒkjupaɪ/",
+        "meaning": "v. 占据；占用；使忙碌"
+    },
+    {
+        "word": "occurrence",
+        "phonetic": "/əˈkʌrəns/",
+        "meaning": "n. 发生；事件"
+    },
+    {
+        "word": "optimal",
+        "phonetic": "/ˈɒptɪməl/",
+        "meaning": "adj. 最佳的；最优的"
+    },
+    {
+        "word": "option",
+        "phonetic": "/ˈɒpʃn/",
+        "meaning": "n. 选择；选择权"
+    },
+    {
+        "word": "organic",
+        "phonetic": "/ɔːˈɡænɪk/",
+        "meaning": "adj. 有机的；器官的"
+    },
+    {
+        "word": "origin",
+        "phonetic": "/ˈɒrɪdʒɪn/",
+        "meaning": "n. 起源；出身"
+    },
+    {
+        "word": "original",
+        "phonetic": "/əˈrɪdʒənl/",
+        "meaning": "adj. 原始的；原创的"
+    },
+    {
+        "word": "output",
+        "phonetic": "/ˈaʊtpʊt/",
+        "meaning": "n. 产量；输出 v. 输出"
+    },
+    {
+        "word": "overall",
+        "phonetic": "/ˌəʊvərˈɔːl/",
+        "meaning": "adj. 总体的 adv. 总的来说"
+    },
+    {
+        "word": "overload",
+        "phonetic": "/ˌəʊvəˈləʊd/",
+        "meaning": "v./n. 超载；超负荷"
+    },
+    {
+        "word": "overseas",
+        "phonetic": "/ˌəʊvəˈsiːz/",
+        "meaning": "adj./adv. 海外（的）；国外（的）"
+    },
+    {
+        "word": "overwhelming",
+        "phonetic": "/ˌəʊvəˈwelmɪŋ/",
+        "meaning": "adj. 压倒性的；巨大的"
+    },
+    {
+        "word": "panel",
+        "phonetic": "/ˈpænl/",
+        "meaning": "n. 专家组；面板；仪表盘"
+    },
+    {
+        "word": "parallel",
+        "phonetic": "/ˈpærəlel/",
+        "meaning": "adj. 平行的；类似的 n. 平行线"
+    },
+    {
+        "word": "participant",
+        "phonetic": "/pɑːˈtɪsɪpənt/",
+        "meaning": "n. 参与者；参加者"
+    },
+    {
+        "word": "particular",
+        "phonetic": "/pəˈtɪkjələ(r)/",
+        "meaning": "adj. 特定的；挑剔的"
+    },
+    {
+        "word": "perspective",
+        "phonetic": "/pəˈspektɪv/",
+        "meaning": "n. 观点；视角；远景"
+    },
+    {
+        "word": "phenomenon",
+        "phonetic": "/fəˈnɒmɪnən/",
+        "meaning": "n. 现象；奇迹"
+    },
+    {
+        "word": "philosophy",
+        "phonetic": "/fəˈlɒsəfi/",
+        "meaning": "n. 哲学；人生观"
+    },
+    {
+        "word": "physical",
+        "phonetic": "/ˈfɪzɪkl/",
+        "meaning": "adj. 身体的；物理的；有形的"
+    },
+    {
+        "word": "pioneer",
+        "phonetic": "/ˌpaɪəˈnɪə(r)/",
+        "meaning": "n. 先驱；开拓者 v. 开拓"
+    },
+    {
+        "word": "policy",
+        "phonetic": "/ˈpɒləsi/",
+        "meaning": "n. 政策；方针；保险单"
+    },
+    {
+        "word": "poll",
+        "phonetic": "/pəʊl/",
+        "meaning": "n. 民意调查；投票 v. 投票"
+    },
+    {
+        "word": "portable",
+        "phonetic": "/ˈpɔːtəbl/",
+        "meaning": "adj. 便携的；手提的"
+    },
+    {
+        "word": "portion",
+        "phonetic": "/ˈpɔːʃn/",
+        "meaning": "n. 部分；一份 v. 分配"
+    },
+    {
+        "word": "pose",
+        "phonetic": "/pəʊz/",
+        "meaning": "v. 造成；摆姿势 n. 姿势"
+    },
+    {
+        "word": "potential",
+        "phonetic": "/pəˈtenʃl/",
+        "meaning": "adj. 潜在的 n. 潜力"
+    },
+    {
+        "word": "practical",
+        "phonetic": "/ˈpræktɪkl/",
+        "meaning": "adj. 实际的；实用的"
+    },
+    {
+        "word": "precise",
+        "phonetic": "/prɪˈsaɪs/",
+        "meaning": "adj. 精确的；准确的"
+    },
+    {
+        "word": "predict",
+        "phonetic": "/prɪˈdɪkt/",
+        "meaning": "v. 预测；预言"
+    },
+    {
+        "word": "preference",
+        "phonetic": "/ˈprefrəns/",
+        "meaning": "n. 偏爱；偏好"
+    },
+    {
+        "word": "prejudice",
+        "phonetic": "/ˈpredʒudɪs/",
+        "meaning": "n. 偏见；成见 v. 损害"
+    },
+    {
+        "word": "premium",
+        "phonetic": "/ˈpriːmiəm/",
+        "meaning": "n. 溢价；保险费 adj. 优质的"
+    },
+    {
+        "word": "presume",
+        "phonetic": "/prɪˈzjuːm/",
+        "meaning": "v. 假定；推测；擅自"
+    },
+    {
+        "word": "prevailing",
+        "phonetic": "/prɪˈveɪlɪŋ/",
+        "meaning": "adj. 盛行的；普遍的"
+    },
+    {
+        "word": "primary",
+        "phonetic": "/ˈpraɪməri/",
+        "meaning": "adj. 主要的；初级的"
+    },
+    {
+        "word": "primitive",
+        "phonetic": "/ˈprɪmətɪv/",
+        "meaning": "adj. 原始的；简陋的"
+    },
+    {
+        "word": "priority",
+        "phonetic": "/praɪˈɒrəti/",
+        "meaning": "n. 优先事项；优先权"
+    },
+    {
+        "word": "procedure",
+        "phonetic": "/prəˈsiːdʒə(r)/",
+        "meaning": "n. 程序；步骤；手续"
+    },
+    {
+        "word": "proceed",
+        "phonetic": "/prəˈsiːd/",
+        "meaning": "v. 继续进行；前进"
+    },
+    {
+        "word": "process",
+        "phonetic": "/ˈprəʊses/",
+        "meaning": "n. 过程；进程 v. 处理"
+    },
+    {
+        "word": "product",
+        "phonetic": "/ˈprɒdʌkt/",
+        "meaning": "n. 产品；产物"
+    },
+    {
+        "word": "productive",
+        "phonetic": "/prəˈdʌktɪv/",
+        "meaning": "adj. 多产的；富有成效的"
+    },
+    {
+        "word": "profession",
+        "phonetic": "/prəˈfeʃn/",
+        "meaning": "n. 职业；专业"
+    },
+    {
+        "word": "professional",
+        "phonetic": "/prəˈfeʃənl/",
+        "meaning": "adj. 专业的 n. 专业人士"
+    },
+    {
+        "word": "profit",
+        "phonetic": "/ˈprɒfɪt/",
+        "meaning": "n. 利润；收益 v. 获利"
+    },
+    {
+        "word": "progressive",
+        "phonetic": "/prəˈɡresɪv/",
+        "meaning": "adj. 进步的；逐步的"
+    },
+    {
+        "word": "project",
+        "phonetic": "/ˈprɒdʒekt/ n. /prəˈdʒekt/ v.",
+        "meaning": "n. 项目；工程 v. 投射；规划"
+    },
+    {
+        "word": "prominent",
+        "phonetic": "/ˈprɒmɪnənt/",
+        "meaning": "adj. 显著的；杰出的"
+    },
+    {
+        "word": "proportion",
+        "phonetic": "/prəˈpɔːʃn/",
+        "meaning": "n. 比例；部分 v. 使成比例"
+    },
+    {
+        "word": "proposal",
+        "phonetic": "/prəˈpəʊzl/",
+        "meaning": "n. 提议；提案；求婚"
+    },
+    {
+        "word": "propose",
+        "phonetic": "/prəˈpəʊz/",
+        "meaning": "v. 提议；建议；求婚"
+    },
+    {
+        "word": "protest",
+        "phonetic": "/ˈprəʊtest/ n. /prəˈtest/ v.",
+        "meaning": "n. 抗议 v. 抗议；反对"
+    },
+    {
+        "word": "prototype",
+        "phonetic": "/ˈprəʊtətaɪp/",
+        "meaning": "n. 原型；雏形"
+    },
+    {
+        "word": "provision",
+        "phonetic": "/prəˈvɪʒn/",
+        "meaning": "n. 供应；条款；预备"
+    },
+    {
+        "word": "publicity",
+        "phonetic": "/pʌbˈlɪsəti/",
+        "meaning": "n. 宣传
