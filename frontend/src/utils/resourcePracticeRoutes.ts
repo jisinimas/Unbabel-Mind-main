@@ -28,6 +28,7 @@ export const buildFeaturePlaceholderHref = (mode: ExamModeId, resourceId: string
   `/feature/${encodeURIComponent(resourceId)}?mode=${mode}`;
 
 const vocabularyReviewHref = (mode: ExamModeId) => `/vocabulary/review?mode=${mode}`;
+const mistakeNotebookHref = (mode: ExamModeId) => `/dashboard/mistakes?mode=${mode}`;
 
 const practiceRouteTable: Record<ExamModeId, Partial<Record<string, PracticeRoute>>> = {
   cet4: {
@@ -36,7 +37,7 @@ const practiceRouteTable: Record<ExamModeId, Partial<Record<string, PracticeRout
     listening: ready('/listening/30/1', '进入听力练习', 'Open listening practice'),
     writing: ready('/writing/30/1', '进入写作练习', 'Open writing practice'),
     translation: ready('/writing/40/2', '进入四级翻译练习', 'Open CET-4 translation practice'),
-    quiz: ready('/reading/40/1', '进入模拟练习', 'Open mock practice'),
+    quiz: ready(mistakeNotebookHref('cet4'), '查看四级错题集', 'Open CET-4 mistake notebook'),
     cloze: ready('/reading/40/1', '进入完形练习', 'Open cloze practice')
   },
   cet6: {
@@ -45,7 +46,7 @@ const practiceRouteTable: Record<ExamModeId, Partial<Record<string, PracticeRout
     listening: ready('/listening/30/1', '进入听力练习', 'Open listening practice'),
     writing: ready('/writing/30/1', '进入写作练习', 'Open writing practice'),
     translation: ready('/writing/41/2', '进入六级翻译练习', 'Open CET-6 translation practice'),
-    quiz: ready('/reading/41/1', '进入模拟练习', 'Open mock practice'),
+    quiz: ready(mistakeNotebookHref('cet6'), '查看六级错题集', 'Open CET-6 mistake notebook'),
     cloze: ready('/reading/41/1', '进入完形练习', 'Open cloze practice')
   },
   postgrad: {
@@ -53,8 +54,8 @@ const practiceRouteTable: Record<ExamModeId, Partial<Record<string, PracticeRout
     reading: ready('/reading/30/1', '进入阅读精读', 'Open reading practice'),
     writing: ready('/writing/30/1', '进入写作练习', 'Open writing practice'),
     translation: ready('/writing/30/1', '进入翻译训练', 'Open translation practice'),
-    quiz: ready('/reading/30/1', '进入新题型练习', 'Open logic practice'),
-    mock: ready('/reading/30/1', '进入模拟题', 'Open mock test'),
+    quiz: ready(mistakeNotebookHref('postgrad'), '查看考研错题集', 'Open postgraduate mistake notebook'),
+    mock: ready(mistakeNotebookHref('postgrad'), '查看考研错题集', 'Open postgraduate mistake notebook'),
     'new-format': ready('/reading/30/1', '进入新题型练习', 'Open new-format practice'),
     cloze: ready('/reading/30/1', '进入完形练习', 'Open cloze practice')
   },
@@ -64,7 +65,7 @@ const practiceRouteTable: Record<ExamModeId, Partial<Record<string, PracticeRout
     listening: ready('/ielts/listening-breakdown', '进入听力拆解', 'Open listening breakdown'),
     writing: ready('/writing/30/1', '进入写作练习', 'Open writing practice'),
     speaking: ready('/speaking/coach?mode=ielts', '进入 AI 口语陪练', 'Open AI speaking coach'),
-    quiz: ready('/ielts/reading-guide', '进入阶段测试', 'Open stage quiz')
+    quiz: ready(mistakeNotebookHref('ielts'), '查看雅思错题集', 'Open IELTS mistake notebook')
   },
   toefl: {
     vocabulary: ready(vocabularyReviewHref('toefl'), '进入托福词汇卡组', 'Open TOEFL vocabulary deck'),
@@ -72,7 +73,7 @@ const practiceRouteTable: Record<ExamModeId, Partial<Record<string, PracticeRout
     listening: ready('/listening/30/1', '进入听力练习', 'Open listening practice'),
     writing: ready('/writing/30/1', '进入综合写作', 'Open integrated writing'),
     speaking: ready('/speaking/coach?mode=toefl', '进入 AI 口语陪练', 'Open AI speaking coach'),
-    quiz: ready('/reading/30/1', '进入模拟练习', 'Open mock practice')
+    quiz: ready(mistakeNotebookHref('toefl'), '查看托福错题集', 'Open TOEFL mistake notebook')
   }
 };
 
@@ -141,6 +142,7 @@ export const collectDashboardPrefetchHrefs = (
     `/dashboard/portrait?mode=${mode}`,
     `/dashboard/agents?mode=${mode}`,
     `/dashboard/learning-path?mode=${mode}`,
+    `/dashboard/mistakes?mode=${mode}`,
     '/profile',
     '/dashboard/settings?section=target'
   ]);

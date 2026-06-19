@@ -184,17 +184,17 @@ export const resourceTypes: ResourceType[] = [
   },
   {
     id: 'quiz',
-    title: '模拟题包',
-    description: '按当前画像自动拼装的阶段测试与错题回炉。',
-    badge: 'Practice',
-    accent: 'bg-slate-100 text-slate-700 border-slate-200'
+    title: '错题集',
+    description: '汇总做题记录、错因标签和二次复盘任务。',
+    badge: 'Mistakes',
+    accent: 'bg-rose-50 text-rose-700 border-rose-200'
   },
   {
     id: 'mock',
-    title: '模拟题包',
-    description: '阶段测试、错题标签和复盘任务。',
-    badge: 'Mock',
-    accent: 'bg-slate-100 text-slate-700 border-slate-200'
+    title: '错题集',
+    description: '沉淀阶段测试错题、薄弱题型和回炉计划。',
+    badge: 'Review',
+    accent: 'bg-rose-50 text-rose-700 border-rose-200'
   }
 ];
 

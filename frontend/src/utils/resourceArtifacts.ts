@@ -116,20 +116,20 @@ export const buildFallbackResourceArtifact = (
     default:
       return {
         id: resourceId,
-        title: mode === 'postgrad' ? '考研模拟题包预览' : '模拟题包预览',
-        modality: 'Quiz set + error log',
-        safetyNote: '题目为系统生成练习题，正式提交需标注自建题库或授权来源。',
+        title: mode === 'postgrad' ? '考研错题集预览' : '错题集预览',
+        modality: 'Wrong-answer notebook + AI review',
+        safetyNote: '错题分析只基于本地做题记录，不编造未记录的题目内容或官方评分。',
         sections: [
           {
-            title: `${trackName} 阶段测试`,
+            title: `${trackName} 错题归档`,
             items:
               mode === 'postgrad'
-                ? ['阅读定位题 3 道', '新题型逻辑题 2 道', '写作素材改写 2 道']
-                : ['阅读定位题 3 道', '听力关键词题 3 道', '写作句子改写 2 道']
+                ? ['阅读定位错题', '新题型逻辑错题', '翻译表达错题']
+                : ['阅读定位错题', '听力关键词错题', '写作/翻译表达错题']
           },
           {
-            title: '错题回炉',
-            items: [`错因标签：${weakest}`, `复习节奏：${profile.studyPace}`, '下一轮路径自动提前薄弱项']
+            title: 'AI 复盘动作',
+            items: [`优先错因：${weakest}`, `复习节奏：${profile.studyPace}`, '按最近错题生成下一轮回炉建议']
           }
         ]
       };

@@ -179,18 +179,18 @@ const resourceCardBuilders: Record<string, (context: ResourceContext) => Resourc
   }),
   quiz: ({ blueprint, mode }) => ({
     id: 'quiz',
-    title: mode === 'postgrad' ? '新题型训练' : '模拟题包',
+    title: mode === 'postgrad' ? '新题型错题集' : '错题集',
     description:
       mode === 'postgrad'
-        ? '围绕段落排序、标题匹配和信息衔接生成阶段练习。'
-        : `按 ${blueprint.samplePrompt} 组装阶段测试和错题回炉。`,
-    tags: mode === 'postgrad' ? ['新题型逻辑线索', 'Review'] : ['Mock test', 'Review']
+        ? '汇总段落排序、标题匹配和信息衔接错题，生成回炉顺序。'
+        : `按 ${blueprint.samplePrompt} 汇总错题、薄弱题型和二次复盘。`,
+    tags: mode === 'postgrad' ? ['新题型错因', 'Review'] : ['Mistakes', 'Review']
   }),
   mock: () => ({
     id: 'mock',
-    title: '模拟题包',
-    description: '按阅读、翻译、写作与新题型组装阶段测试和错题回炉。',
-    tags: ['Mock test', '错题复盘']
+    title: '错题集',
+    description: '按阅读、翻译、写作与新题型沉淀错题和复盘任务。',
+    tags: ['Mistakes', '错题复盘']
   })
 };
 

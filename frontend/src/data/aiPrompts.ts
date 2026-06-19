@@ -68,6 +68,13 @@ type SkillReviewPromptInput = {
   language?: 'zh' | 'en';
 };
 
+type MistakeNotebookPromptInput = {
+  modeId: ExamModeId;
+  modeName: string;
+  records: PracticeRecord[];
+  language: 'zh' | 'en';
+};
+
 type ProfileAdjustmentPromptInput = {
   modeId: ExamModeId;
   modeName: string;
@@ -1614,6 +1621,74 @@ export const buildReviewSuggestionsPrompt = ({
       compactWrongItems,
       '每条包含: number, type, userAnswer, correctAnswer, briefEvidence',
       '输出4-5行建议，每行一条，直接可执行。'
+    ].join('\n')
+  };
+};
+
+/**
+ * 错题集 AI 分析：只基于本地做题记录聚合错因和下一步回炉策略。
+ */
+export const buildMistakeNotebookAnalysisPrompt = ({
+  modeId,
+  modeName,
+  records,
+  language
+}: MistakeNotebookPromptInput) => {
+  const compactRecords = JSON.stringify(
+    records.slice(0, 10).map(record => ({
+      section: record.section,
+      source: compactText(record.source, 80),
+      difficulty: record.difficulty ?? 'mixed',
+      accuracy: Number(record.accuracy.toFixed(2)),
+      total: record.totalQuestions,
+      correct: record.correctCount,
+      wrongIds: record.wrongQuestionIds.slice(0, 12),
+      submittedAt: record.submittedAt.slice(0, 10)
+    }))
+  );
+
+  if (language === 'en') {
+    return {
+      systemPrompt: [
+        'You are an English exam mistake-notebook analyst.',
+        'Use only the provided practice records.',
+        'Do not invent question text, official scores, policies, or unseen answers.',
+        'Group by section, identify likely causes from accuracy and wrong ids only.',
+        'Output concise plain text, no markdown.'
+      ].join(' '),
+      userPrompt: [
+        `Exam: ${modeName} (${modeId})`,
+        `Exam constraints: ${examConstraintByMode[modeId]}`,
+        'Recent wrong-answer records:',
+        compactRecords,
+        'Output exactly 5 lines:',
+        '1) Overall diagnosis',
+        '2) Weakest section',
+        '3) Likely error pattern',
+        '4) Next review action',
+        '5) What to practice next'
+      ].join('\n')
+    };
+  }
+
+  return {
+    systemPrompt: [
+      '你是英语考试错题集分析智能体。',
+      '只能根据提供的做题记录分析，不得编造题干、官方分数、考试政策或未出现的答案。',
+      '根据正确率、错题编号和题型归纳错因，给出可执行回炉策略。',
+      '输出简体中文纯文本，禁止 Markdown。'
+    ].join(' '),
+    userPrompt: [
+      `考试: ${modeName} (${modeId})`,
+      `考试约束: ${examConstraintByMode[modeId]}`,
+      '最近错题记录:',
+      compactRecords,
+      '请严格输出 5 行:',
+      '1. 总体诊断',
+      '2. 最薄弱模块',
+      '3. 可能错因',
+      '4. 下一步复盘动作',
+      '5. 下一轮练习建议'
     ].join('\n')
   };
 };

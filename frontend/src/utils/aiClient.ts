@@ -11,6 +11,23 @@ type GenerateTextOptions = {
   outputProfile?: 'short' | 'translation' | 'composition';
 };
 
+const normalizeClientError = (error: unknown, fallbackMessage: string) => {
+  if (error instanceof Error) {
+    return error.message === '[object Event]' ? new Error(fallbackMessage) : error;
+  }
+
+  if (
+    error &&
+    typeof error === 'object' &&
+    (Object.prototype.toString.call(error) === '[object Event]' || 'type' in error)
+  ) {
+    const type = 'type' in error && typeof error.type === 'string' ? error.type : 'browser event';
+    return new Error(`${fallbackMessage}: ${type}`);
+  }
+
+  return new Error(typeof error === 'string' ? error : fallbackMessage);
+};
+
 export const getStoredAuthToken = () =>
   typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
 
@@ -55,7 +72,7 @@ export const generateAiText = async (
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new Error('AI request timed out');
     }
-    throw error;
+    throw normalizeClientError(error, 'AI request failed before reaching the server');
   } finally {
     window.clearTimeout(timeout);
   }

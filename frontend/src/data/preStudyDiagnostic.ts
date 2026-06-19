@@ -29,7 +29,7 @@ export const diagnosticModuleLabels: Record<DiagnosticModule, { zh: string; en: 
   writing: { zh: '写作模板', en: 'Writing templates' },
   speaking: { zh: '口语训练', en: 'Speaking practice' },
   translation: { zh: '翻译训练', en: 'Translation practice' },
-  quiz: { zh: '模拟题包', en: 'Practice set' }
+  quiz: { zh: '错题集', en: 'Mistake notebook' }
 };
 
 export const postgradEnglishTrackLabels: Record<PostgradEnglishTrack, { zh: string; en: string; noteZh: string; noteEn: string }> = {

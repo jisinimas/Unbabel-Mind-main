@@ -3,9 +3,10 @@
 import { useEffect } from 'react';
 
 const isEventLikeReason = (reason: unknown): reason is Event & { type?: string } => {
+  if (reason instanceof Error && reason.message === '[object Event]') return true;
   if (!reason || typeof reason !== 'object') return false;
   if (typeof Event !== 'undefined' && reason instanceof Event) return true;
-  return Object.prototype.toString.call(reason) === '[object Event]' || 'type' in reason;
+  return Object.prototype.toString.call(reason) === '[object Event]' || String(reason) === '[object Event]' || 'type' in reason;
 };
 
 const describeEventReason = (reason: Event & { type?: string }) => {
@@ -22,11 +23,12 @@ export const UnhandledEventGuard = () => {
       if (!isEventLikeReason(event.reason)) return;
 
       event.preventDefault();
+      event.stopImmediatePropagation();
       console.warn('Suppressed non-fatal browser event rejection:', describeEventReason(event.reason), event.reason);
     };
 
-    window.addEventListener('unhandledrejection', handleUnhandledRejection);
-    return () => window.removeEventListener('unhandledrejection', handleUnhandledRejection);
+    window.addEventListener('unhandledrejection', handleUnhandledRejection, true);
+    return () => window.removeEventListener('unhandledrejection', handleUnhandledRejection, true);
   }, []);
 
   return null;

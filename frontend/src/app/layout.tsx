@@ -25,16 +25,19 @@ export default function RootLayout({
               (() => {
                 if (window.__englishAtlasEventGuardInstalled) return;
                 window.__englishAtlasEventGuardInstalled = true;
-                const isEventLike = (reason) =>
-                  reason &&
-                  typeof reason === 'object' &&
-                  (reason instanceof Event || Object.prototype.toString.call(reason) === '[object Event]' || 'type' in reason);
+                const isEventLike = (reason) => {
+                  if (reason instanceof Error && reason.message === '[object Event]') return true;
+                  return reason &&
+                    typeof reason === 'object' &&
+                    (reason instanceof Event || Object.prototype.toString.call(reason) === '[object Event]' || String(reason) === '[object Event]' || 'type' in reason);
+                };
                 window.addEventListener('unhandledrejection', (event) => {
                   if (!isEventLike(event.reason)) return;
                   event.preventDefault();
+                  event.stopImmediatePropagation();
                   const type = event.reason && event.reason.type ? event.reason.type : 'browser event';
                   console.warn('Suppressed non-fatal browser event rejection:', type, event.reason);
-                });
+                }, true);
               })();
             `
           }}

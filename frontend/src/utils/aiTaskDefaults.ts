@@ -72,6 +72,11 @@ export const AI_TASK_DEFAULTS: Record<string, AiTaskCallDefaults> = {
   'translation-reference': { maxTokens: 420, temperature: 0.12, timeoutMs: 28000 },
   'reading-review': { maxTokens: 360, temperature: 0.2, timeoutMs: 45000 },
   'listening-review': { maxTokens: 360, temperature: 0.2, timeoutMs: 45000 },
+  'mistake-notebook-analysis': {
+    maxTokens: 700,
+    temperature: 0.18,
+    timeoutMs: 30000
+  },
   general: { maxTokens: 720, temperature: 0.25, timeoutMs: 28000 }
 };
 
