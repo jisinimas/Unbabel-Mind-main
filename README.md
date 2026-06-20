@@ -55,6 +55,63 @@ cd frontend
 npm run build
 ```
 
+## Windows / macOS 本地部署
+
+推荐使用 Docker Desktop，这是 Windows 和 macOS 最不容易丢功能的启动方式：
+
+```bash
+docker compose up -d --build
+```
+
+如果不用 Docker，请分别启动后端和前端：
+
+```bash
+cd backend
+npm ci
+copy env.example .env
+npm run build
+npm start
+```
+
+macOS/Linux 下复制环境变量文件用：
+
+```bash
+cd backend
+npm ci
+cp env.example .env
+npm run build
+npm start
+```
+
+前端另开一个终端：
+
+```bash
+cd frontend
+npm ci
+copy env.example .env.local
+npm run build
+npm start
+```
+
+macOS/Linux 下前端复制环境变量文件用：
+
+```bash
+cd frontend
+npm ci
+cp env.example .env.local
+npm run build
+npm start
+```
+
+默认访问：
+
+- Frontend: http://localhost:3000
+- Backend: http://localhost:3001/api/health
+
+跨设备访问时，例如用另一台电脑或手机打开前端，系统会把 `localhost` 或 Docker 内部主机名 `backend` 自动转换为当前网页所在主机，避免 Windows/macOS 上出现“页面能打开但后端连不上”的问题。
+
+更详细的跨平台说明见 `docs/windows-mac-deployment.md`。
+
 ## 主要目录
 
 ```text

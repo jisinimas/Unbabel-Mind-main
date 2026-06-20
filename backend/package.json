@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "dev": "npm run build && node dist/server.js",
     "build": "tsc",
+    "start": "node dist/server.js",
     "test:llm": "node scripts/test-llm.js"
   },
   "keywords": [],

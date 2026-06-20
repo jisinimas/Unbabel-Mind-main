@@ -1,4 +1,5 @@
 import type { User, AuthResponse, Passage, AnswerSubmission, SubmissionResult, Progress } from '@/types';
+import { getApiUrl } from '@/utils/config';
 
 const fallbackApiUrl = 'http://localhost:3001/api';
 
@@ -16,22 +17,8 @@ const normalizeApiUrl = (url: string) => {
 };
 
 const getBaseURL = () => {
-  const configuredUrl = process.env.NEXT_PUBLIC_API_URL || fallbackApiUrl;
-
-  if (typeof window === 'undefined') {
-    return normalizeApiUrl(configuredUrl);
-  }
-
   try {
-    const browserUrl = new URL(configuredUrl);
-    if (browserUrl.protocol !== 'http:' && browserUrl.protocol !== 'https:') {
-      return fallbackApiUrl;
-    }
-
-    if (browserUrl.hostname === 'backend') {
-      browserUrl.hostname = window.location.hostname || 'localhost';
-    }
-    return normalizeApiUrl(browserUrl.toString());
+    return normalizeApiUrl(getApiUrl());
   } catch {
     return fallbackApiUrl;
   }
